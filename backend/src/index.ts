@@ -13,9 +13,12 @@ import { stripeRouter, stripeWebhookHandler } from "./routes/stripe.js";
 const app = express();
 const PORT = Number(process.env.PORT) || 3001;
 
+// Remove barra(s) final(is) — o Origin do navegador nunca tem barra no fim
+const FRONTEND_URL = (process.env.FRONTEND_URL ?? "http://localhost:3000").replace(/\/+$/, "");
+
 app.use(
   cors({
-    origin: process.env.FRONTEND_URL ?? "http://localhost:3000",
+    origin: FRONTEND_URL,
     credentials: true,
   }),
 );

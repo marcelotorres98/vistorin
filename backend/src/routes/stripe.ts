@@ -7,7 +7,8 @@ import { getStripe, priceIdDoPlano } from "../lib/stripe.js";
 
 export const stripeRouter = Router();
 
-const FRONTEND = () => process.env.FRONTEND_URL ?? "http://localhost:3000";
+const FRONTEND = () =>
+  (process.env.FRONTEND_URL ?? "http://localhost:3000").replace(/\/+$/, "");
 
 // --- POST /api/stripe/create-checkout-session -------------------------------
 const checkoutSchema = z.object({ plano: z.enum(["PROFISSIONAL", "PERITO"]) });
