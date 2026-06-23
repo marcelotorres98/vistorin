@@ -37,3 +37,6 @@ coverage/
 
 # Local tooling
 .claude/
+
+# Puppeteer browser cache (baixado no build)
+.cache/

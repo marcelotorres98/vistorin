@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "postinstall": "node -e \"if(process.env.NODE_ENV==='production'){require('child_process').execSync('npx puppeteer browsers install chrome',{stdio:'inherit'})}\"",
+    "postinstall": "node -e \"if(process.env.RENDER||process.env.NODE_ENV==='production'){require('child_process').execSync('npx puppeteer browsers install chrome',{stdio:'inherit'})}\"",
     "build": "prisma generate && tsc",
     "start": "node dist/index.js",
     "prisma:generate": "prisma generate",
