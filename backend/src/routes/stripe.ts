@@ -42,7 +42,7 @@ stripeRouter.post("/create-checkout-session", comUsuario, async (req, res) => {
 stripeRouter.get("/portal", comUsuario, async (req, res) => {
   const usuario = req.usuario!;
   if (!usuario.stripeCustomerId) {
-    return res.status(400).json({ erro: "Nenhuma assinatura ativa" });
+    return res.status(400).json({ erro: "Nenhuma assinatura ativa encontrada" });
   }
   try {
     const stripe = getStripe();

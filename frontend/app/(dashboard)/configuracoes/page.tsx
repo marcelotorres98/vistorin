@@ -27,6 +27,7 @@ interface Perfil {
   laudosMes: number;
   mesReferencia?: string | null;
   planoValidoAte?: string | null;
+  stripeCustomerId?: string | null;
   limites: Limites;
 }
 
@@ -171,7 +172,7 @@ export default function ConfiguracoesPage() {
             laudos
           </p>
 
-          {perfil?.plano === "GRATUITO" ? (
+          {!perfil?.stripeCustomerId ? (
             <div className="flex flex-col gap-2 sm:flex-row">
               <Button variant="accent" onClick={() => assinar("PROFISSIONAL")} disabled={redirecionando}>
                 Assinar Profissional — R$49/mês
