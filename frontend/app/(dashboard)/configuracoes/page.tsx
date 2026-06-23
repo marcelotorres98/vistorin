@@ -1,0 +1,274 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { toast } from "sonner";
+import { ImagePlus, Loader2, Trash2 } from "lucide-react";
+import type { Plano } from "@/types/laudo";
+import { useApi } from "@/lib/useApi";
+import { uploadFoto } from "@/lib/cloudinary";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PlanoBadge } from "@/components/shared/PlanoBadge";
+
+interface Limites {
+  laudosPorMes: number | null;
+}
+
+interface Perfil {
+  nome?: string | null;
+  email: string;
+  crea?: string | null;
+  plano: Plano;
+  logoUrl?: string | null;
+  carimboUrl?: string | null;
+  laudosMes: number;
+  mesReferencia?: string | null;
+  planoValidoAte?: string | null;
+  limites: Limites;
+}
+
+export default function ConfiguracoesPage() {
+  const api = useApi();
+  const [perfil, setPerfil] = useState<Perfil | null>(null);
+  const [nome, setNome] = useState("");
+  const [crea, setCrea] = useState("");
+  const [salvando, setSalvando] = useState(false);
+  const [redirecionando, setRedirecionando] = useState(false);
+
+  useEffect(() => {
+    api
+      .get<Perfil>("/api/usuarios/me")
+      .then((p) => {
+        setPerfil(p);
+        setNome(p.nome ?? "");
+        setCrea(p.crea ?? "");
+      })
+      .catch(() => toast.error("Não foi possível carregar o perfil."));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function salvarPerfil() {
+    setSalvando(true);
+    try {
+      await api.put("/api/usuarios/me", { nome, crea });
+      toast.success("Perfil atualizado.");
+    } catch {
+      toast.error("Erro ao salvar perfil.");
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  async function definirImagem(campo: "logoUrl" | "carimboUrl", url: string | null) {
+    try {
+      await api.put("/api/usuarios/me", { [campo]: url });
+      setPerfil((p) => (p ? { ...p, [campo]: url } : p));
+      toast.success(url ? "Imagem atualizada." : "Imagem removida.");
+    } catch {
+      toast.error("Erro ao salvar imagem.");
+    }
+  }
+
+  async function assinar(plano: "PROFISSIONAL" | "PERITO") {
+    setRedirecionando(true);
+    try {
+      const { url } = await api.post<{ url: string }>("/api/stripe/create-checkout-session", { plano });
+      window.location.href = url;
+    } catch {
+      toast.error("Não foi possível iniciar o checkout. Verifique a configuração do Stripe.");
+      setRedirecionando(false);
+    }
+  }
+
+  async function gerenciarAssinatura() {
+    setRedirecionando(true);
+    try {
+      const { url } = await api.get<{ url: string }>("/api/stripe/portal");
+      window.location.href = url;
+    } catch {
+      toast.error("Não foi possível abrir o portal de assinatura.");
+      setRedirecionando(false);
+    }
+  }
+
+  const mesAtual = new Date().toISOString().slice(0, 7);
+  const usados = perfil?.mesReferencia === mesAtual ? perfil.laudosMes : 0;
+  const limite = perfil?.limites?.laudosPorMes;
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-6">
+      <h1 className="font-display text-2xl font-semibold text-navy-900">Configurações</h1>
+
+      {/* Perfil profissional */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Perfil profissional</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label>Nome completo</Label>
+            <Input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Seu nome" />
+          </div>
+          <div className="space-y-2">
+            <Label>CREA / CAU</Label>
+            <Input
+              value={crea}
+              onChange={(e) => setCrea(e.target.value)}
+              placeholder="Ex: CREA-SP 1234567"
+              className="font-tech"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>E-mail</Label>
+            <Input value={perfil?.email ?? ""} disabled />
+          </div>
+          <Button variant="accent" onClick={salvarPerfil} disabled={salvando || !perfil}>
+            Salvar alterações
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* Identidade do laudo */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Identidade do laudo</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <ImagemUpload
+            titulo="Logo para o PDF"
+            ajuda="PNG ou JPG, até 2MB. Aparece no cabeçalho de todos os seus laudos."
+            url={perfil?.logoUrl ?? null}
+            onUpload={(u) => definirImagem("logoUrl", u)}
+            onRemover={() => definirImagem("logoUrl", null)}
+          />
+          <ImagemUpload
+            titulo="Assinatura / Carimbo (opcional)"
+            ajuda="Aparece na página de assinatura do laudo."
+            url={perfil?.carimboUrl ?? null}
+            onUpload={(u) => definirImagem("carimboUrl", u)}
+            onRemover={() => definirImagem("carimboUrl", null)}
+          />
+        </CardContent>
+      </Card>
+
+      {/* Plano atual */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center justify-between">
+            Plano atual
+            {perfil && <PlanoBadge plano={perfil.plano} />}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-ink-secondary">
+            Uso do mês:{" "}
+            <span className="font-tech text-navy-900">
+              {usados} de {limite == null ? "∞" : limite}
+            </span>{" "}
+            laudos
+          </p>
+
+          {perfil?.plano === "GRATUITO" ? (
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button variant="accent" onClick={() => assinar("PROFISSIONAL")} disabled={redirecionando}>
+                Assinar Profissional — R$49/mês
+              </Button>
+              <Button variant="outline" onClick={() => assinar("PERITO")} disabled={redirecionando}>
+                Assinar Perito — R$99/mês
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {perfil?.planoValidoAte && (
+                <p className="text-sm text-ink-secondary">
+                  Próxima cobrança:{" "}
+                  <span className="font-tech text-navy-900">
+                    {new Date(perfil.planoValidoAte).toLocaleDateString("pt-BR")}
+                  </span>
+                </p>
+              )}
+              <Button variant="outline" onClick={gerenciarAssinatura} disabled={redirecionando}>
+                Gerenciar assinatura
+              </Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function ImagemUpload({
+  titulo,
+  ajuda,
+  url,
+  onUpload,
+  onRemover,
+}: {
+  titulo: string;
+  ajuda: string;
+  url: string | null;
+  onUpload: (url: string) => void;
+  onRemover: () => void;
+}) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [enviando, setEnviando] = useState(false);
+
+  async function selecionar(file: File) {
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error("Arquivo acima de 2MB.");
+      return;
+    }
+    setEnviando(true);
+    try {
+      const u = await uploadFoto(file);
+      onUpload(u);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Falha no upload.");
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <Label>{titulo}</Label>
+      <div className="flex items-center gap-4">
+        <div className="flex h-20 w-32 items-center justify-center overflow-hidden rounded-sm border border-dashed border-border-strong bg-navy-50">
+          {url ? (
+            <Image src={url} alt={titulo} width={128} height={80} className="h-full w-full object-contain" />
+          ) : (
+            <ImagePlus className="h-6 w-6 text-ink-muted" />
+          )}
+        </div>
+        <div className="flex flex-col gap-2">
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/png,image/jpeg"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) selecionar(f);
+              e.target.value = "";
+            }}
+          />
+          <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()} disabled={enviando}>
+            {enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
+            {url ? "Alterar" : "Enviar imagem"}
+          </Button>
+          {url && (
+            <Button variant="ghost" size="sm" onClick={onRemover} className="text-ink-secondary">
+              <Trash2 className="h-4 w-4" />
+              Remover
+            </Button>
+          )}
+        </div>
+      </div>
+      <p className="text-xs text-ink-muted">{ajuda}</p>
+    </div>
+  );
+}

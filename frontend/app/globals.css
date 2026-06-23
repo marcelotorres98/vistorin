@@ -1,0 +1,60 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* fundo geral da app — navy-100, não branco puro */
+    --background: 214 33% 93%;
+    --foreground: 222 47% 11%;
+
+    /* superfícies elevadas */
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+
+    /* navy #1B2A4A */
+    --primary: 218 47% 20%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 214 38% 96%;
+    --secondary-foreground: 218 47% 20%;
+
+    --muted: 214 33% 93%;
+    --muted-foreground: 215 25% 27%;
+
+    /* accent técnico #2563EB */
+    --accent: 221 83% 53%;
+    --accent-foreground: 0 0% 100%;
+
+    /* danger #DC2626 */
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 213 27% 84%;
+    --input: 213 27% 84%;
+    --ring: 221 83% 53%;
+
+    --radius: 6px;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+@layer utilities {
+  /* Número do laudo, CREA, coordenadas — precisão técnica */
+  .font-tech {
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-feature-settings: "tnum";
+  }
+}

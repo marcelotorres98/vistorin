@@ -1,0 +1,239 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { ImagePlus, Loader2, Sparkles, Trash2, Wand2 } from "lucide-react";
+import Image from "next/image";
+import type { Criticidade, ObservacaoItem, Plano, TipoLaudo } from "@/types/laudo";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { PlanoGate } from "@/components/shared/PlanoGate";
+
+export interface ObservacaoCardProps {
+  observacao: ObservacaoItem;
+  index: number;
+  plano: Plano;
+  tipoLaudo: TipoLaudo;
+  onUpdate: (id: string, dados: Partial<ObservacaoItem>) => void;
+  onRemove: (id: string) => void;
+  onEnriquecer: (id: string) => Promise<void>;
+  onUploadFoto: (id: string, file: File) => Promise<void>;
+  onGerarLegenda: (id: string) => Promise<void>;
+}
+
+const CRITICIDADES: Criticidade[] = ["baixa", "media", "alta", "critica"];
+
+const CRIT_INFO: Record<Criticidade, { label: string; classe: string }> = {
+  baixa: { label: "Baixa", classe: "bg-emerald-100 text-emerald-800" },
+  media: { label: "Média", classe: "bg-amber-100 text-amber-800" },
+  alta: { label: "Alta", classe: "bg-orange-100 text-orange-800" },
+  critica: { label: "Crítica", classe: "bg-red-100 text-red-800" },
+};
+
+export function ObservacaoCard({
+  observacao,
+  index,
+  plano,
+  tipoLaudo,
+  onUpdate,
+  onRemove,
+  onEnriquecer,
+  onUploadFoto,
+  onGerarLegenda,
+}: ObservacaoCardProps) {
+  const [enriquecendo, setEnriquecendo] = useState(false);
+  const [enviandoFoto, setEnviandoFoto] = useState(false);
+  const [gerandoLegenda, setGerandoLegenda] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const temResultado = Boolean(observacao.textoEnriquecido);
+
+  async function executar(
+    fn: () => Promise<void>,
+    setLoading: (v: boolean) => void,
+  ) {
+    setLoading(true);
+    try {
+      await fn();
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4 rounded-md border border-border border-l-[3px] border-l-accent bg-white p-5 shadow-card">
+      <div className="flex items-center justify-between">
+        <h3 className="font-display font-semibold text-navy-900">Observação {index + 1}</h3>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-muted-foreground hover:text-destructive"
+          onClick={() => onRemove(observacao.id)}
+        >
+          <Trash2 className="h-4 w-4" />
+          Remover
+        </Button>
+      </div>
+
+      <div className="space-y-2">
+        <Label>O que foi observado?</Label>
+        <Textarea
+          value={observacao.texto}
+          placeholder="Ex: Fissura vertical de aproximadamente 1mm próxima à porta da sala, no canto superior do batente."
+          onChange={(e) => onUpdate(observacao.id, { texto: e.target.value })}
+        />
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) executar(() => onUploadFoto(observacao.id, file), setEnviandoFoto);
+            e.target.value = "";
+          }}
+        />
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => fileRef.current?.click()}
+          disabled={enviandoFoto}
+        >
+          {enviandoFoto ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
+          {enviandoFoto ? "Enviando..." : "Adicionar foto"}
+        </Button>
+        <Button
+          variant="accent"
+          size="sm"
+          onClick={() => executar(() => onEnriquecer(observacao.id), setEnriquecendo)}
+          disabled={enriquecendo || !observacao.texto.trim()}
+        >
+          {enriquecendo ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+          {enriquecendo ? "Analisando..." : "Enriquecer com IA"}
+        </Button>
+      </div>
+
+      {observacao.imagemUrl && (
+        <div className="flex gap-4">
+          <div className="relative h-[120px] w-[120px] shrink-0 overflow-hidden rounded-md border border-border">
+            <Image
+              src={observacao.imagemUrl}
+              alt={`Foto da observação ${index + 1}`}
+              fill
+              sizes="120px"
+              className="object-cover"
+            />
+          </div>
+          <div className="flex-1 space-y-2">
+            <Label>Legenda da foto</Label>
+            <Input
+              value={observacao.legenda ?? ""}
+              placeholder="Legenda técnica da imagem"
+              onChange={(e) => onUpdate(observacao.id, { legenda: e.target.value })}
+            />
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => executar(() => onGerarLegenda(observacao.id), setGerandoLegenda)}
+              disabled={gerandoLegenda}
+            >
+              {gerandoLegenda ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
+              {gerandoLegenda ? "Gerando..." : "Gerar legenda"}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {temResultado && (
+        <div className="space-y-4 rounded-md border border-border border-l-[3px] border-l-success bg-navy-50 p-4">
+          <p className="flex items-center gap-1.5 font-tech text-xs font-semibold uppercase tracking-wider text-success">
+            <Sparkles className="h-3.5 w-3.5" />
+            Resultado técnico
+          </p>
+
+          <div className="space-y-1.5">
+            <Label className="text-xs">📝 Texto enriquecido</Label>
+            <Textarea
+              value={observacao.textoEnriquecido ?? ""}
+              onChange={(e) => onUpdate(observacao.id, { textoEnriquecido: e.target.value })}
+            />
+          </div>
+
+          <PlanoGate planoNecessario="PROFISSIONAL" planoAtual={plano}>
+            <div className="space-y-1.5">
+              <Label className="text-xs">🔍 Diagnóstico</Label>
+              <Textarea
+                value={observacao.diagnostico ?? ""}
+                placeholder="Diagnóstico técnico"
+                onChange={(e) => onUpdate(observacao.id, { diagnostico: e.target.value })}
+              />
+            </div>
+          </PlanoGate>
+
+          <PlanoGate planoNecessario="PROFISSIONAL" planoAtual={plano}>
+            <div className="space-y-1.5">
+              <Label className="text-xs">🔧 Recomendação</Label>
+              <Textarea
+                value={observacao.recomendacao ?? ""}
+                placeholder="Recomendação de intervenção ou monitoramento"
+                onChange={(e) => onUpdate(observacao.id, { recomendacao: e.target.value })}
+              />
+            </div>
+          </PlanoGate>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <PlanoGate planoNecessario="PERITO" planoAtual={plano}>
+              <div className="space-y-1.5">
+                <Label className="text-xs">⚠️ Criticidade</Label>
+                <div className="flex items-center gap-2">
+                  <select
+                    value={observacao.criticidade ?? ""}
+                    onChange={(e) =>
+                      onUpdate(observacao.id, {
+                        criticidade: (e.target.value || undefined) as Criticidade | undefined,
+                      })
+                    }
+                    className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+                  >
+                    <option value="">—</option>
+                    {CRITICIDADES.map((c) => (
+                      <option key={c} value={c}>
+                        {CRIT_INFO[c].label}
+                      </option>
+                    ))}
+                  </select>
+                  {observacao.criticidade && (
+                    <span
+                      className={cn(
+                        "rounded-full px-2.5 py-0.5 text-xs font-medium",
+                        CRIT_INFO[observacao.criticidade].classe,
+                      )}
+                    >
+                      {CRIT_INFO[observacao.criticidade].label}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </PlanoGate>
+
+            <PlanoGate planoNecessario="PERITO" planoAtual={plano}>
+              <div className="space-y-1.5">
+                <Label className="text-xs">📋 NBR aplicável</Label>
+                <Input
+                  value={observacao.referenciaNBR ?? ""}
+                  placeholder="Ex: NBR 9575"
+                  onChange={(e) => onUpdate(observacao.id, { referenciaNBR: e.target.value })}
+                />
+              </div>
+            </PlanoGate>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

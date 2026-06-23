@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Usuario {
+  id            String   @id @default(cuid())
+  clerkId       String   @unique
+  email         String   @unique
+  nome          String?
+  crea          String?
+  logoUrl       String?
+  carimboUrl    String?
+  plano         Plano    @default(GRATUITO)
+  laudosMes     Int      @default(0)
+  mesReferencia String? // "2025-01" para reset mensal
+  // Stripe / assinatura
+  stripeCustomerId     String?
+  stripeSubscriptionId String?
+  planoValidoAte       DateTime?
+  criadoEm      DateTime @default(now())
+  laudos        Laudo[]
+}
+
+model Laudo {
+  id        String    @id @default(cuid())
+  usuarioId String
+  usuario   Usuario   @relation(fields: [usuarioId], references: [id])
+  tipo      TipoLaudo
+  status    Status    @default(RASCUNHO)
+
+  // Etapa 1 — Dados gerais
+  cliente      String
+  cpfCnpj      String?
+  endereco     String
+  latitude     Float?
+  longitude    Float?
+  imagemMapa   String? // URL da imagem do Google Maps
+  dataVistoria DateTime
+  numeroLaudo  String? // Ex: "LC-2025-001"
+
+  // Etapa 2 — Respostas específicas do template (JSON)
+  respostasTemplate Json?
+
+  // Etapa 3 — Observações (JSON array)
+  observacoes Json? // Array de ObservacaoItem
+
+  // Laudo gerado
+  conteudoGerado Json? // Estrutura completa do laudo
+  urlPdf         String?
+
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  @@index([usuarioId])
+}
+
+enum Plano {
+  GRATUITO
+  PROFISSIONAL
+  PERITO
+}
+
+enum TipoLaudo {
+  LAUDO_CONSTATACAO
+  VISTORIA_CAUTELAR
+  INSPECAO_PREDIAL
+  ENTREGA_IMOVEL
+  RELATORIO_FOTOGRAFICO
+  LAUDO_PATOLOGIAS
+}
+
+enum Status {
+  RASCUNHO
+  GERADO
+  FINALIZADO
+}

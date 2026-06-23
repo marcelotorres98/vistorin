@@ -1,0 +1,47 @@
+import "dotenv/config";
+import express from "express";
+import cors from "cors";
+import { clerkMiddleware } from "@clerk/express";
+
+import { usuariosRouter } from "./routes/usuarios.js";
+import { laudosRouter } from "./routes/laudos.js";
+import { iaRouter } from "./routes/ia.js";
+import { pdfRouter } from "./routes/pdf.js";
+import { mapasRouter } from "./routes/mapas.js";
+import { stripeRouter, stripeWebhookHandler } from "./routes/stripe.js";
+
+const app = express();
+const PORT = Number(process.env.PORT) || 3001;
+
+app.use(
+  cors({
+    origin: process.env.FRONTEND_URL ?? "http://localhost:3000",
+    credentials: true,
+  }),
+);
+
+// Webhook do Stripe precisa do corpo cru (antes do express.json)
+app.post("/api/stripe/webhook", express.raw({ type: "*/*" }), stripeWebhookHandler);
+
+app.use(express.json({ limit: "5mb" }));
+
+// Injeta o contexto de autenticação do Clerk em todas as requisições
+app.use(clerkMiddleware());
+
+// Healthcheck
+app.get("/health", (_req, res) => res.json({ status: "ok", servico: "vistorin-api" }));
+
+// Rotas
+app.use("/api/usuarios", usuariosRouter);
+app.use("/api/laudos", laudosRouter);
+app.use("/api/ia", iaRouter);
+app.use("/api/pdf", pdfRouter);
+app.use("/api/mapas", mapasRouter);
+app.use("/api/stripe", stripeRouter);
+
+// 404
+app.use((_req, res) => res.status(404).json({ erro: "Rota não encontrada" }));
+
+app.listen(PORT, () => {
+  console.log(`🚀 Vistorin API rodando em http://localhost:${PORT}`);
+});

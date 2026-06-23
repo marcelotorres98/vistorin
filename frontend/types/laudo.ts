@@ -1,0 +1,117 @@
+export type TipoLaudo =
+  | "laudo-constatacao"
+  | "vistoria-cautelar"
+  | "inspecao-predial"
+  | "entrega-imovel"
+  | "relatorio-fotografico"
+  | "laudo-patologias";
+
+export type Criticidade = "baixa" | "media" | "alta" | "critica";
+
+export type Plano = "GRATUITO" | "PROFISSIONAL" | "PERITO";
+
+export interface ObservacaoItem {
+  id: string;
+  texto: string; // O que o engenheiro escreveu
+  textoEnriquecido?: string;
+  diagnostico?: string;
+  causa?: string;
+  criticidade?: Criticidade;
+  recomendacao?: string;
+  referenciaNBR?: string; // Só no plano Perito
+  imagemUrl?: string;
+  legenda?: string;
+}
+
+export interface DadosGerais {
+  cliente: string;
+  cpfCnpj?: string;
+  endereco: string;
+  latitude?: number;
+  longitude?: number;
+  imagemMapa?: string;
+  dataVistoria: string;
+  crea: string;
+  nomeEngenheiro: string;
+}
+
+export interface Laudo {
+  id: string;
+  tipo: TipoLaudo;
+  dadosGerais: DadosGerais;
+  respostasTemplate: Record<string, string>;
+  observacoes: ObservacaoItem[];
+  status: "rascunho" | "gerado" | "finalizado";
+  criadoEm: string;
+}
+
+export type TipoCampo =
+  | "texto"
+  | "select"
+  | "multiselect"
+  | "radio"
+  | "textarea"
+  | "numero";
+
+export interface CampoTemplate {
+  id: string;
+  label: string;
+  tipo: TipoCampo;
+  opcoes?: string[];
+  obrigatorio: boolean;
+  placeholder?: string;
+  ajuda?: string; // Dica para o engenheiro
+}
+
+export type ConteudoSecao =
+  | "fixo"
+  | "template"
+  | "observacoes"
+  | "fotos"
+  | "assinatura";
+
+export interface SecaoPDF {
+  id: string;
+  titulo: string;
+  conteudo: ConteudoSecao;
+  textoFixo?: string;
+}
+
+// Enum de tipo conforme o Prisma/banco
+export type TipoLaudoEnum =
+  | "LAUDO_CONSTATACAO"
+  | "VISTORIA_CAUTELAR"
+  | "INSPECAO_PREDIAL"
+  | "ENTREGA_IMOVEL"
+  | "RELATORIO_FOTOGRAFICO"
+  | "LAUDO_PATOLOGIAS";
+
+export type StatusLaudo = "RASCUNHO" | "GERADO" | "FINALIZADO";
+
+// Representação do laudo persistido (resposta do backend)
+export interface LaudoDB {
+  id: string;
+  tipo: TipoLaudoEnum;
+  status: StatusLaudo;
+  cliente: string;
+  cpfCnpj?: string | null;
+  endereco: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  imagemMapa?: string | null;
+  dataVistoria: string;
+  numeroLaudo?: string | null;
+  respostasTemplate?: Record<string, unknown> | null;
+  observacoes?: ObservacaoItem[] | null;
+  criadoEm: string;
+  atualizadoEm: string;
+}
+
+export interface Template {
+  tipo: TipoLaudo;
+  nome: string;
+  descricao: string;
+  icone: string;
+  campos: CampoTemplate[];
+  estruturaPDF: SecaoPDF[];
+}
