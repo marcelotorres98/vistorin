@@ -1,0 +1,106 @@
+import type { TipoLaudo } from "@prisma/client";
+
+// Espelha os labels dos campos da Etapa 2 (frontend/lib/templates) para
+// renderizar a "Caracterização da Edificação" no PDF/DOCX.
+export interface CampoLabel {
+  id: string;
+  label: string;
+  multiline?: boolean; // textarea — preservar quebras de linha
+}
+
+export const CAMPOS_POR_TIPO: Record<TipoLaudo, CampoLabel[]> = {
+  LAUDO_CONSTATACAO: [
+    { id: "tipoEdificacao", label: "Tipo de edificação" },
+    { id: "numeroPavimentos", label: "Número de pavimentos" },
+    { id: "idadeAproximada", label: "Idade aproximada da edificação (anos)" },
+    { id: "areaAproximada", label: "Área aproximada (m²)" },
+    { id: "estrutura", label: "Sistema estrutural" },
+    { id: "motivoVistoria", label: "Motivo da vistoria", multiline: true },
+    { id: "partesVistoriadas", label: "Partes da edificação vistoriadas" },
+    { id: "metodologiaUtilizada", label: "Metodologia utilizada" },
+    { id: "condicoesClimaticas", label: "Condições climáticas no momento da vistoria" },
+  ],
+  VISTORIA_CAUTELAR: [
+    { id: "imovelVistoriado", label: "Relação do imóvel com a obra" },
+    { id: "tipoEdificacao", label: "Tipo de edificação" },
+    { id: "numeroPavimentos", label: "Número de pavimentos" },
+    { id: "idadeAproximada", label: "Idade aproximada (anos)" },
+    { id: "obraOrigem", label: "Descrição da obra que motivou a vistoria", multiline: true },
+    { id: "distanciaObra", label: "Distância estimada até a obra (metros)" },
+    { id: "estadoGeral", label: "Estado geral de conservação" },
+    { id: "existeFissuras", label: "Existência de fissuras/trincas pré-existentes" },
+    { id: "existeInfiltracoes", label: "Existência de infiltrações/umidade" },
+    { id: "existeRecalques", label: "Indícios de recalques/movimentações" },
+    { id: "existeOxidacao", label: "Oxidação/corrosão em elementos metálicos" },
+    { id: "existeEflorescencia", label: "Eflorescências/manchas" },
+    { id: "areasNaoAcessadas", label: "Áreas não acessadas durante a vistoria", multiline: true },
+    { id: "presentes", label: "Pessoas presentes durante a vistoria", multiline: true },
+  ],
+  INSPECAO_PREDIAL: [
+    { id: "grauRisco", label: "Grau de risco geral da edificação" },
+    { id: "tipoEdificacao", label: "Tipo de edificação" },
+    { id: "numeroPavimentos", label: "Número de pavimentos" },
+    { id: "anoConstruct", label: "Ano de construção (aproximado)" },
+    { id: "possuiPlanoManutencao", label: "Possui Plano de Manutenção (NBR 5674)" },
+    { id: "possuiSPDA", label: "Possui SPDA (Para-raios) — NBR 5419" },
+    { id: "possuiART", label: "Possui ART de manutenção atualizada" },
+    { id: "sistemasInspecionados", label: "Sistemas inspecionados" },
+    { id: "anomaliasUrgentes", label: "Anomalias de atendimento urgente identificadas", multiline: true },
+    { id: "documentosAnalisados", label: "Documentos analisados" },
+  ],
+  ENTREGA_IMOVEL: [
+    { id: "motivoEntrega", label: "Finalidade da vistoria" },
+    { id: "tipoImovel", label: "Tipo de imóvel" },
+    { id: "numeroPavimentos", label: "Número de pavimentos do imóvel" },
+    { id: "areaPrivativa", label: "Área privativa (m²)" },
+    { id: "pintura", label: "Estado da pintura interna" },
+    { id: "pinturaExterna", label: "Estado da pintura externa / fachada" },
+    { id: "piso", label: "Estado dos pisos" },
+    { id: "tipoPiso", label: "Tipo de piso predominante" },
+    { id: "esquadrias", label: "Estado das esquadrias (portas e janelas)" },
+    { id: "instalacaoEletrica", label: "Instalações elétricas" },
+    { id: "instalacaoHidraulica", label: "Instalações hidráulicas" },
+    { id: "telhado", label: "Cobertura/Telhado" },
+    { id: "areaExterna", label: "Área externa / jardim / garagem" },
+    { id: "chavesEntregues", label: "Chaves entregues", multiline: true },
+    { id: "leituraAgua", label: "Leitura do hidrômetro" },
+    { id: "leituraEnergia", label: "Leitura do medidor de energia" },
+  ],
+  RELATORIO_FOTOGRAFICO: [
+    { id: "finalidade", label: "Finalidade do relatório", multiline: true },
+    { id: "etapaObra", label: "Etapa / fase (se for obra)" },
+    { id: "abrangencia", label: "Abrangência do relatório" },
+  ],
+  LAUDO_PATOLOGIAS: [
+    { id: "tipoEdificacao", label: "Tipo de edificação" },
+    { id: "elementoAfetado", label: "Elemento(s) afetado(s)" },
+    { id: "manifestacoesIdentificadas", label: "Manifestações patológicas identificadas" },
+    { id: "grauDeterioracao", label: "Grau de deterioração geral" },
+    { id: "hipoteseCausa", label: "Hipótese de causa principal" },
+    { id: "ensaiosRealizados", label: "Ensaios e métodos utilizados" },
+    { id: "normasReferencia", label: "Normas de referência" },
+  ],
+};
+
+/** Retorna [label, valorFormatado, multiline] dos campos preenchidos. */
+export function camposPreenchidos(
+  tipo: TipoLaudo,
+  respostas: Record<string, unknown> | null | undefined,
+): { label: string; valor: string; multiline: boolean }[] {
+  if (!respostas) return [];
+  const campos = CAMPOS_POR_TIPO[tipo] ?? [];
+  const out: { label: string; valor: string; multiline: boolean }[] = [];
+  for (const c of campos) {
+    const v = respostas[c.id];
+    if (v == null) continue;
+    if (Array.isArray(v)) {
+      if (v.length === 0) continue;
+      out.push({ label: c.label, valor: v.join(", "), multiline: false });
+    } else {
+      const s = String(v).trim();
+      if (!s) continue;
+      out.push({ label: c.label, valor: s, multiline: Boolean(c.multiline) });
+    }
+  }
+  return out;
+}

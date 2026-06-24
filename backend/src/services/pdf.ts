@@ -2,6 +2,7 @@ import puppeteer from "puppeteer";
 import axios from "axios";
 import type { Plano, TipoLaudo } from "@prisma/client";
 import { NOME_LAUDO, textosFixos } from "./textosFixos.js";
+import { camposPreenchidos } from "./camposTemplate.js";
 
 interface ObservacaoPdf {
   id?: string;
@@ -25,6 +26,7 @@ export interface LaudoCompleto {
   dataVistoria: Date;
   latitude: number | null;
   longitude: number | null;
+  respostasTemplate: unknown;
   observacoes: unknown;
   usuario: {
     nome: string | null;
@@ -103,6 +105,38 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   const fotos = observacoes.filter((o) => o.imagemUrl);
   const marcaDagua = plano === "GRATUITO";
 
+  // Caracterização da Edificação — campos preenchidos da Etapa 2
+  const caracter = camposPreenchidos(
+    laudo.tipo,
+    (laudo.respostasTemplate as Record<string, unknown> | null) ?? null,
+  );
+  const caracterizacaoTabela = caracter.length
+    ? `<table class="tabela-caracterizacao">${caracter
+        .map(
+          (c) =>
+            `<tr><td class="label">${esc(c.label)}</td><td class="valor">${
+              c.multiline ? esc(c.valor).replace(/\n/g, "<br>") : esc(c.valor)
+            }</td></tr>`,
+        )
+        .join("")}</table>`
+    : "";
+
+  // Numeração automática de seções
+  let n = 0;
+  const sec = (titulo: string, conteudo: string) => `<h2>${++n}. ${titulo}</h2>${conteudo}`;
+  const corpo = [
+    sec("Introdução", `<p class="texto">${esc(textos.introducao)}</p>`),
+    sec("Objetivo", `<p class="texto">${esc(textos.objetivo)}</p>`),
+    sec("Metodologia", `<p class="texto">${esc(textos.metodologia)}</p>`),
+    caracterizacaoTabela ? sec("Caracterização da Edificação", caracterizacaoTabela) : "",
+    sec(
+      "Constatações",
+      observacoes.length
+        ? observacoes.map((o, i) => obsHtml(o, i, plano)).join("")
+        : `<p class="texto">Nenhuma observação registrada.</p>`,
+    ),
+  ].join("\n");
+
   return `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -123,6 +157,9 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   table.dados { width: 100%; border-collapse: collapse; font-size: 10pt; }
   table.dados td { padding: 5px 8px; border: 1px solid #e2e8f0; vertical-align: top; }
   table.dados td.k { background: #f7fafc; font-weight: bold; width: 22%; color: #4a5568; }
+  table.tabela-caracterizacao { width: 100%; border-collapse: collapse; font-size: 10pt; margin-bottom: 8px; }
+  table.tabela-caracterizacao td { padding: 5px 8px; border: 1px solid #e2e8f0; vertical-align: top; }
+  table.tabela-caracterizacao td.label { background: #f7fafc; font-weight: bold; width: 40%; color: #4a5568; }
   .mapa img { width: 100%; max-height: 300px; object-fit: cover; border: 1px solid #cbd5e0; border-radius: 4px; }
   .obs { border: 1px solid #e2e8f0; border-left: 4px solid #2B6CB0; border-radius: 4px; padding: 10px 14px; margin-bottom: 12px; page-break-inside: avoid; }
   .obs h4 { font-family: Helvetica, Arial, sans-serif; margin: 0 0 6px; font-size: 10.5pt; color: #1B2A4A; }
@@ -166,17 +203,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
 
   ${mapa ? `<h2>Localização</h2><div class="mapa"><img src="${mapa}" /></div>` : ""}
 
-  <h2>1. Introdução</h2>
-  <p class="texto">${esc(textos.introducao)}</p>
-
-  <h2>2. Objetivo</h2>
-  <p class="texto">${esc(textos.objetivo)}</p>
-
-  <h2>3. Metodologia</h2>
-  <p class="texto">${esc(textos.metodologia)}</p>
-
-  <h2>4. Constatações</h2>
-  ${observacoes.length ? observacoes.map((o, i) => obsHtml(o, i, plano)).join("") : `<p class="texto">Nenhuma observação registrada.</p>`}
+  ${corpo}
 
   ${
     fotos.length
