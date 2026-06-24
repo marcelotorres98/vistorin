@@ -73,6 +73,15 @@ export function EtapaObservacoes({ observacoes, plano, template, laudoId, onChan
     }
   }
 
+  function removerFoto(id: string) {
+    const arr = observacoes.map((o) =>
+      o.id === id ? { ...o, imagemUrl: undefined, legenda: undefined } : o,
+    );
+    onChange(arr);
+    persistirArray(arr);
+    toast.success("Foto removida.");
+  }
+
   async function enviarFoto(id: string, file: File) {
     try {
       const url = await uploadFoto(file);
@@ -117,6 +126,7 @@ export function EtapaObservacoes({ observacoes, plano, template, laudoId, onChan
           onEnriquecer={enriquecer}
           onUploadFoto={enviarFoto}
           onGerarLegenda={gerarLegenda}
+          onRemoverFoto={removerFoto}
         />
       ))}
 

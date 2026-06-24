@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { toast } from "sonner";
-import { ChevronLeft, FileText, FileType2, Loader2, Lock, Pencil } from "lucide-react";
+import { CheckCircle2, ChevronLeft, FileText, FileType2, Loader2, Lock, Pencil } from "lucide-react";
 import type { LaudoDB, Plano } from "@/types/laudo";
 import { ENUM_PARA_TIPO, getTemplate } from "@/lib/templates";
 import { useApi } from "@/lib/useApi";
@@ -46,6 +46,16 @@ export default function LaudoViewPage() {
     }
   }
 
+  async function marcarFinalizado() {
+    try {
+      await api.put(`/api/laudos/${id}`, { status: "FINALIZADO" });
+      setLaudo((l) => (l ? { ...l, status: "FINALIZADO" } : l));
+      toast.success("Laudo marcado como finalizado.");
+    } catch {
+      toast.error("Não foi possível atualizar o status.");
+    }
+  }
+
   if (erro) return <p className="text-muted-foreground">{erro}</p>;
   if (!laudo) return <p className="text-muted-foreground">Carregando…</p>;
 
@@ -74,8 +84,14 @@ export default function LaudoViewPage() {
             )}
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Badge variant="warning">{laudo.status}</Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge
+            variant={
+              laudo.status === "FINALIZADO" ? "success" : laudo.status === "GERADO" ? "accent" : "warning"
+            }
+          >
+            {laudo.status === "FINALIZADO" ? "Finalizado" : laudo.status === "GERADO" ? "Gerado" : "Rascunho"}
+          </Badge>
           <Button asChild variant="outline" size="sm">
             <Link href={`/laudo/${laudo.id}/editar`}>
               <Pencil className="h-4 w-4" />
@@ -99,6 +115,12 @@ export default function LaudoViewPage() {
                 <Lock className="h-3.5 w-3.5" />
                 DOCX — Plano Perito
               </Link>
+            </Button>
+          )}
+          {laudo.status !== "FINALIZADO" && (
+            <Button variant="ghost" size="sm" onClick={marcarFinalizado}>
+              <CheckCircle2 className="h-4 w-4" />
+              Marcar como finalizado
             </Button>
           )}
         </div>

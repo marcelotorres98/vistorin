@@ -82,15 +82,28 @@ export const CAMPOS_POR_TIPO: Record<TipoLaudo, CampoLabel[]> = {
   ],
 };
 
+/** Valor formatado de um campo específico (string vazia se não preenchido). */
+export function valorResposta(
+  respostas: Record<string, unknown> | null | undefined,
+  id: string,
+): string {
+  const v = respostas?.[id];
+  if (v == null) return "";
+  if (Array.isArray(v)) return v.join(", ");
+  return String(v).trim();
+}
+
 /** Retorna [label, valorFormatado, multiline] dos campos preenchidos. */
 export function camposPreenchidos(
   tipo: TipoLaudo,
   respostas: Record<string, unknown> | null | undefined,
+  excluir: string[] = [],
 ): { label: string; valor: string; multiline: boolean }[] {
   if (!respostas) return [];
   const campos = CAMPOS_POR_TIPO[tipo] ?? [];
   const out: { label: string; valor: string; multiline: boolean }[] = [];
   for (const c of campos) {
+    if (excluir.includes(c.id)) continue;
     const v = respostas[c.id];
     if (v == null) continue;
     if (Array.isArray(v)) {

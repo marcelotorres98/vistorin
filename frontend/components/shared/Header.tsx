@@ -33,6 +33,7 @@ function Logo({ className = "" }: { className?: string }) {
 const LINKS = [
   { href: "/dashboard", label: "Meus laudos" },
   { href: "/novo-laudo", label: "Novo laudo" },
+  { href: "/planos", label: "Planos" },
   { href: "/configuracoes", label: "Configurações" },
 ];
 

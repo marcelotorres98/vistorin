@@ -31,6 +31,10 @@ export function CardLaudo({
   const jaGerado = laudo.status !== "RASCUNHO";
 
   async function baixarPdf() {
+    if (!laudo.observacoes?.length) {
+      toast.error("Adicione pelo menos uma observação antes de gerar o PDF.");
+      return;
+    }
     setBaixando(true);
     try {
       const blob = await api.postBlob("/api/pdf/gerar", { laudoId: laudo.id });

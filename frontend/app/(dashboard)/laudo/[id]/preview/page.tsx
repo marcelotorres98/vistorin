@@ -34,6 +34,10 @@ export default function PreviewPage() {
   }, [id]);
 
   async function gerar() {
+    if (!laudo?.observacoes?.length) {
+      toast.error("Adicione pelo menos uma observação antes de gerar o PDF.");
+      return;
+    }
     setGerando(true);
     try {
       const blob = await api.postBlob("/api/pdf/gerar", { laudoId: id });

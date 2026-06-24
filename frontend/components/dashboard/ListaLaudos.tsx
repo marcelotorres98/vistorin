@@ -4,14 +4,22 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { ClipboardList, Plus } from "lucide-react";
-import type { LaudoDB } from "@/types/laudo";
+import type { LaudoDB, Plano } from "@/types/laudo";
 import { useApi } from "@/lib/useApi";
 import { Button } from "@/components/ui/button";
 import { CardLaudo } from "./CardLaudo";
 
+interface Me {
+  plano: Plano;
+  laudosMes: number;
+  mesReferencia?: string | null;
+  limites: { laudosPorMes: number | null };
+}
+
 export function ListaLaudos() {
   const api = useApi();
   const [laudos, setLaudos] = useState<LaudoDB[] | null>(null);
+  const [me, setMe] = useState<Me | null>(null);
   const [erro, setErro] = useState(false);
 
   useEffect(() => {
@@ -22,6 +30,7 @@ export function ListaLaudos() {
         setErro(true);
         setLaudos([]);
       });
+    api.get<Me>("/api/usuarios/me").then(setMe).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -71,13 +80,32 @@ export function ListaLaudos() {
   const gerados = laudos.filter((l) => l.status !== "RASCUNHO").length;
   const rascunhos = laudos.length - gerados;
 
+  const mesAtual = new Date().toISOString().slice(0, 7);
+  const gratuito = me?.plano === "GRATUITO";
+  const limite = me?.limites?.laudosPorMes ?? 2;
+  const usadosMes = me?.mesReferencia === mesAtual ? me.laudosMes : 0;
+
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap gap-3">
-        <Stat valor={laudos.length} rotulo="laudos" />
-        <Stat valor={gerados} rotulo="gerados" cor="text-success" />
-        <Stat valor={rascunhos} rotulo="rascunhos" cor="text-warning" />
-      </div>
+      {gratuito ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-baseline gap-2 rounded-md border border-border bg-white px-4 py-2 shadow-card">
+            <span className="font-tech text-2xl font-medium text-navy-900">
+              {usadosMes} de {limite}
+            </span>
+            <span className="text-sm text-ink-secondary">laudos este mês</span>
+          </div>
+          <Button asChild variant="outline" size="sm">
+            <Link href="/planos">Fazer upgrade →</Link>
+          </Button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-3">
+          <Stat valor={laudos.length} rotulo="laudos" />
+          <Stat valor={gerados} rotulo="gerados" cor="text-success" />
+          <Stat valor={rascunhos} rotulo="rascunhos" cor="text-warning" />
+        </div>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {laudos.map((laudo) => (

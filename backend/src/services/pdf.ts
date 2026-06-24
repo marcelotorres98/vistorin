@@ -2,7 +2,7 @@ import puppeteer from "puppeteer";
 import axios from "axios";
 import type { Plano, TipoLaudo } from "@prisma/client";
 import { NOME_LAUDO, textosFixos } from "./textosFixos.js";
-import { camposPreenchidos } from "./camposTemplate.js";
+import { camposPreenchidos, valorResposta } from "./camposTemplate.js";
 
 interface ObservacaoPdf {
   id?: string;
@@ -27,6 +27,7 @@ export interface LaudoCompleto {
   latitude: number | null;
   longitude: number | null;
   respostasTemplate: unknown;
+  conteudoGerado: unknown;
   observacoes: unknown;
   usuario: {
     nome: string | null;
@@ -78,21 +79,29 @@ async function mapaBase64(lat: number, lng: number): Promise<string | null> {
   }
 }
 
-function obsHtml(obs: ObservacaoPdf, i: number, plano: Plano): string {
+function obsHtml(obs: ObservacaoPdf, i: number, plano: Plano, numeroFigura: number): string {
   const prof = RANK[plano] >= RANK.PROFISSIONAL;
   const perito = RANK[plano] >= RANK.PERITO;
-  const crit = obs.criticidade ? CRIT[obs.criticidade.toLowerCase()] : null;
+  const nivel = obs.criticidade?.toLowerCase();
+  const crit = nivel ? CRIT[nivel] : null;
+
+  const item = (label: string, texto: string) =>
+    `<div class="obs-item"><span class="obs-label">${label}:</span> <span class="obs-texto">${esc(texto)}</span></div>`;
 
   return `
   <div class="obs">
-    <h4>Observação ${i + 1}</h4>
-    <p>${esc(obs.textoEnriquecido || obs.texto)}</p>
-    ${prof && obs.diagnostico ? `<p><strong>Diagnóstico:</strong> ${esc(obs.diagnostico)}</p>` : ""}
-    ${perito && obs.causa ? `<p><strong>Causa provável:</strong> ${esc(obs.causa)}</p>` : ""}
-    ${prof && obs.recomendacao ? `<p><strong>Recomendação:</strong> ${esc(obs.recomendacao)}</p>` : ""}
-    ${perito && crit ? `<p><strong>Criticidade:</strong> <span class="badge" style="background:${crit.bg};color:${crit.cor}">${crit.label}</span></p>` : ""}
-    ${perito && obs.referenciaNBR ? `<p><strong>Norma aplicável:</strong> ${esc(obs.referenciaNBR)}</p>` : ""}
-    ${obs.imagemUrl ? `<div class="obs-foto"><img src="${esc(obs.imagemUrl)}" /><span>${esc(obs.legenda || "")}</span></div>` : ""}
+    <div class="obs-numero">Observação ${i + 1}</div>
+    <div class="obs-constatacao"><p>${esc(obs.textoEnriquecido || obs.texto)}</p></div>
+    ${prof && obs.diagnostico ? item("Diagnóstico", obs.diagnostico) : ""}
+    ${perito && obs.causa ? item("Causa provável", obs.causa) : ""}
+    ${prof && obs.recomendacao ? item("Recomendação", obs.recomendacao) : ""}
+    ${perito && crit ? `<div class="obs-criticidade criticidade-${nivel}">Criticidade: ${crit.label}</div>` : ""}
+    ${perito && obs.referenciaNBR ? item("Norma aplicável", obs.referenciaNBR) : ""}
+    ${
+      obs.imagemUrl
+        ? `<div class="obs-foto"><img src="${esc(obs.imagemUrl)}" /><p class="foto-legenda">Figura ${numeroFigura} — ${esc(obs.legenda || "Registro fotográfico")}</p></div>`
+        : ""
+    }
   </div>`;
 }
 
@@ -102,14 +111,36 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   const observacoes: ObservacaoPdf[] = Array.isArray(laudo.observacoes)
     ? (laudo.observacoes as ObservacaoPdf[])
     : [];
-  const fotos = observacoes.filter((o) => o.imagemUrl);
+  const respostas = (laudo.respostasTemplate as Record<string, unknown> | null) ?? null;
   const marcaDagua = plano === "GRATUITO";
 
-  // Caracterização da Edificação — campos preenchidos da Etapa 2
-  const caracter = camposPreenchidos(
-    laudo.tipo,
-    (laudo.respostasTemplate as Record<string, unknown> | null) ?? null,
-  );
+  // Índice global de figuras (mesma numeração no corpo e no anexo)
+  const numeroFiguraDe: number[] = [];
+  let figura = 0;
+  observacoes.forEach((o, i) => {
+    numeroFiguraDe[i] = o.imagemUrl ? ++figura : 0;
+  });
+  const temFotos = figura > 0;
+
+  // Campos que ganham seção própria (não repetir na Caracterização)
+  const idsVcCondicoes = [
+    "estadoGeral",
+    "existeFissuras",
+    "existeInfiltracoes",
+    "existeRecalques",
+    "existeOxidacao",
+    "existeEflorescencia",
+  ];
+  const idsIpNivel = ["grauRisco", "sistemasInspecionados", "anomaliasUrgentes"];
+  const excluir =
+    laudo.tipo === "VISTORIA_CAUTELAR"
+      ? idsVcCondicoes
+      : laudo.tipo === "INSPECAO_PREDIAL"
+        ? idsIpNivel
+        : [];
+
+  // Caracterização da Edificação
+  const caracter = camposPreenchidos(laudo.tipo, respostas, excluir);
   const caracterizacaoTabela = caracter.length
     ? `<table class="tabela-caracterizacao">${caracter
         .map(
@@ -121,21 +152,85 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
         .join("")}</table>`
     : "";
 
-  // Numeração automática de seções
-  let n = 0;
-  const sec = (titulo: string, conteudo: string) => `<h2>${++n}. ${titulo}</h2>${conteudo}`;
-  const corpo = [
-    sec("Introdução", `<p class="texto">${esc(textos.introducao)}</p>`),
-    sec("Objetivo", `<p class="texto">${esc(textos.objetivo)}</p>`),
-    sec("Metodologia", `<p class="texto">${esc(textos.metodologia)}</p>`),
-    caracterizacaoTabela ? sec("Caracterização da Edificação", caracterizacaoTabela) : "",
-    sec(
-      "Constatações",
-      observacoes.length
-        ? observacoes.map((o, i) => obsHtml(o, i, plano)).join("")
-        : `<p class="texto">Nenhuma observação registrada.</p>`,
-    ),
-  ].join("\n");
+  // Nível de Vistoria e Grau de Risco (Inspeção Predial)
+  let nivelVistoria = "";
+  if (laudo.tipo === "INSPECAO_PREDIAL") {
+    const grau = valorResposta(respostas, "grauRisco");
+    const sistemas = valorResposta(respostas, "sistemasInspecionados");
+    const anomalias = valorResposta(respostas, "anomaliasUrgentes");
+    if (grau || sistemas || anomalias) {
+      nivelVistoria = `
+        <p class="texto">A presente inspeção foi classificada conforme os critérios da NBR 16747:2020 e da Norma de Inspeção Predial Nacional do IBAPE (2012).</p>
+        ${grau ? `<p><strong>Grau de risco geral da edificação:</strong> ${esc(grau)}</p>` : ""}
+        ${sistemas ? `<p><strong>Sistemas inspecionados:</strong> ${esc(sistemas)}</p>` : ""}
+        ${anomalias ? `<div class="alerta-urgente"><strong>⚠ Anomalias de atendimento urgente identificadas:</strong><p>${esc(anomalias).replace(/\n/g, "<br>")}</p></div>` : ""}`;
+    }
+  }
+
+  // Condições Pré-Existentes (Vistoria Cautelar)
+  let condicoes = "";
+  if (laudo.tipo === "VISTORIA_CAUTELAR") {
+    const linhas = [
+      ["Estado geral de conservação", "estadoGeral"],
+      ["Fissuras/trincas pré-existentes", "existeFissuras"],
+      ["Infiltrações/umidade", "existeInfiltracoes"],
+      ["Recalques/movimentações", "existeRecalques"],
+      ["Oxidação/corrosão", "existeOxidacao"],
+      ["Eflorescências/manchas", "existeEflorescencia"],
+    ]
+      .map(([rotulo, id]) => {
+        const v = valorResposta(respostas, id);
+        return v ? `<tr><td>${esc(rotulo)}</td><td>${esc(v)}</td></tr>` : "";
+      })
+      .filter(Boolean)
+      .join("");
+    if (linhas) {
+      condicoes = `<table class="tabela-condicoes"><thead><tr><th>Elemento</th><th>Condição Observada</th></tr></thead><tbody>${linhas}</tbody></table>`;
+    }
+  }
+
+  // Conclusão gerada (se existir)
+  const conclusao = (laudo.conteudoGerado as { conclusao?: string } | null)?.conclusao?.trim();
+
+  // Monta as seções na ordem correta (numeração derivada do índice)
+  const secoes: { titulo: string; html: string }[] = [
+    { titulo: "Introdução", html: `<p class="texto">${esc(textos.introducao)}</p>` },
+    { titulo: "Objetivo", html: `<p class="texto">${esc(textos.objetivo)}</p>` },
+    { titulo: "Metodologia", html: `<p class="texto">${esc(textos.metodologia)}</p>` },
+  ];
+  if (nivelVistoria) secoes.push({ titulo: "Nível de Vistoria e Grau de Risco", html: nivelVistoria });
+  if (caracterizacaoTabela) secoes.push({ titulo: "Caracterização da Edificação", html: caracterizacaoTabela });
+  if (condicoes) secoes.push({ titulo: "Condições Pré-Existentes", html: condicoes });
+  secoes.push({
+    titulo: "Constatações",
+    html: observacoes.length
+      ? observacoes.map((o, i) => obsHtml(o, i, plano, numeroFiguraDe[i])).join("")
+      : `<p class="texto">Nenhuma observação registrada.</p>`,
+  });
+  if (conclusao) secoes.push({ titulo: "Conclusão", html: `<p class="texto">${esc(conclusao).replace(/\n/g, "<br>")}</p>` });
+
+  const corpo = secoes.map((s, i) => `<h2>${i + 1}. ${s.titulo}</h2>${s.html}`).join("\n");
+
+  // Sumário automático (laudos com 5+ observações)
+  const constatNum = secoes.findIndex((s) => s.titulo === "Constatações") + 1;
+  const sumario =
+    observacoes.length >= 5
+      ? `<h2>Sumário</h2><table class="tabela-sumario">${secoes
+          .map((s, i) => {
+            const linha = `<tr><td>${i + 1}. ${esc(s.titulo)}</td><td class="pagina">—</td></tr>`;
+            if (s.titulo !== "Constatações") return linha;
+            const subs = observacoes
+              .map((o, j) => {
+                const resumo = (o.textoEnriquecido || o.texto || "").slice(0, 40);
+                return `<tr><td class="sub">${constatNum}.${j + 1} Observação ${j + 1} — ${esc(resumo)}</td><td class="pagina">—</td></tr>`;
+              })
+              .join("");
+            return linha + subs;
+          })
+          .join("")}${
+          temFotos ? `<tr><td>Anexo Fotográfico</td><td class="pagina">—</td></tr>` : ""
+        }</table><p class="sumario-nota">* Numeração de páginas disponível na versão impressa.</p>`
+      : "";
 
   return `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -161,13 +256,28 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   table.tabela-caracterizacao td { padding: 5px 8px; border: 1px solid #e2e8f0; vertical-align: top; }
   table.tabela-caracterizacao td.label { background: #f7fafc; font-weight: bold; width: 40%; color: #4a5568; }
   .mapa img { width: 100%; max-height: 300px; object-fit: cover; border: 1px solid #cbd5e0; border-radius: 4px; }
-  .obs { border: 1px solid #e2e8f0; border-left: 4px solid #2B6CB0; border-radius: 4px; padding: 10px 14px; margin-bottom: 12px; page-break-inside: avoid; }
-  .obs h4 { font-family: Helvetica, Arial, sans-serif; margin: 0 0 6px; font-size: 10.5pt; color: #1B2A4A; }
-  .obs p { margin: 4px 0; text-align: justify; }
-  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 8.5pt; font-weight: bold; font-family: Helvetica, Arial, sans-serif; }
+  .obs { border: 1px solid #e2e8f0; border-left: 4px solid #2563EB; border-radius: 4px; padding: 10px 14px; margin-bottom: 12px; page-break-inside: avoid; }
+  .obs-numero { font-family: Helvetica, Arial, sans-serif; font-weight: bold; font-size: 10.5pt; color: #1B2A4A; margin-bottom: 6px; }
+  .obs-constatacao p { margin: 0 0 6px; text-align: justify; }
+  .obs-item { margin: 6px 0; font-size: 10pt; line-height: 1.5; text-align: justify; }
+  .obs-label { font-weight: bold; color: #1B2A4A; }
+  .obs-criticidade { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 9pt; font-weight: bold; margin: 6px 0; font-family: Helvetica, Arial, sans-serif; }
+  .criticidade-baixa { background: #DCFCE7; color: #166534; }
+  .criticidade-media { background: #FEF9C3; color: #854D0E; }
+  .criticidade-alta { background: #FFEDD5; color: #9A3412; }
+  .criticidade-critica { background: #FCE7F3; color: #9D174D; }
   .obs-foto { margin-top: 8px; }
   .obs-foto img { max-width: 260px; max-height: 200px; border: 1px solid #cbd5e0; border-radius: 4px; display:block; }
-  .obs-foto span { font-size: 8.5pt; color: #4a5568; font-style: italic; }
+  .foto-legenda { font-size: 8.5pt; color: #4a5568; font-style: italic; margin: 4px 0 0; }
+  table.tabela-condicoes { width: 100%; border-collapse: collapse; font-size: 10pt; margin-bottom: 8px; }
+  table.tabela-condicoes th, table.tabela-condicoes td { padding: 5px 8px; border: 1px solid #e2e8f0; text-align: left; vertical-align: top; }
+  table.tabela-condicoes th { background: #1B2A4A; color: #fff; font-family: Helvetica, Arial, sans-serif; font-size: 9.5pt; }
+  .alerta-urgente { background: #FFF5F5; border-left: 4px solid #DC2626; padding: 10px 14px; margin: 10px 0; border-radius: 0 4px 4px 0; }
+  table.tabela-sumario { width: 100%; border-collapse: collapse; font-size: 10pt; }
+  table.tabela-sumario td { padding: 3px 4px; }
+  table.tabela-sumario td.sub { padding-left: 20px; color: #4a5568; }
+  table.tabela-sumario td.pagina { text-align: right; color: #94a3b8; width: 40px; }
+  .sumario-nota { font-size: 8pt; color: #94a3b8; margin-top: 6px; }
   .anexo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .anexo-grid figure { margin: 0; page-break-inside: avoid; }
   .anexo-grid img { width: 100%; height: 180px; object-fit: cover; border: 1px solid #cbd5e0; border-radius: 4px; }
@@ -201,16 +311,19 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
     <tr><td class="k">CREA/CAU</td><td colspan="3">${esc(laudo.usuario.crea || "—")}</td></tr>
   </table>
 
+  ${sumario}
+
   ${mapa ? `<h2>Localização</h2><div class="mapa"><img src="${mapa}" /></div>` : ""}
 
   ${corpo}
 
   ${
-    fotos.length
-      ? `<h2>Anexo Fotográfico</h2><div class="anexo-grid">${fotos
-          .map(
-            (f, i) =>
-              `<figure><img src="${esc(f.imagemUrl)}" /><figcaption>Figura ${i + 1} — ${esc(f.legenda || "Registro fotográfico")}</figcaption></figure>`,
+    temFotos
+      ? `<h2>Anexo Fotográfico</h2><div class="anexo-grid">${observacoes
+          .map((o, i) =>
+            o.imagemUrl
+              ? `<figure><img src="${esc(o.imagemUrl)}" /><figcaption>Figura ${numeroFiguraDe[i]} — ${esc(o.legenda || "Registro fotográfico")}</figcaption></figure>`
+              : "",
           )
           .join("")}</div>`
       : ""

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ImagePlus, Loader2, Sparkles, Trash2, Wand2 } from "lucide-react";
+import { ImagePlus, Loader2, Sparkles, Trash2, Wand2, X } from "lucide-react";
 import Image from "next/image";
 import type { Criticidade, ObservacaoItem, Plano, TipoLaudo } from "@/types/laudo";
 import { cn } from "@/lib/utils";
@@ -21,6 +21,7 @@ export interface ObservacaoCardProps {
   onEnriquecer: (id: string) => Promise<void>;
   onUploadFoto: (id: string, file: File) => Promise<void>;
   onGerarLegenda: (id: string) => Promise<void>;
+  onRemoverFoto: (id: string) => void;
 }
 
 const CRITICIDADES: Criticidade[] = ["baixa", "media", "alta", "critica"];
@@ -42,6 +43,7 @@ export function ObservacaoCard({
   onEnriquecer,
   onUploadFoto,
   onGerarLegenda,
+  onRemoverFoto,
 }: ObservacaoCardProps) {
   const [enriquecendo, setEnriquecendo] = useState(false);
   const [enviandoFoto, setEnviandoFoto] = useState(false);
@@ -128,6 +130,14 @@ export function ObservacaoCard({
               sizes="120px"
               className="object-cover"
             />
+            <button
+              type="button"
+              onClick={() => onRemoverFoto(observacao.id)}
+              title="Remover foto"
+              className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
           </div>
           <div className="flex-1 space-y-2">
             <Label>Legenda da foto</Label>
