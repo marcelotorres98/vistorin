@@ -58,6 +58,7 @@ const atualizarLaudoSchema = z.object({
   nomeEngenheiro: z.string().optional(),
   respostasTemplate: z.record(z.any()).optional(),
   observacoes: z.array(z.any()).optional(),
+  conteudoGerado: z.record(z.any()).optional(),
   status: z.enum(["RASCUNHO", "GERADO", "FINALIZADO"]).optional(),
 });
 

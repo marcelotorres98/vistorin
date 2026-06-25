@@ -229,6 +229,7 @@ export function FormularioEtapas({
               plano={plano}
               template={template}
               laudoId={laudoId}
+              conclusaoInicial={laudoInicial?.conteudoGerado?.conclusao ?? ""}
               onChange={setObservacoes}
             />
           )}

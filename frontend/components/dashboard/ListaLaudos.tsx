@@ -5,6 +5,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { ClipboardList, Plus } from "lucide-react";
 import type { LaudoDB, Plano } from "@/types/laudo";
+import { ENUM_PARA_TIPO, getTemplate } from "@/lib/templates";
 import { useApi } from "@/lib/useApi";
 import { Button } from "@/components/ui/button";
 import { CardLaudo } from "./CardLaudo";
@@ -21,6 +22,8 @@ export function ListaLaudos() {
   const [laudos, setLaudos] = useState<LaudoDB[] | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const [erro, setErro] = useState(false);
+  const [aExcluir, setAExcluir] = useState<LaudoDB | null>(null);
+  const [excluindo, setExcluindo] = useState(false);
 
   useEffect(() => {
     api
@@ -34,8 +37,10 @@ export function ListaLaudos() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function excluir(id: string) {
-    if (!confirm("Excluir este laudo? Esta ação não pode ser desfeita.")) return;
+  async function confirmarExclusao() {
+    if (!aExcluir) return;
+    const id = aExcluir.id;
+    setExcluindo(true);
     const anterior = laudos;
     setLaudos((l) => l?.filter((x) => x.id !== id) ?? null);
     try {
@@ -44,11 +49,26 @@ export function ListaLaudos() {
     } catch {
       setLaudos(anterior ?? null);
       toast.error("Não foi possível excluir o laudo.");
+    } finally {
+      setExcluindo(false);
+      setAExcluir(null);
     }
   }
 
   if (laudos === null) {
-    return <p className="text-ink-secondary">Carregando laudos…</p>;
+    return (
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="animate-pulse space-y-3 rounded-md border border-border bg-white p-5 shadow-card">
+            <div className="h-7 w-7 rounded bg-navy-100" />
+            <div className="h-4 w-3/4 rounded bg-navy-100" />
+            <div className="h-3 w-1/2 rounded bg-navy-100" />
+            <div className="h-3 w-full rounded bg-navy-100" />
+            <div className="h-8 w-full rounded bg-navy-100" />
+          </div>
+        ))}
+      </div>
+    );
   }
 
   if (erro) {
@@ -64,8 +84,8 @@ export function ListaLaudos() {
       <div className="flex flex-col items-center gap-4 rounded-md border border-dashed border-border-strong bg-white py-20 text-center">
         <ClipboardList className="h-12 w-12 text-ink-muted" strokeWidth={1.25} />
         <div>
-          <p className="font-display font-semibold text-navy-900">Nenhum laudo criado ainda.</p>
-          <p className="text-sm text-ink-secondary">Comece pela sua primeira vistoria.</p>
+          <p className="font-display font-semibold text-navy-900">Bem-vindo ao Vistorin!</p>
+          <p className="text-sm text-ink-secondary">Comece criando seu primeiro laudo.</p>
         </div>
         <Button asChild variant="accent">
           <Link href="/novo-laudo">
@@ -84,6 +104,8 @@ export function ListaLaudos() {
   const gratuito = me?.plano === "GRATUITO";
   const limite = me?.limites?.laudosPorMes ?? 2;
   const usadosMes = me?.mesReferencia === mesAtual ? me.laudosMes : 0;
+
+  const templateExcluir = aExcluir ? getTemplate(ENUM_PARA_TIPO[aExcluir.tipo]) : null;
 
   return (
     <div className="space-y-5">
@@ -109,9 +131,34 @@ export function ListaLaudos() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {laudos.map((laudo) => (
-          <CardLaudo key={laudo.id} laudo={laudo} onExcluir={excluir} />
+          <CardLaudo
+            key={laudo.id}
+            laudo={laudo}
+            onExcluir={(id) => setAExcluir(laudos.find((l) => l.id === id) ?? null)}
+          />
         ))}
       </div>
+
+      {aExcluir && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/40 p-4">
+          <div className="w-full max-w-sm rounded-lg border border-border bg-white p-6 shadow-elevated">
+            <h3 className="font-display text-lg font-semibold text-navy-900">Excluir laudo?</h3>
+            <p className="mt-2 text-sm text-ink-secondary">
+              <span className="font-tech text-navy-900">{aExcluir.numeroLaudo}</span> —{" "}
+              {templateExcluir?.nome ?? aExcluir.tipo} · {aExcluir.cliente}
+            </p>
+            <p className="mt-1 text-sm text-ink-muted">Esta ação não pode ser desfeita.</p>
+            <div className="mt-5 flex justify-end gap-2">
+              <Button variant="ghost" onClick={() => setAExcluir(null)} disabled={excluindo}>
+                Cancelar
+              </Button>
+              <Button variant="destructive" onClick={confirmarExclusao} disabled={excluindo}>
+                Excluir
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

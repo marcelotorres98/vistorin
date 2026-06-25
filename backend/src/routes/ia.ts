@@ -4,7 +4,11 @@ import { Prisma, type Plano } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { comUsuario } from "../middleware/auth.js";
 import { exigeRecurso } from "../middleware/plano.js";
-import { enriquecerObservacao, gerarLegendaFoto } from "../services/openrouter.js";
+import {
+  enriquecerObservacao,
+  gerarLegendaFoto,
+  gerarConclusaoLaudo,
+} from "../services/openrouter.js";
 
 export const iaRouter = Router();
 iaRouter.use(comUsuario);
@@ -148,5 +152,64 @@ iaRouter.post("/legenda", async (req, res) => {
   } catch (err) {
     console.error("Erro ao gerar legenda:", err);
     res.status(502).json({ erro: "Falha ao gerar legenda. Tente novamente." });
+  }
+});
+
+// --- POST /api/ia/conclusao -------------------------------------------------
+
+const conclusaoSchema = z.object({ laudoId: z.string().min(1) });
+
+interface ObsConclusao {
+  texto?: string;
+  textoEnriquecido?: string;
+  criticidade?: string;
+}
+
+iaRouter.post("/conclusao", exigeRecurso("iaConclusao"), async (req, res) => {
+  const parse = conclusaoSchema.safeParse(req.body);
+  if (!parse.success) return res.status(400).json({ erro: "laudoId obrigatório" });
+
+  const usuario = req.usuario!;
+  const laudo = await prisma.laudo.findFirst({
+    where: { id: parse.data.laudoId, usuarioId: usuario.id },
+  });
+  if (!laudo) return res.status(404).json({ erro: "Laudo não encontrado" });
+
+  const observacoes = Array.isArray(laudo.observacoes)
+    ? (laudo.observacoes as ObsConclusao[])
+    : [];
+  if (!observacoes.length) {
+    return res.status(400).json({ erro: "Adicione observações antes de gerar a conclusão" });
+  }
+
+  try {
+    const conclusao = await gerarConclusaoLaudo(
+      {
+        tipo: laudo.tipo,
+        endereco: laudo.endereco,
+        dataVistoria: laudo.dataVistoria.toISOString().slice(0, 10),
+      },
+      observacoes.map((o) => ({
+        texto: o.texto ?? "",
+        textoEnriquecido: o.textoEnriquecido,
+        criticidade: o.criticidade,
+      })),
+      usuario.plano,
+    );
+
+    const conteudoAtual =
+      laudo.conteudoGerado && typeof laudo.conteudoGerado === "object"
+        ? (laudo.conteudoGerado as Prisma.JsonObject)
+        : {};
+
+    await prisma.laudo.update({
+      where: { id: laudo.id },
+      data: { conteudoGerado: { ...conteudoAtual, conclusao } as Prisma.InputJsonValue },
+    });
+
+    res.json({ conclusao });
+  } catch (err) {
+    console.error("Erro ao gerar conclusão:", err);
+    res.status(502).json({ erro: "Falha ao gerar a conclusão. Tente novamente." });
   }
 });

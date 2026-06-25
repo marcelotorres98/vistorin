@@ -25,9 +25,24 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Vistorin — Laudos técnicos de engenharia",
+  metadataBase: new URL("https://vistorin.com.br"),
+  title: "Vistorin — Laudos técnicos em até 15 minutos",
   description:
-    "Crie laudos técnicos profissionais em minutos: estruture vistorias, registre observações e exporte PDFs prontos para assinar.",
+    "Crie laudos de constatação, vistoria cautelar, inspeção predial e mais. Estruture vistorias, registre observações e exporte PDFs profissionais prontos para assinar.",
+  openGraph: {
+    title: "Vistorin — Laudos técnicos em até 15 minutos",
+    description:
+      "Ferramenta para engenheiros civis, arquitetos e peritos. Estruture vistorias e exporte PDFs técnicos profissionais.",
+    url: "https://vistorin.com.br",
+    siteName: "Vistorin",
+    locale: "pt_BR",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Vistorin — Laudos técnicos em até 15 minutos",
+    description: "Ferramenta para engenheiros civis, arquitetos e peritos.",
+  },
 };
 
 export default function RootLayout({

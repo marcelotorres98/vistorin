@@ -103,6 +103,7 @@ export interface LaudoDB {
   numeroLaudo?: string | null;
   respostasTemplate?: Record<string, unknown> | null;
   observacoes?: ObservacaoItem[] | null;
+  conteudoGerado?: { conclusao?: string } | null;
   criadoEm: string;
   atualizadoEm: string;
 }

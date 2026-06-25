@@ -127,7 +127,7 @@ export default function LandingPage() {
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
-              href="#tipos"
+              href="/exemplo"
               className="inline-flex items-center gap-2 rounded-sm border border-white/30 px-6 py-3 font-medium text-white hover:bg-white/10"
             >
               Ver exemplo de laudo
@@ -282,7 +282,16 @@ export default function LandingPage() {
               <Logo className="h-5 w-5 text-white" />
               Vistorin
             </span>
-            <span className="font-tech text-xs text-navy-100/60">© 2026 Vistorin · Termos · Privacidade</span>
+            <span className="font-tech text-xs text-navy-100/60">
+              © 2026 Vistorin ·{" "}
+              <Link href="/termos" className="hover:text-white">
+                Termos
+              </Link>{" "}
+              ·{" "}
+              <Link href="/privacidade" className="hover:text-white">
+                Privacidade
+              </Link>
+            </span>
           </div>
           <p className="mt-6 max-w-3xl border-t border-white/10 pt-6 text-xs leading-relaxed text-navy-100/60">
             O Vistorin é uma ferramenta de apoio à elaboração de laudos técnicos. O conteúdo, a

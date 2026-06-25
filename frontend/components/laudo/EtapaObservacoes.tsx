@@ -1,11 +1,15 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Loader2, Plus, RefreshCw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import type { ObservacaoItem, Plano, Template } from "@/types/laudo";
 import { useApi } from "@/lib/useApi";
 import { uploadFoto } from "@/lib/cloudinary";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { PlanoGate } from "@/components/shared/PlanoGate";
 import { ObservacaoCard } from "./ObservacaoCard";
 
 interface Props {
@@ -13,6 +17,7 @@ interface Props {
   plano: Plano;
   template: Template;
   laudoId: string | null;
+  conclusaoInicial?: string;
   onChange: (obs: ObservacaoItem[]) => void;
 }
 
@@ -22,8 +27,54 @@ function novoId() {
     : `obs-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-export function EtapaObservacoes({ observacoes, plano, template, laudoId, onChange }: Props) {
+export function EtapaObservacoes({
+  observacoes,
+  plano,
+  template,
+  laudoId,
+  conclusaoInicial,
+  onChange,
+}: Props) {
   const api = useApi();
+  const [conclusao, setConclusao] = useState(conclusaoInicial ?? "");
+  const [gerandoConclusao, setGerandoConclusao] = useState(false);
+  const conclusaoTocada = useRef(false);
+
+  // Salva a conclusão editada com debounce de 1s
+  useEffect(() => {
+    if (!conclusaoTocada.current || !laudoId) return;
+    const t = setTimeout(() => {
+      api
+        .put(`/api/laudos/${laudoId}`, { conteudoGerado: { conclusao } })
+        .catch(() => {});
+    }, 1000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conclusao]);
+
+  async function gerarConclusao() {
+    if (!laudoId) {
+      toast.error("Salve o rascunho antes.");
+      return;
+    }
+    if (!observacoes.some((o) => o.texto.trim())) {
+      toast.error("Adicione observações antes de gerar a conclusão.");
+      return;
+    }
+    setGerandoConclusao(true);
+    try {
+      const { conclusao: gerada } = await api.post<{ conclusao: string }>("/api/ia/conclusao", {
+        laudoId,
+      });
+      conclusaoTocada.current = false; // já salvo pelo backend
+      setConclusao(gerada);
+      toast.success("Conclusão gerada.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Erro ao gerar conclusão.");
+    } finally {
+      setGerandoConclusao(false);
+    }
+  }
 
   async function persistirArray(arr: ObservacaoItem[]) {
     if (!laudoId) return;
@@ -134,6 +185,44 @@ export function EtapaObservacoes({ observacoes, plano, template, laudoId, onChan
         <Plus className="h-4 w-4" />
         Adicionar observação
       </Button>
+
+      <div className="rounded-md border border-border bg-navy-50 p-5">
+        <div className="mb-3">
+          <h3 className="font-display font-semibold text-navy-900">Conclusão do laudo</h3>
+          <p className="text-sm text-ink-secondary">
+            Gerada com base em todas as observações registradas.
+          </p>
+        </div>
+
+        <PlanoGate planoNecessario="PROFISSIONAL" planoAtual={plano}>
+          {conclusao ? (
+            <div className="space-y-2">
+              <Label className="text-xs">Texto da conclusão (editável)</Label>
+              <Textarea
+                value={conclusao}
+                rows={6}
+                onChange={(e) => {
+                  conclusaoTocada.current = true;
+                  setConclusao(e.target.value);
+                }}
+              />
+              <Button variant="outline" size="sm" onClick={gerarConclusao} disabled={gerandoConclusao}>
+                {gerandoConclusao ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+                Regenerar
+              </Button>
+            </div>
+          ) : (
+            <Button
+              variant="accent"
+              onClick={gerarConclusao}
+              disabled={gerandoConclusao || !observacoes.some((o) => o.texto.trim())}
+            >
+              {gerandoConclusao ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+              {gerandoConclusao ? "Gerando conclusão..." : "Gerar conclusão com IA"}
+            </Button>
+          )}
+        </PlanoGate>
+      </div>
     </div>
   );
 }
