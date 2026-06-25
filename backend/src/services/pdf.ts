@@ -256,7 +256,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   table.tabela-caracterizacao td { padding: 5px 8px; border: 1px solid #e2e8f0; vertical-align: top; }
   table.tabela-caracterizacao td.label { background: #f7fafc; font-weight: bold; width: 40%; color: #4a5568; }
   .mapa img { width: 100%; max-height: 300px; object-fit: cover; border: 1px solid #cbd5e0; border-radius: 4px; }
-  .obs { border: 1px solid #e2e8f0; border-left: 4px solid #2563EB; border-radius: 4px; padding: 10px 14px; margin-bottom: 12px; page-break-inside: avoid; }
+  .obs { border: 1px solid #e2e8f0; border-radius: 4px; padding: 14px 16px; margin-bottom: 16px; page-break-inside: avoid; }
   .obs-numero { font-family: Helvetica, Arial, sans-serif; font-weight: bold; font-size: 10.5pt; color: #1B2A4A; margin-bottom: 6px; }
   .obs-constatacao p { margin: 0 0 6px; text-align: justify; }
   .obs-item { margin: 6px 0; font-size: 10pt; line-height: 1.5; text-align: justify; }
@@ -267,8 +267,8 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   .criticidade-alta { background: #FFEDD5; color: #9A3412; }
   .criticidade-critica { background: #FCE7F3; color: #9D174D; }
   .obs-foto { margin-top: 8px; }
-  .obs-foto img { max-width: 260px; max-height: 200px; border: 1px solid #cbd5e0; border-radius: 4px; display:block; }
-  .foto-legenda { font-size: 8.5pt; color: #4a5568; font-style: italic; margin: 4px 0 0; }
+  .obs-foto img { width: 65%; max-width: 380px; height: auto; display: block; margin: 10px auto 0; border: 1px solid #e2e8f0; border-radius: 4px; }
+  .foto-legenda { text-align: center; font-style: italic; font-size: 9pt; color: #64748b; margin: 4px 0 0; }
   table.tabela-condicoes { width: 100%; border-collapse: collapse; font-size: 10pt; margin-bottom: 8px; }
   table.tabela-condicoes th, table.tabela-condicoes td { padding: 5px 8px; border: 1px solid #e2e8f0; text-align: left; vertical-align: top; }
   table.tabela-condicoes th { background: #1B2A4A; color: #fff; font-family: Helvetica, Arial, sans-serif; font-size: 9.5pt; }
@@ -278,10 +278,10 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   table.tabela-sumario td.sub { padding-left: 20px; color: #4a5568; }
   table.tabela-sumario td.pagina { text-align: right; color: #94a3b8; width: 40px; }
   .sumario-nota { font-size: 8pt; color: #94a3b8; margin-top: 6px; }
-  .anexo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .anexo-grid figure { margin: 0; page-break-inside: avoid; }
-  .anexo-grid img { width: 100%; height: 180px; object-fit: cover; border: 1px solid #cbd5e0; border-radius: 4px; }
-  .anexo-grid figcaption { font-size: 8.5pt; color: #4a5568; font-style: italic; margin-top: 4px; }
+  .anexo-grid { display: block; }
+  .anexo-grid figure { margin: 0 0 18px; page-break-inside: avoid; text-align: center; }
+  .anexo-grid img { width: 80%; max-width: 460px; height: auto; margin: 0 auto; display: block; border: 1px solid #e2e8f0; border-radius: 4px; }
+  .anexo-grid figcaption { text-align: center; font-size: 9pt; color: #64748b; font-style: italic; margin-top: 6px; }
   .assinatura { margin-top: 50px; text-align: center; page-break-inside: avoid; }
   .assinatura .linha { border-top: 1px solid #1a202c; width: 280px; margin: 0 auto 6px; }
   .assinatura .nome { font-weight: bold; }
