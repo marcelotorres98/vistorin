@@ -51,7 +51,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <ClerkProvider>
+    <ClerkProvider signInFallbackRedirectUrl="/dashboard" signUpFallbackRedirectUrl="/dashboard">
       <html lang="pt-BR" className={`${inter.variable} ${plexSans.variable} ${plexMono.variable}`}>
         <body className="font-sans antialiased">
           {children}
