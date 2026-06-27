@@ -46,7 +46,7 @@ export function Header() {
     api
       .get<{ plano: Plano }>("/api/usuarios/me")
       .then((p) => setPlano(p.plano))
-      .catch(() => {});
+      .catch((e) => console.error("[Header] falha ao buscar /me:", e));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -63,7 +63,7 @@ export function Header() {
 
         <nav className="flex items-center gap-1">
           {LINKS.map((l) => {
-            const ativo = pathname === l.href || pathname.startsWith(l.href + "/");
+            const ativo = pathname === l.href || (pathname?.startsWith(l.href + "/") ?? false);
             return (
               <Link
                 key={l.href}

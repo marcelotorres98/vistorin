@@ -26,14 +26,19 @@ export function ListaLaudos() {
   const [excluindo, setExcluindo] = useState(false);
 
   useEffect(() => {
+    console.log("[dashboard] API_URL =", process.env.NEXT_PUBLIC_API_URL);
     api
       .get<LaudoDB[]>("/api/laudos")
       .then(setLaudos)
-      .catch(() => {
+      .catch((e) => {
+        console.error("[dashboard] falha ao buscar /api/laudos:", e);
         setErro(true);
         setLaudos([]);
       });
-    api.get<Me>("/api/usuarios/me").then(setMe).catch(() => {});
+    api
+      .get<Me>("/api/usuarios/me")
+      .then(setMe)
+      .catch((e) => console.error("[dashboard] falha ao buscar /me:", e));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

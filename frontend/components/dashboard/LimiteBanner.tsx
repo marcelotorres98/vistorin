@@ -33,7 +33,7 @@ export function LimiteBanner() {
           setNoLimite(true);
         }
       })
-      .catch(() => {});
+      .catch((e) => console.error("[LimiteBanner] falha ao buscar /me:", e));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

@@ -5,6 +5,7 @@ import { ListaLaudos } from "@/components/dashboard/ListaLaudos";
 import { LimiteBanner } from "@/components/dashboard/LimiteBanner";
 
 export default function DashboardPage() {
+  console.log("[dashboard/page] render (server)");
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
