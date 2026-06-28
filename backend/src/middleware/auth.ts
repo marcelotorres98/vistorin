@@ -34,8 +34,10 @@ export async function comUsuario(req: Request, res: Response, next: NextFunction
         clerkUser.emailAddresses[0]?.emailAddress ??
         `${userId}@sem-email.local`;
 
-      usuario = await prisma.usuario.create({
-        data: {
+      usuario = await prisma.usuario.upsert({
+        where: { clerkId: userId },
+        update: {},
+        create: {
           clerkId: userId,
           email,
           nome:
