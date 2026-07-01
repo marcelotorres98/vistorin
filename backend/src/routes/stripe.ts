@@ -23,6 +23,9 @@ stripeRouter.post("/create-checkout-session", comUsuario, async (req, res) => {
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       line_items: [{ price: priceIdDoPlano(parse.data.plano), quantity: 1 }],
+
+      allow_promotion_codes: true,
+      
       ...(usuario.stripeCustomerId
         ? { customer: usuario.stripeCustomerId }
         : { customer_email: usuario.email }),
