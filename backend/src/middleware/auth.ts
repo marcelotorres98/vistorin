@@ -34,17 +34,19 @@ export async function comUsuario(req: Request, res: Response, next: NextFunction
         clerkUser.emailAddresses[0]?.emailAddress ??
         `${userId}@sem-email.local`;
 
-      usuario = await prisma.usuario.upsert({
-        where: { clerkId: userId },
-        update: {},
-        create: {
-          clerkId: userId,
-          email,
-          nome:
-            [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(" ") ||
-            null,
-        },
-      });
+      const nome =
+        [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(" ") || null;
+
+      // Se já existe conta com esse e-mail (ex.: criada na instância de
+      // desenvolvimento do Clerk), vincula ao novo clerkId em vez de recriar —
+      // evita violar o unique de e-mail e preserva plano/laudos do usuário.
+      const porEmail = await prisma.usuario.findUnique({ where: { email } });
+      usuario = porEmail
+        ? await prisma.usuario.update({
+            where: { id: porEmail.id },
+            data: { clerkId: userId },
+          })
+        : await prisma.usuario.create({ data: { clerkId: userId, email, nome } });
     }
 
     req.usuario = usuario;
