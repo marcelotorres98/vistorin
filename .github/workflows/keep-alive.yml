@@ -1,0 +1,19 @@
+name: keep-alive
+
+# Mantém o backend (Render) acordado e o banco (Supabase free) ativo,
+# evitando a pausa por inatividade que derruba o app.
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping /keepalive
+        run: |
+          curl -sS --max-time 90 --retry 3 --retry-delay 20 \
+            https://vistorin.onrender.com/keepalive \
+            || echo "ping falhou (backend pode estar acordando) — sem falhar o job"

@@ -9,6 +9,7 @@ import { iaRouter } from "./routes/ia.js";
 import { pdfRouter } from "./routes/pdf.js";
 import { mapasRouter } from "./routes/mapas.js";
 import { stripeRouter, stripeWebhookHandler } from "./routes/stripe.js";
+import { prisma } from "./lib/prisma.js";
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3001;
@@ -33,6 +34,18 @@ app.use(clerkMiddleware());
 
 // Healthcheck
 app.get("/health", (_req, res) => res.json({ status: "ok", servico: "vistorin-api" }));
+
+// Keep-alive: consulta leve ao banco — evita a pausa do Supabase por
+// inatividade (free tier) e mantém o serviço do Render acordado.
+app.get("/keepalive", async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({ ok: true, db: true, at: new Date().toISOString() });
+  } catch (err) {
+    console.error("Keepalive falhou:", err);
+    res.status(503).json({ ok: false, db: false });
+  }
+});
 
 // Rotas
 app.use("/api/usuarios", usuariosRouter);
