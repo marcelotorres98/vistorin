@@ -82,9 +82,69 @@ const RESPONSABILIDADE = [
   { icon: ShieldCheck, t: "Compatível com emissão de ART", d: "Pronto para acompanhar sua ART." },
 ];
 
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://vistorin.com.br/#organization",
+      name: "Vistorin",
+      url: "https://vistorin.com.br",
+      logo: "https://vistorin.com.br/og.png",
+    },
+    {
+      "@type": "SoftwareApplication",
+      name: "Vistorin",
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      url: "https://vistorin.com.br",
+      description:
+        "Ferramenta para engenheiros civis, arquitetos e peritos criarem laudos técnicos profissionais em minutos e exportarem PDFs prontos para assinar.",
+      offers: [
+        { "@type": "Offer", name: "Gratuito", price: "0", priceCurrency: "BRL" },
+        { "@type": "Offer", name: "Profissional", price: "49", priceCurrency: "BRL" },
+        { "@type": "Offer", name: "Perito", price: "99", priceCurrency: "BRL" },
+      ],
+    },
+    {
+      "@type": "FAQPage",
+      mainEntity: [
+        {
+          "@type": "Question",
+          name: "O laudo gerado tem validade jurídica?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Sim. O laudo é um documento técnico assinado pelo profissional habilitado. O Vistorin estrutura o documento — a responsabilidade técnica e a assinatura são do engenheiro ou arquiteto que o emite.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "Preciso de ART para usar o Vistorin?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "A ART é obrigação do profissional, independente da ferramenta. O Vistorin não emite ART, mas o documento gerado é compatível com a emissão de ART junto ao CREA.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "Posso cancelar quando quiser?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Sim. Sem multa ou fidelidade. Cancele a qualquer momento pelo portal de assinatura nas Configurações.",
+          },
+        },
+      ],
+    },
+  ],
+};
+
 export default function LandingPage() {
   return (
     <div className="flex min-h-screen flex-col bg-navy-100">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       {/* HEADER */}
       <header className="sticky top-0 z-40 border-b border-border bg-white/90 backdrop-blur">
         <div className="container flex h-14 items-center justify-between">

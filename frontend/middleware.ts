@@ -8,6 +8,8 @@ const isPublicRoute = createRouteMatcher([
   "/exemplo",
   "/termos",
   "/privacidade",
+  "/robots.txt",
+  "/sitemap.xml",
 ]);
 
 export default clerkMiddleware((auth, req) => {
