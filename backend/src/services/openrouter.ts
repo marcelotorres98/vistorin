@@ -4,7 +4,11 @@ import type { Plano } from "@prisma/client";
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const MODEL = process.env.OPENROUTER_MODEL ?? "google/gemini-flash-1.5";
 
-async function chamarOpenRouter(prompt: string, temperature = 0.3): Promise<string> {
+export async function chamarOpenRouter(
+  prompt: string,
+  temperature = 0.3,
+  maxTokens?: number,
+): Promise<string> {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) throw new Error("OPENROUTER_API_KEY não configurada");
 
@@ -14,6 +18,7 @@ async function chamarOpenRouter(prompt: string, temperature = 0.3): Promise<stri
       model: MODEL,
       messages: [{ role: "user", content: prompt }],
       temperature,
+      ...(maxTokens ? { max_tokens: maxTokens } : {}),
     },
     {
       headers: {

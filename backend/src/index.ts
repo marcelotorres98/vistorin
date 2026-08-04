@@ -9,6 +9,7 @@ import { iaRouter } from "./routes/ia.js";
 import { pdfRouter } from "./routes/pdf.js";
 import { mapasRouter } from "./routes/mapas.js";
 import { stripeRouter, stripeWebhookHandler } from "./routes/stripe.js";
+import { blogRouter } from "./routes/blog.js";
 import { prisma } from "./lib/prisma.js";
 
 const app = express();
@@ -54,6 +55,7 @@ app.use("/api/ia", iaRouter);
 app.use("/api/pdf", pdfRouter);
 app.use("/api/mapas", mapasRouter);
 app.use("/api/stripe", stripeRouter);
+app.use("/api/blog", blogRouter);
 
 // 404
 app.use((_req, res) => res.status(404).json({ erro: "Rota não encontrada" }));

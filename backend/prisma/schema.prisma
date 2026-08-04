@@ -60,6 +60,22 @@ model Laudo {
   @@index([usuarioId])
 }
 
+model PostBlog {
+  id               String   @id @default(cuid())
+  slug             String   @unique
+  titulo           String
+  descricao        String // meta description, ~155 caracteres
+  conteudoMarkdown String   @db.Text
+  palavraChave     String
+  categoria        String // ex: "vistoria-cautelar", "inspecao-predial", "geral"
+  tempoLeituraMin  Int      @default(5)
+  publicado        Boolean  @default(true)
+  criadoEm         DateTime @default(now())
+  atualizadoEm     DateTime @updatedAt
+
+  @@index([publicado, criadoEm])
+}
+
 enum Plano {
   GRATUITO
   PROFISSIONAL

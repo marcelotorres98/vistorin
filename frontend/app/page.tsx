@@ -153,6 +153,9 @@ export default function LandingPage() {
             Vistorin
           </span>
           <nav className="flex items-center gap-2 text-sm">
+            <Link href="/blog" className="rounded-sm px-3 py-2 font-medium text-ink-secondary hover:text-navy-900">
+              Blog
+            </Link>
             <Link href="/sign-in" className="rounded-sm px-3 py-2 font-medium text-ink-secondary hover:text-navy-900">
               Entrar
             </Link>
@@ -344,6 +347,10 @@ export default function LandingPage() {
             </span>
             <span className="font-tech text-xs text-navy-100/60">
               © 2026 Vistorin ·{" "}
+              <Link href="/blog" className="hover:text-white">
+                Blog
+              </Link>{" "}
+              ·{" "}
               <Link href="/termos" className="hover:text-white">
                 Termos
               </Link>{" "}

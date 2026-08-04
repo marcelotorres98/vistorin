@@ -9,6 +9,7 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       // Áreas autenticadas / sem valor para indexação
       disallow: [
+        // /blog e /exemplo ficam liberados — são as páginas de conteúdo
         "/dashboard",
         "/novo-laudo",
         "/laudo",
