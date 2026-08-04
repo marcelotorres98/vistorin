@@ -3,6 +3,10 @@ import { listarPosts } from "@/lib/blog";
 
 const BASE = "https://vistorin.com.br";
 
+// Sem isto o Next congela o sitemap no build — artigos publicados depois
+// nunca entrariam. Com ISR, ele se regenera de hora em hora.
+export const revalidate = 3600;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const agora = new Date();
 
