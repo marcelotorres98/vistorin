@@ -1,10 +1,16 @@
 name: keep-alive
 
-# Mantém o backend (Render) acordado e o banco (Supabase free) ativo,
-# evitando a pausa por inatividade que derruba o app.
+# Rede de segurança: impede que o Supabase (free) pause por inatividade —
+# basta uma consulta esporádica ao banco para isso.
+#
+# NÃO serve para impedir o cold start do Render (que dorme em 15 min): um cron
+# de 10 min aqui estouraria os 2.000 min/mês do Actions em repo privado (cada
+# execução é cobrada com mínimo de 1 minuto). Para manter o Render acordado,
+# usar um monitor externo gratuito (UptimeRobot / cron-job.org) apontando para
+# https://vistorin.onrender.com/keepalive a cada 5-10 minutos.
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "0 */6 * * *"
   workflow_dispatch:
 
 jobs:
