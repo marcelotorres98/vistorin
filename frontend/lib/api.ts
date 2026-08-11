@@ -6,10 +6,71 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
 type FetchOptions = RequestInit & { token?: string };
 
+// Erros que valem uma nova tentativa: o servidor está indisponível ou
+// acordando (o backend free do Render dorme após 15 min de inatividade).
+const STATUS_TRANSITORIOS = new Set([502, 503, 504]);
+
+// Esperas entre as tentativas. O total (~4s) cobre o tempo típico de
+// religar o serviço sem deixar a tela travada indefinidamente.
+const ESPERAS_MS = [1000, 3000];
+
+const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// --- aviso de reconexão para a UI -------------------------------------------
+// Componentes podem se inscrever para trocar o "carregando" por
+// "conectando ao servidor..." quando uma tentativa falha.
+type Ouvinte = (reconectando: boolean) => void;
+const ouvintes = new Set<Ouvinte>();
+
+export function aoReconectar(fn: Ouvinte): () => void {
+  ouvintes.add(fn);
+  return () => ouvintes.delete(fn);
+}
+
+function avisar(reconectando: boolean) {
+  ouvintes.forEach((fn) => fn(reconectando));
+}
+
+/**
+ * fetch com repetição automática — APENAS para GET.
+ *
+ * Repetir POST/PUT/DELETE seria perigoso: uma requisição que chegou ao
+ * servidor mas cuja resposta se perdeu criaria um laudo duplicado (ou uma
+ * segunda cobrança no checkout). Por isso métodos de escrita nunca repetem.
+ */
+async function fetchComRetry(url: string, init: RequestInit): Promise<Response> {
+  const podeRepetir = (init.method ?? "GET").toUpperCase() === "GET";
+  let ultimoErro: unknown;
+
+  for (let tentativa = 0; tentativa <= ESPERAS_MS.length; tentativa++) {
+    try {
+      const res = await fetch(url, init);
+      // Erros definitivos (401, 403, 404...) não melhoram com repetição.
+      if (res.ok || !podeRepetir || !STATUS_TRANSITORIOS.has(res.status)) {
+        if (tentativa > 0) avisar(false);
+        return res;
+      }
+      ultimoErro = new Error(`API ${res.status}`);
+    } catch (err) {
+      // Falha de rede (servidor fora do ar, conexão instável)
+      if (!podeRepetir) throw err;
+      ultimoErro = err;
+    }
+
+    if (tentativa < ESPERAS_MS.length) {
+      avisar(true);
+      await esperar(ESPERAS_MS[tentativa]);
+    }
+  }
+
+  avisar(false);
+  throw ultimoErro instanceof Error ? ultimoErro : new Error("Falha na requisição");
+}
+
 async function request<T>(path: string, options: FetchOptions = {}): Promise<T> {
   const { token, headers, ...rest } = options;
 
-  const res = await fetch(`${API_URL}${path}`, {
+  const res = await fetchComRetry(`${API_URL}${path}`, {
     ...rest,
     headers: {
       "Content-Type": "application/json",
@@ -28,7 +89,7 @@ async function request<T>(path: string, options: FetchOptions = {}): Promise<T> 
 
 async function requestBlob(path: string, options: FetchOptions = {}): Promise<Blob> {
   const { token, headers, ...rest } = options;
-  const res = await fetch(`${API_URL}${path}`, {
+  const res = await fetchComRetry(`${API_URL}${path}`, {
     ...rest,
     headers: {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),

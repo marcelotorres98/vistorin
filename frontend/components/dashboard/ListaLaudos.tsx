@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { ClipboardList, Plus } from "lucide-react";
+import { ClipboardList, Loader2, Plus } from "lucide-react";
 import type { LaudoDB, Plano } from "@/types/laudo";
 import { ENUM_PARA_TIPO, getTemplate } from "@/lib/templates";
+import { aoReconectar } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 import { Button } from "@/components/ui/button";
 import { CardLaudo } from "./CardLaudo";
@@ -24,6 +25,11 @@ export function ListaLaudos() {
   const [erro, setErro] = useState(false);
   const [aExcluir, setAExcluir] = useState<LaudoDB | null>(null);
   const [excluindo, setExcluindo] = useState(false);
+  const [reconectando, setReconectando] = useState(false);
+
+  // O backend gratuito hiberna: avisa que estamos reconectando em vez de
+  // deixar o usuário olhando um skeleton parado.
+  useEffect(() => aoReconectar(setReconectando), []);
 
   useEffect(() => {
     console.log("[dashboard] API_URL =", process.env.NEXT_PUBLIC_API_URL);
@@ -62,7 +68,14 @@ export function ListaLaudos() {
 
   if (laudos === null) {
     return (
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="space-y-4">
+        {reconectando && (
+          <p className="flex items-center gap-2 text-sm text-ink-secondary">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Conectando ao servidor…
+          </p>
+        )}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {[0, 1, 2].map((i) => (
           <div key={i} className="animate-pulse space-y-3 rounded-md border border-border bg-white p-5 shadow-card">
             <div className="h-7 w-7 rounded bg-navy-100" />
@@ -72,6 +85,7 @@ export function ListaLaudos() {
             <div className="h-8 w-full rounded bg-navy-100" />
           </div>
         ))}
+        </div>
       </div>
     );
   }
