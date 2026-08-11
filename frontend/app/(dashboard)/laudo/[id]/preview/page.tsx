@@ -4,9 +4,16 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { toast } from "sonner";
-import { ChevronLeft, Download, FileText, Loader2 } from "lucide-react";
+import { AlertTriangle, Check, ChevronLeft, Download, FileText, Loader2 } from "lucide-react";
 import type { LaudoDB, Plano } from "@/types/laudo";
 import { ENUM_PARA_TIPO, getTemplate } from "@/lib/templates";
+import {
+  CRIT_INFO,
+  pendentesDeConfirmacao,
+  problemasDoErro,
+  semCriticidade,
+} from "@/lib/criticidade";
+import { cn } from "@/lib/utils";
 import { useApi } from "@/lib/useApi";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +25,8 @@ export default function PreviewPage() {
   const [laudo, setLaudo] = useState<LaudoDB | null>(null);
   const [plano, setPlano] = useState<Plano>("GRATUITO");
   const [gerando, setGerando] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
+  const [problemas, setProblemas] = useState<string[]>([]);
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -33,20 +42,46 @@ export default function PreviewPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
+  async function confirmarClassificacao(ids: string[]) {
+    if (!laudo) return;
+    const atualizadas = (laudo.observacoes ?? []).map((o) =>
+      ids.includes(o.id) ? { ...o, criticidadeOrigem: "perito" as const } : o,
+    );
+    setConfirmando(true);
+    try {
+      await api.put(`/api/laudos/${id}`, { observacoes: atualizadas });
+      setLaudo({ ...laudo, observacoes: atualizadas });
+      setProblemas([]);
+      toast.success(ids.length > 1 ? "Classificações confirmadas." : "Classificação confirmada.");
+    } catch {
+      toast.error("Não foi possível registrar a confirmação.");
+    } finally {
+      setConfirmando(false);
+    }
+  }
+
   async function gerar() {
     if (!laudo?.observacoes?.length) {
       toast.error("Adicione pelo menos uma observação antes de gerar o PDF.");
       return;
     }
     setGerando(true);
+    setProblemas([]);
     try {
       const blob = await api.postBlob("/api/pdf/gerar", { laudoId: id });
       const url = URL.createObjectURL(blob);
       setPdfUrl(url);
       baixar(url);
       toast.success("PDF gerado.");
-    } catch {
-      toast.error("Falha ao gerar o PDF.");
+    } catch (err) {
+      // 422 = guard de consistência: mostra o que precisa ser corrigido.
+      const lista = problemasDoErro(err);
+      if (lista.length) {
+        setProblemas(lista.map((p) => p.mensagem));
+        toast.error("O laudo precisa de ajustes antes de exportar.");
+      } else {
+        toast.error("Falha ao gerar o PDF.");
+      }
     } finally {
       setGerando(false);
     }
@@ -64,6 +99,9 @@ export default function PreviewPage() {
   const template = getTemplate(ENUM_PARA_TIPO[laudo.tipo]);
   const observacoes = laudo.observacoes ?? [];
   const comMarcaDagua = plano === "GRATUITO";
+  const faltandoCriticidade = semCriticidade(observacoes);
+  const aConfirmar = pendentesDeConfirmacao(observacoes);
+  const bloqueado = faltandoCriticidade.length > 0 || aConfirmar.length > 0;
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -107,6 +145,105 @@ export default function PreviewPage() {
         </CardContent>
       </Card>
 
+      {/* Anomalias sem classificação — bloqueiam o export */}
+      {faltandoCriticidade.length > 0 && (
+        <div className="rounded-md border border-destructive/40 bg-red-50 p-4">
+          <p className="flex items-center gap-2 font-medium text-red-900">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            Classificação de risco pendente
+          </p>
+          <p className="mt-1 text-sm text-red-900/80">
+            {faltandoCriticidade.length === 1
+              ? "Uma anomalia está sem criticidade definida."
+              : `${faltandoCriticidade.length} anomalias estão sem criticidade definida.`}{" "}
+            Classificar o risco é ato do responsável técnico — o laudo não pode ser emitido sem isso.
+          </p>
+          <ul className="mt-2 space-y-1 text-sm text-red-900/80">
+            {faltandoCriticidade.map((o) => (
+              <li key={o.id}>
+                • Anomalia {observacoes.indexOf(o) + 1} —{" "}
+                {(o.textoEnriquecido || o.texto || "").slice(0, 60)}…
+              </li>
+            ))}
+          </ul>
+          <Button asChild variant="outline" size="sm" className="mt-3">
+            <Link href={`/laudo/${id}/editar`}>Classificar agora</Link>
+          </Button>
+        </div>
+      )}
+
+      {/* Confirmação ativa das sugestões da IA */}
+      {aConfirmar.length > 0 && (
+        <div className="rounded-md border border-amber-300 bg-amber-50 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-medium text-amber-900">Confirme a classificação de risco</p>
+            <Button
+              variant="accent"
+              size="sm"
+              disabled={confirmando}
+              onClick={() => confirmarClassificacao(aConfirmar.map((o) => o.id))}
+            >
+              Confirmar todas ({aConfirmar.length})
+            </Button>
+          </div>
+          <p className="mt-1 text-sm text-amber-900/80">
+            Estas criticidades foram sugeridas pela IA. A decisão é sua e fica registrada no laudo
+            que você assina.
+          </p>
+          <ul className="mt-3 space-y-2">
+            {aConfirmar.map((o) => (
+              <li
+                key={o.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-amber-200 bg-white px-3 py-2 text-sm"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="font-medium text-navy-900">
+                    Anomalia {observacoes.indexOf(o) + 1}
+                  </span>{" "}
+                  <span className="text-ink-secondary">
+                    — {(o.textoEnriquecido || o.texto || "").slice(0, 55)}…
+                  </span>
+                </span>
+                {o.criticidade && (
+                  <span
+                    className={cn(
+                      "rounded-full px-2.5 py-0.5 text-xs font-medium",
+                      CRIT_INFO[o.criticidade].classe,
+                    )}
+                  >
+                    {CRIT_INFO[o.criticidade].label}
+                  </span>
+                )}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={confirmando}
+                  onClick={() => confirmarClassificacao([o.id])}
+                >
+                  <Check className="h-3.5 w-3.5" />
+                  Confirmo
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* Problemas devolvidos pelo guard no momento do export */}
+      {problemas.length > 0 && (
+        <div className="rounded-md border border-destructive/40 bg-red-50 p-4 text-sm text-red-900">
+          <p className="flex items-center gap-2 font-medium">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            Ajustes necessários antes de exportar
+          </p>
+          <ul className="mt-2 space-y-1">
+            {problemas.map((p, i) => (
+              <li key={i}>• {p}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {comMarcaDagua && (
         <div className="rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
           ⚠️ Seu plano é <strong>Gratuito</strong>: o PDF terá marca d&apos;água e não inclui o
@@ -119,7 +256,14 @@ export default function PreviewPage() {
       )}
 
       <div className="flex flex-col gap-3 sm:flex-row">
-        <Button variant="accent" size="lg" onClick={gerar} disabled={gerando} className="flex-1">
+        <Button
+          variant="accent"
+          size="lg"
+          onClick={gerar}
+          disabled={gerando || bloqueado}
+          title={bloqueado ? "Resolva as pendências de classificação acima" : undefined}
+          className="flex-1"
+        >
           {gerando ? (
             <>
               <Loader2 className="h-5 w-5 animate-spin" />

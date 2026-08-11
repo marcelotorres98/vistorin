@@ -17,6 +17,11 @@ export interface ObservacaoItem {
   diagnostico?: string;
   causa?: string;
   criticidade?: Criticidade;
+  /**
+   * Quem decidiu a criticidade. 'ia' = sugestão ainda não confirmada pelo
+   * perito — o export exige confirmação. Ausente em laudos antigos.
+   */
+  criticidadeOrigem?: "ia" | "perito";
   recomendacao?: string;
   referenciaNBR?: string; // Só no plano Perito
   imagemUrl?: string;
@@ -61,6 +66,9 @@ export interface CampoTemplate {
   obrigatorio: boolean;
   placeholder?: string;
   ajuda?: string; // Dica para o engenheiro
+  /** Faixa válida para campos numéricos — validada inline, não só no submit. */
+  min?: number;
+  max?: number;
 }
 
 export type ConteudoSecao =

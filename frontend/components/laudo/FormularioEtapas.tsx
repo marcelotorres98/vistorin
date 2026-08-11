@@ -121,10 +121,24 @@ export function FormularioEtapas({
 
   function validarEspecificos(): boolean {
     for (const campo of template.campos) {
-      if (!campo.obrigatorio) continue;
       const v = respostas[campo.id];
       const vazio = Array.isArray(v) ? v.length === 0 : !v || !String(v).trim();
-      if (vazio) return falha(`Preencha o campo obrigatório: ${campo.label}.`);
+
+      if (campo.obrigatorio && vazio) {
+        return falha(`Preencha o campo obrigatório: ${campo.label}.`);
+      }
+
+      // Faixa numérica — impede que idade/ano e afins sigam para o PDF.
+      if (campo.tipo === "numero" && !vazio) {
+        const n = Number(String(v).trim());
+        if (!Number.isFinite(n)) return falha(`${campo.label}: informe um número.`);
+        if (campo.min != null && n < campo.min) {
+          return falha(`${campo.label}: valor mínimo é ${campo.min}.`);
+        }
+        if (campo.max != null && n > campo.max) {
+          return falha(`${campo.label}: valor máximo é ${campo.max}.`);
+        }
+      }
     }
     return true;
   }

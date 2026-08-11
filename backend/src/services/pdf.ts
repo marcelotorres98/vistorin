@@ -3,6 +3,17 @@ import axios from "axios";
 import type { Plano, TipoLaudo } from "@prisma/client";
 import { NOME_LAUDO, textosFixos } from "./textosFixos.js";
 import { camposPreenchidos, valorResposta } from "./camposTemplate.js";
+import { grauRiscoGeral, ROTULO as ROTULO_CRITICIDADE } from "../lib/criticidade.js";
+
+/**
+ * Feature flag (padrão: ligado) — permite rollback sem deploy.
+ * Unifica o vocabulário de risco no PDF: imprime a maior criticidade
+ * classificada nas anomalias em vez do "Grau" preenchido à mão, e mostra o
+ * badge de criticidade em todos os planos (a classificação é ato profissional
+ * do perito, não recurso pago).
+ */
+export const FLAG_CRITICIDADE_UNIFICADA =
+  (process.env.FLAG_PDF_CRITICIDADE_UNIFICADA ?? "true") !== "false";
 
 interface ObservacaoPdf {
   id?: string;
@@ -95,7 +106,7 @@ function obsHtml(obs: ObservacaoPdf, i: number, plano: Plano, numeroFigura: numb
     ${prof && obs.diagnostico ? item("Diagnóstico", obs.diagnostico) : ""}
     ${perito && obs.causa ? item("Causa provável", obs.causa) : ""}
     ${prof && obs.recomendacao ? item("Recomendação", obs.recomendacao) : ""}
-    ${perito && crit ? `<div class="obs-criticidade criticidade-${nivel}">Criticidade: ${crit.label}</div>` : ""}
+    ${(FLAG_CRITICIDADE_UNIFICADA ? crit : perito && crit) ? `<div class="obs-criticidade criticidade-${nivel}">Criticidade: ${crit!.label}</div>` : ""}
     ${perito && obs.referenciaNBR ? item("Norma aplicável", obs.referenciaNBR) : ""}
     ${
       obs.imagemUrl
@@ -153,15 +164,31 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
     : "";
 
   // Nível de Vistoria e Grau de Risco (Inspeção Predial)
+  //
+  // Com CRITICIDADE_UNIFICADA ligado, o "Grau de risco" preenchido à mão no
+  // formulário deixa de ser impresso: ele usa um vocabulário ("Grau 1 — Baixo")
+  // diferente do das anomalias e podia contradizê-las. No lugar entra a maior
+  // criticidade efetivamente classificada, no MESMO vocabulário das fichas.
+  // O campo manual continua salvo no banco e no formulário — nada se perde.
   let nivelVistoria = "";
   if (laudo.tipo === "INSPECAO_PREDIAL") {
-    const grau = valorResposta(respostas, "grauRisco");
+    const grauManual = valorResposta(respostas, "grauRisco");
     const sistemas = valorResposta(respostas, "sistemasInspecionados");
     const anomalias = valorResposta(respostas, "anomaliasUrgentes");
-    if (grau || sistemas || anomalias) {
+    const maior = grauRiscoGeral(observacoes);
+
+    const linhaRisco = FLAG_CRITICIDADE_UNIFICADA
+      ? maior
+        ? `<p><strong>Criticidade máxima identificada:</strong> ${ROTULO_CRITICIDADE[maior]}</p>`
+        : "" // sem anomalia classificada, não se afirma grau algum
+      : grauManual
+        ? `<p><strong>Grau de risco geral da edificação:</strong> ${esc(grauManual)}</p>`
+        : "";
+
+    if (linhaRisco || sistemas || anomalias) {
       nivelVistoria = `
         <p class="texto">A presente inspeção foi classificada conforme os critérios da NBR 16747:2020 e da Norma de Inspeção Predial Nacional do IBAPE (2012).</p>
-        ${grau ? `<p><strong>Grau de risco geral da edificação:</strong> ${esc(grau)}</p>` : ""}
+        ${linhaRisco}
         ${sistemas ? `<p><strong>Sistemas inspecionados:</strong> ${esc(sistemas)}</p>` : ""}
         ${anomalias ? `<div class="alerta-urgente"><strong>⚠ Anomalias de atendimento urgente identificadas:</strong><p>${esc(anomalias).replace(/\n/g, "<br>")}</p></div>` : ""}`;
     }

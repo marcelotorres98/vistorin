@@ -38,12 +38,16 @@ export const entregaImovel: Template = {
       label: "Número de pavimentos do imóvel",
       tipo: "numero",
       obrigatorio: false,
+      min: 1,
+      max: 200,
     },
     {
       id: "areaPrivativa",
       label: "Área privativa (m²)",
       tipo: "numero",
       obrigatorio: false,
+      min: 1,
+      max: 1000000,
     },
     {
       id: "pintura",

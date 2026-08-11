@@ -36,12 +36,21 @@ export const inspecaoPredial: Template = {
       label: "Número de pavimentos",
       tipo: "numero",
       obrigatorio: true,
+      min: 1,
+      max: 200,
     },
     {
+      // Antes rotulado "Ano de construção (aproximado)". Os dois laudos que
+      // usaram o campo digitaram idade (5 e 15), não ano — e "15" foi para um
+      // PDF assinado. O rótulo passa a refletir o que o perito de fato informa.
       id: "anoConstruct",
-      label: "Ano de construção (aproximado)",
+      label: "Idade aproximada da edificação (anos)",
       tipo: "numero",
       obrigatorio: false,
+      min: 0,
+      max: 200,
+      placeholder: "Ex: 15",
+      ajuda: "Em anos. Se souber o ano de construção, informe a idade correspondente.",
     },
     {
       id: "possuiPlanoManutencao",

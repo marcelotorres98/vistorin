@@ -5,6 +5,7 @@ import { ImagePlus, Loader2, Sparkles, Trash2, Wand2, X } from "lucide-react";
 import Image from "next/image";
 import type { Criticidade, ObservacaoItem, Plano, TipoLaudo } from "@/types/laudo";
 import { cn } from "@/lib/utils";
+import { CRITICIDADES, CRIT_INFO } from "@/lib/criticidade";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -24,14 +25,6 @@ export interface ObservacaoCardProps {
   onRemoverFoto: (id: string) => void;
 }
 
-const CRITICIDADES: Criticidade[] = ["baixa", "media", "alta", "critica"];
-
-const CRIT_INFO: Record<Criticidade, { label: string; classe: string }> = {
-  baixa: { label: "Baixa", classe: "bg-emerald-100 text-emerald-800" },
-  media: { label: "Média", classe: "bg-amber-100 text-amber-800" },
-  alta: { label: "Alta", classe: "bg-orange-100 text-orange-800" },
-  critica: { label: "Crítica", classe: "bg-red-100 text-red-800" },
-};
 
 export function ObservacaoCard({
   observacao,
@@ -185,6 +178,20 @@ export function ObservacaoCard({
             </div>
           </PlanoGate>
 
+          {/* Causa provável — antes era gerada pela IA e impressa no PDF sem
+              que o perito pudesse corrigir. É o campo mais contestável de um
+              laudo pericial. Ordem igual à do PDF. */}
+          <PlanoGate planoNecessario="PERITO" planoAtual={plano}>
+            <div className="space-y-1.5">
+              <Label className="text-xs">🧪 Causa provável</Label>
+              <Textarea
+                value={observacao.causa ?? ""}
+                placeholder="Hipótese de origem da manifestação"
+                onChange={(e) => onUpdate(observacao.id, { causa: e.target.value })}
+              />
+            </div>
+          </PlanoGate>
+
           <PlanoGate planoNecessario="PROFISSIONAL" planoAtual={plano}>
             <div className="space-y-1.5">
               <Label className="text-xs">🔧 Recomendação</Label>
@@ -197,39 +204,47 @@ export function ObservacaoCard({
           </PlanoGate>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <PlanoGate planoNecessario="PERITO" planoAtual={plano}>
-              <div className="space-y-1.5">
-                <Label className="text-xs">⚠️ Criticidade</Label>
-                <div className="flex items-center gap-2">
-                  <select
-                    value={observacao.criticidade ?? ""}
-                    onChange={(e) =>
-                      onUpdate(observacao.id, {
-                        criticidade: (e.target.value || undefined) as Criticidade | undefined,
-                      })
-                    }
-                    className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+            {/* Criticidade é ato profissional do perito: disponível em todos os
+                planos. O que é pago é a SUGESTÃO automática da IA. */}
+            <div className="space-y-1.5">
+              <Label className="text-xs">⚠️ Criticidade</Label>
+              <div className="flex items-center gap-2">
+                <select
+                  value={observacao.criticidade ?? ""}
+                  onChange={(e) =>
+                    onUpdate(observacao.id, {
+                      criticidade: (e.target.value || undefined) as Criticidade | undefined,
+                      // Mexeu no campo? A decisão passa a ser do perito.
+                      criticidadeOrigem: "perito",
+                    })
+                  }
+                  className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+                >
+                  <option value="">Selecione…</option>
+                  {CRITICIDADES.map((c) => (
+                    <option key={c} value={c}>
+                      {CRIT_INFO[c].label}
+                    </option>
+                  ))}
+                </select>
+                {observacao.criticidade && (
+                  <span
+                    className={cn(
+                      "rounded-full px-2.5 py-0.5 text-xs font-medium",
+                      CRIT_INFO[observacao.criticidade].classe,
+                    )}
                   >
-                    <option value="">—</option>
-                    {CRITICIDADES.map((c) => (
-                      <option key={c} value={c}>
-                        {CRIT_INFO[c].label}
-                      </option>
-                    ))}
-                  </select>
-                  {observacao.criticidade && (
-                    <span
-                      className={cn(
-                        "rounded-full px-2.5 py-0.5 text-xs font-medium",
-                        CRIT_INFO[observacao.criticidade].classe,
-                      )}
-                    >
-                      {CRIT_INFO[observacao.criticidade].label}
-                    </span>
-                  )}
-                </div>
+                    {CRIT_INFO[observacao.criticidade].label}
+                  </span>
+                )}
               </div>
-            </PlanoGate>
+              {observacao.criticidadeOrigem === "ia" && (
+                <p className="flex items-center gap-1.5 text-xs text-warning">
+                  <Sparkles className="h-3 w-3 shrink-0" />
+                  Sugestão da IA — confirme antes de exportar.
+                </p>
+              )}
+            </div>
 
             <PlanoGate planoNecessario="PERITO" planoAtual={plano}>
               <div className="space-y-1.5">

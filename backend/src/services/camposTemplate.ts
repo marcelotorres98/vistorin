@@ -40,7 +40,7 @@ export const CAMPOS_POR_TIPO: Record<TipoLaudo, CampoLabel[]> = {
     { id: "grauRisco", label: "Grau de risco geral da edificação" },
     { id: "tipoEdificacao", label: "Tipo de edificação" },
     { id: "numeroPavimentos", label: "Número de pavimentos" },
-    { id: "anoConstruct", label: "Ano de construção (aproximado)" },
+    { id: "anoConstruct", label: "Idade aproximada da edificação (anos)" },
     { id: "possuiPlanoManutencao", label: "Possui Plano de Manutenção (NBR 5674)" },
     { id: "possuiSPDA", label: "Possui SPDA (Para-raios) — NBR 5419" },
     { id: "possuiART", label: "Possui ART de manutenção atualizada" },
