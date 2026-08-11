@@ -5,6 +5,7 @@ import { comUsuario } from "../middleware/auth.js";
 import { exigeRecurso } from "../middleware/plano.js";
 import { gerarPDF, type LaudoCompleto } from "../services/pdf.js";
 import { gerarDOCX } from "../services/docx.js";
+import { validarParaExport, type LaudoValidavel } from "../lib/validacaoLaudo.js";
 
 export const pdfRouter = Router();
 pdfRouter.use(comUsuario);
@@ -22,6 +23,17 @@ pdfRouter.post("/gerar", async (req, res) => {
     include: { usuario: { select: { nome: true, crea: true, logoUrl: true, carimboUrl: true } } },
   });
   if (!laudo) return res.status(404).json({ erro: "Laudo não encontrado" });
+
+  // Guard de consistência: nenhum PDF assinado sai internamente contraditório.
+  const problemas = validarParaExport(laudo as unknown as LaudoValidavel, {
+    plano: usuario.plano,
+  });
+  if (problemas.length) {
+    return res.status(422).json({
+      erro: "O laudo precisa de ajustes antes de ser exportado.",
+      problemas,
+    });
+  }
 
   try {
     const pdf = await gerarPDF(laudo as unknown as LaudoCompleto, usuario.plano);
@@ -52,6 +64,16 @@ pdfRouter.post("/gerar-docx", exigeRecurso("exportacaoDOCX"), async (req, res) =
     include: { usuario: { select: { nome: true, crea: true, logoUrl: true, carimboUrl: true } } },
   });
   if (!laudo) return res.status(404).json({ erro: "Laudo não encontrado" });
+
+  const problemas = validarParaExport(laudo as unknown as LaudoValidavel, {
+    plano: usuario.plano,
+  });
+  if (problemas.length) {
+    return res.status(422).json({
+      erro: "O laudo precisa de ajustes antes de ser exportado.",
+      problemas,
+    });
+  }
 
   try {
     const docx = await gerarDOCX(laudo as unknown as LaudoCompleto, usuario.plano);

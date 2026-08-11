@@ -4,6 +4,8 @@ import { Prisma, type Plano } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { comUsuario } from "../middleware/auth.js";
 import { exigeRecurso } from "../middleware/plano.js";
+import { normalizarCriticidade } from "../lib/criticidade.js";
+import { hashFonteConclusao } from "../lib/conclusao.js";
 import {
   enriquecerObservacao,
   gerarLegendaFoto,
@@ -28,15 +30,6 @@ function extrairJson(raw: string): Record<string, unknown> | null {
   }
 }
 
-function normalizarCriticidade(valor: unknown): string | undefined {
-  if (typeof valor !== "string") return undefined;
-  const v = valor
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, ""); // remove acentos
-  return ["baixa", "media", "alta", "critica"].includes(v) ? v : undefined;
-}
-
 function limparNbr(valor: unknown): string | undefined {
   if (typeof valor !== "string") return undefined;
   const v = valor.trim();
@@ -45,31 +38,53 @@ function limparNbr(valor: unknown): string | undefined {
   return v;
 }
 
-// Monta o objeto de resultado conforme o plano
+/** Erro de parsing — nunca grava saída não estruturada no laudo. */
+class RespostaInvalidaError extends Error {
+  constructor(motivo: string) {
+    super(`Resposta da IA fora do formato esperado: ${motivo}`);
+  }
+}
+
+/**
+ * Monta o resultado conforme o plano.
+ *
+ * NÃO existe fallback para texto cru: gravar JSON malformado dentro de
+ * `textoEnriquecido` levava conteúdo não estruturado para o PDF assinado.
+ * Em caso de falha, lança — quem chama repete uma vez e, persistindo, devolve
+ * erro ao usuário com o texto original do perito intacto.
+ */
 function montarResultado(raw: string, plano: Plano): Record<string, unknown> {
   if (plano === "GRATUITO") {
-    return { textoEnriquecido: raw.trim() };
+    const texto = raw.trim();
+    // No plano gratuito a resposta é texto puro — mas ainda assim precisa ser
+    // texto, não um JSON vazado ou uma recusa do modelo.
+    if (!texto) throw new RespostaInvalidaError("texto vazio");
+    if (texto.startsWith("{") || texto.startsWith("```")) {
+      throw new RespostaInvalidaError("veio JSON onde se esperava texto");
+    }
+    return { textoEnriquecido: texto };
   }
 
   const json = extrairJson(raw);
-  if (!json) {
-    // Fallback: nunca quebra o fluxo — devolve ao menos o texto
-    return { textoEnriquecido: raw.trim() };
-  }
+  if (!json) throw new RespostaInvalidaError("não foi possível ler o JSON");
+
+  const textoEnriquecido = typeof json.textoEnriquecido === "string" ? json.textoEnriquecido.trim() : "";
+  if (!textoEnriquecido) throw new RespostaInvalidaError("campo textoEnriquecido ausente");
 
   const base = {
-    textoEnriquecido: String(json.textoEnriquecido ?? raw).trim(),
+    textoEnriquecido,
     diagnostico: json.diagnostico ? String(json.diagnostico) : undefined,
     recomendacao: json.recomendacao ? String(json.recomendacao) : undefined,
   };
 
   if (plano === "PROFISSIONAL") return base;
 
-  // PERITO
+  // PERITO — a criticidade vem marcada como sugestão até o perito confirmar.
+  const criticidade = normalizarCriticidade(json.criticidade);
   return {
     ...base,
     causa: json.causa ? String(json.causa) : undefined,
-    criticidade: normalizarCriticidade(json.criticidade),
+    ...(criticidade ? { criticidade, criticidadeOrigem: "ia" } : {}),
     referenciaNBR: limparNbr(json.referenciaNBR),
   };
 }
@@ -97,13 +112,31 @@ iaRouter.post("/enriquecer", exigeRecurso("iaEnriquecimento"), async (req, res) 
   });
   if (!laudo) return res.status(404).json({ erro: "Laudo não encontrado" });
 
-  let resultado: Record<string, unknown>;
-  try {
-    const raw = await enriquecerObservacao(texto, usuario.plano, tipoLaudo);
-    resultado = montarResultado(raw, usuario.plano);
-  } catch (err) {
-    console.error("Erro ao enriquecer observação:", err);
-    return res.status(502).json({ erro: "Falha ao consultar a IA. Tente novamente." });
+  // Uma retentativa em caso de resposta malformada. Se falhar de novo,
+  // devolvemos erro claro SEM gravar nada — o texto do perito fica intacto.
+  let resultado: Record<string, unknown> | null = null;
+  let ultimoErro: unknown;
+  for (let tentativa = 0; tentativa < 2 && !resultado; tentativa++) {
+    try {
+      const raw = await enriquecerObservacao(texto, usuario.plano, tipoLaudo);
+      resultado = montarResultado(raw, usuario.plano);
+    } catch (err) {
+      ultimoErro = err;
+      console.error(
+        `Falha ao enriquecer observação (tentativa ${tentativa + 1}/2):`,
+        err instanceof Error ? err.message : err,
+      );
+    }
+  }
+
+  if (!resultado) {
+    const formatoInvalido = ultimoErro instanceof RespostaInvalidaError;
+    return res.status(502).json({
+      erro: formatoInvalido
+        ? "A IA devolveu uma resposta fora do formato esperado. Seu texto foi preservado — tente enriquecer novamente."
+        : "Falha ao consultar a IA. Seu texto foi preservado — tente novamente.",
+      textoPreservado: true,
+    });
   }
 
   // Persiste no array observacoes do laudo (nunca perder dados)
@@ -202,9 +235,14 @@ iaRouter.post("/conclusao", exigeRecurso("iaConclusao"), async (req, res) => {
         ? (laudo.conteudoGerado as Prisma.JsonObject)
         : {};
 
+    // Guarda o hash das anomalias que originaram esta conclusão. Se elas
+    // mudarem depois, o export detecta e exige regeneração.
     await prisma.laudo.update({
       where: { id: laudo.id },
-      data: { conteudoGerado: { ...conteudoAtual, conclusao } as Prisma.InputJsonValue },
+      data: {
+        conteudoGerado: { ...conteudoAtual, conclusao } as Prisma.InputJsonValue,
+        conclusaoSourceHash: hashFonteConclusao(observacoes),
+      },
     });
 
     res.json({ conclusao });

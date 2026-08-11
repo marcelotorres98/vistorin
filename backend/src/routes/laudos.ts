@@ -4,6 +4,7 @@ import { Prisma, TipoLaudo } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { comUsuario } from "../middleware/auth.js";
 import { temCotaDeLaudos } from "../middleware/plano.js";
+import { CRITICIDADES } from "../lib/criticidade.js";
 
 export const laudosRouter = Router();
 laudosRouter.use(comUsuario);
@@ -46,6 +47,34 @@ const criarLaudoSchema = dadosGeraisSchema.extend({
   respostasTemplate: z.record(z.any()).optional(),
 });
 
+/**
+ * Schema das anomalias persistidas no JSON.
+ *
+ * Permissivo nos campos (laudos antigos não têm os novos), estrito nos tipos e
+ * no enum de criticidade — sem isso um bug de frontend grava anomalia
+ * malformada em silêncio e a descoberta acontece no PDF do cliente.
+ * `passthrough` preserva campos que ainda não modelamos, em vez de descartá-los.
+ */
+const observacaoSchema = z
+  .object({
+    id: z.string().min(1),
+    texto: z.string(),
+    textoEnriquecido: z.string().optional(),
+    diagnostico: z.string().optional(),
+    causa: z.string().optional(),
+    recomendacao: z.string().optional(),
+    criticidade: z.enum(CRITICIDADES).optional(),
+    criticidadeOrigem: z.enum(["ia", "perito"]).optional(),
+    referenciaNBR: z.string().optional(),
+    imagemUrl: z.string().optional(),
+    legenda: z.string().optional(),
+    // Campos estruturados de entrada (Fase 2.3)
+    ambiente: z.string().optional(),
+    sistema: z.string().optional(),
+    extensao: z.string().optional(),
+  })
+  .passthrough();
+
 const atualizarLaudoSchema = z.object({
   cliente: z.string().min(1).optional(),
   cpfCnpj: z.string().optional(),
@@ -57,7 +86,7 @@ const atualizarLaudoSchema = z.object({
   crea: z.string().optional(),
   nomeEngenheiro: z.string().optional(),
   respostasTemplate: z.record(z.any()).optional(),
-  observacoes: z.array(z.any()).optional(),
+  observacoes: z.array(observacaoSchema).optional(),
   conteudoGerado: z.record(z.any()).optional(),
   status: z.enum(["RASCUNHO", "GERADO", "FINALIZADO"]).optional(),
 });
@@ -160,7 +189,9 @@ laudosRouter.put("/:id", async (req, res) => {
     data: {
       ...resto,
       ...(respostasTemplate !== undefined ? { respostasTemplate } : {}),
-      ...(observacoes !== undefined ? { observacoes } : {}),
+      ...(observacoes !== undefined
+        ? { observacoes: observacoes as unknown as Prisma.InputJsonValue }
+        : {}),
     },
   });
 

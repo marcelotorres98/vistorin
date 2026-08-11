@@ -128,38 +128,57 @@ interface ObservacaoResumo {
   criticidade?: string;
 }
 
-// Disponível apenas nos planos PROFISSIONAL e PERITO.
+/**
+ * Conclusão do laudo.
+ *
+ * A conclusão NÃO classifica risco. Essa capacidade foi removida em vez de
+ * proibida por instrução: no laudo IP-2026-002 a IA recebeu "[Criticidade:
+ * baixa]" nas três anomalias e mesmo assim escreveu "criticidade alta". A
+ * classificação vive apenas nas fichas de anomalia e na tabela de prioridades,
+ * geradas por regra determinística. Aqui a criticidade entra só como critério
+ * de ordenação/priorização.
+ *
+ * Disponível nos planos PROFISSIONAL e PERITO.
+ */
 export async function gerarConclusaoLaudo(
   dadosLaudo: DadosConclusao,
   observacoes: ObservacaoResumo[],
   plano: Plano,
 ): Promise<string> {
+  // As anomalias entram como JSON, com número explícito para a conclusão
+  // poder referenciá-las sem reproduzir o conteúdo das fichas.
+  const anomalias = observacoes.map((o, i) => ({
+    numero: i + 1,
+    constatacao: o.textoEnriquecido || o.texto,
+    prioridade_relativa: o.criticidade ?? "nao_classificada",
+  }));
+
   const prompt = `
 Você é um engenheiro civil sênior especialista em laudos técnicos brasileiros.
-Com base nas informações abaixo, gere uma conclusão técnica profissional para o laudo.
+Escreva a conclusão técnica de um laudo, em português do Brasil.
 
-Tipo de laudo: ${dadosLaudo.tipo}
+REGRAS INVIOLÁVEIS SOBRE CLASSIFICAÇÃO DE RISCO:
+1. É PROIBIDO nomear, qualificar, sugerir ou inferir o nível de risco, gravidade ou criticidade de qualquer anomalia. Não escreva "criticidade alta", "risco elevado", "grau médio", "de maior gravidade", "quadro preocupante" nem equivalentes.
+2. O campo "prioridade_relativa" abaixo é dado de entrada IMUTÁVEL, fornecido apenas para você ordenar a exposição — do mais prioritário ao menos. NUNCA reproduza esse valor no texto, nem em sinônimos.
+3. A classificação de risco consta nas fichas de cada anomalia e na tabela de prioridades do laudo. A conclusão apenas remete a elas.
+4. Referencie as anomalias pelo número, no formato "Anomalia 01", "Anomalia 02".
+
+O QUE ESCREVER:
+- Síntese do estado geral da edificação, sem adjetivar o nível de risco.
+- Menção às anomalias que demandam atenção prioritária, citando o número e o encaminhamento técnico — sem repetir diagnóstico e recomendação, que já estão detalhados nas fichas.
+- Remissão à tabela de prioridades de intervenção do laudo.
+- Orientação objetiva de encaminhamento ao solicitante.
+${plano === "PERITO" ? "- Referência às normas técnicas pertinentes.\n" : ""}
+DADOS DO LAUDO:
+Tipo: ${dadosLaudo.tipo}
 Endereço: ${dadosLaudo.endereco}
-Data: ${dadosLaudo.dataVistoria}
+Data da vistoria: ${dadosLaudo.dataVistoria}
 
-Observações e constatações:
-${observacoes
-  .map(
-    (o, i) =>
-      `${i + 1}. ${o.textoEnriquecido || o.texto} ${
-        o.criticidade ? `[Criticidade: ${o.criticidade}]` : ""
-      }`,
-  )
-  .join("\n")}
+ANOMALIAS (JSON):
+${JSON.stringify(anomalias, null, 2)}
 
-Escreva uma conclusão técnica formal com:
-- Síntese geral do estado da edificação
-- Destaque para as manifestações mais relevantes
-- Orientação geral ao solicitante
-${plano === "PERITO" ? "- Referência às normas técnicas pertinentes" : ""}
-
-Retorne APENAS o texto da conclusão, em linguagem técnica formal, sem títulos ou marcadores.
+Retorne APENAS o texto da conclusão, em linguagem técnica formal, sem títulos e sem marcadores.
 `;
 
-  return chamarOpenRouter(prompt, 0.5);
+  return chamarOpenRouter(prompt, 0.4);
 }
