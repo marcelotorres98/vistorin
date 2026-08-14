@@ -4,6 +4,9 @@ import type { Plano, TipoLaudo } from "@prisma/client";
 import { NOME_LAUDO, textosFixos } from "./textosFixos.js";
 import { camposPreenchidos, valorResposta } from "./camposTemplate.js";
 import { grauRiscoGeral, ROTULO as ROTULO_CRITICIDADE } from "../lib/criticidade.js";
+import { planoDePrioridades } from "../lib/prioridades.js";
+import { montarLimitacoes } from "../lib/limitacoes.js";
+import { constatacoesDocumentais } from "../lib/constatacoesDocumentais.js";
 
 /**
  * Feature flag (padrão: ligado) — permite rollback sem deploy.
@@ -25,6 +28,16 @@ export const FLAG_CRITICIDADE_UNIFICADA =
 export const FLAG_ANOMALIA_NUMERADA =
   (process.env.FLAG_PDF_ANOMALIA_NUMERADA ?? "true") !== "false";
 
+/**
+ * Feature flag (padrão: ligado) — layout e conteúdo da Fase 4.
+ *
+ * Cabeçalho/rodapé corridos, ficha de anomalia com blocos rotulados e chips de
+ * normas, quadro-resumo, plano de prioridades, limitações e ressalvas,
+ * constatações documentais. `FLAG_PDF_V2=false` volta ao layout anterior sem
+ * deploy.
+ */
+export const FLAG_PDF_V2 = (process.env.FLAG_PDF_V2 ?? "true") !== "false";
+
 interface ObservacaoPdf {
   id?: string;
   texto?: string;
@@ -38,6 +51,16 @@ interface ObservacaoPdf {
   legenda?: string;
   sistema?: string;
   ambiente?: string;
+  normasAplicaveis?: string[];
+  prazoIntervencao?: string;
+}
+
+/** Bloco gerado/editado pelo perito que acompanha o laudo. */
+interface ConteudoGerado {
+  conclusao?: string;
+  limitacoes?: string;
+  artRrt?: string;
+  constatacoesRemovidas?: string[];
 }
 
 export interface LaudoCompleto {
@@ -81,6 +104,27 @@ function dataBR(d: Date): string {
   return new Date(d).toLocaleDateString("pt-BR", { timeZone: "UTC" });
 }
 
+/** "14 de agosto de 2026" — praxe no encerramento de laudo. */
+function dataPorExtenso(d: Date): string {
+  return new Date(d).toLocaleDateString("pt-BR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+/**
+ * Extrai "Cidade - UF" do endereço para o local de emissão.
+ * Sem um campo dedicado de cidade, usa o último trecho reconhecível; se não
+ * encontrar, devolve "Local" em vez de inventar cidade.
+ */
+export function cidadeDoEndereco(endereco: string): string {
+  const partes = endereco.split(/,|-(?=\s)/).map((p) => p.trim()).filter(Boolean);
+  const comUf = partes.reverse().find((p) => /\b[A-Z]{2}\b/.test(p) && !/^\d/.test(p));
+  if (comUf) return comUf.replace(/\d{5}-?\d{3}/, "").replace(/,\s*Brasil/i, "").trim();
+  return "Local";
+}
+
 async function mapaBase64(lat: number, lng: number): Promise<string | null> {
   const key = process.env.GOOGLE_MAPS_API_KEY;
   if (!key) return null;
@@ -116,20 +160,65 @@ function obsHtml(obs: ObservacaoPdf, i: number, plano: Plano, numeroFigura: numb
     ? `Anomalia ${String(i + 1).padStart(2, "0")}${contexto ? ` — ${esc(contexto)}` : ""}`
     : `Observação ${i + 1}`;
 
-  return `
+  const mostraCriticidade = FLAG_CRITICIDADE_UNIFICADA ? crit : perito && crit;
+
+  // --- Layout anterior (flag desligada) -------------------------------------
+  if (!FLAG_PDF_V2) {
+    return `
   <div class="obs">
     <div class="obs-numero">${titulo}</div>
     <div class="obs-constatacao"><p>${esc(obs.textoEnriquecido || obs.texto)}</p></div>
     ${prof && obs.diagnostico ? item("Diagnóstico", obs.diagnostico) : ""}
     ${perito && obs.causa ? item("Causa provável", obs.causa) : ""}
     ${prof && obs.recomendacao ? item("Recomendação", obs.recomendacao) : ""}
-    ${(FLAG_CRITICIDADE_UNIFICADA ? crit : perito && crit) ? `<div class="obs-criticidade criticidade-${nivel}">Criticidade: ${crit!.label}</div>` : ""}
+    ${mostraCriticidade ? `<div class="obs-criticidade criticidade-${nivel}">Criticidade: ${crit!.label}</div>` : ""}
     ${perito && obs.referenciaNBR ? item("Norma aplicável", obs.referenciaNBR) : ""}
     ${
       obs.imagemUrl
         ? `<div class="obs-foto"><img src="${esc(obs.imagemUrl)}" /><p class="foto-legenda">Figura ${numeroFigura} — ${esc(obs.legenda || "Registro fotográfico")}</p></div>`
         : ""
     }
+  </div>`;
+  }
+
+  // --- Ficha de anomalia (Fase 4.2) -----------------------------------------
+  // Blocos rotulados com fundo leve e rótulo lateral, em vez de parágrafos
+  // corridos indiferenciados. Criticidade vai na barra de título, não como
+  // última linha de texto.
+  const bloco = (label: string, texto: string) => `
+    <div class="ficha-bloco">
+      <div class="ficha-rotulo">${label}</div>
+      <div class="ficha-texto">${esc(texto)}</div>
+    </div>`;
+
+  const normas = obs.normasAplicaveis?.length
+    ? obs.normasAplicaveis
+    : obs.referenciaNBR
+      ? obs.referenciaNBR.split(",").map((n) => n.trim()).filter(Boolean)
+      : [];
+
+  return `
+  <div class="ficha">
+    <div class="ficha-barra">
+      <span class="ficha-titulo">${titulo}</span>
+      ${mostraCriticidade ? `<span class="ficha-badge criticidade-${nivel}">${crit!.label}</span>` : ""}
+    </div>
+    <div class="ficha-corpo">
+      <div class="ficha-constatacao">${esc(obs.textoEnriquecido || obs.texto)}</div>
+      ${prof && obs.diagnostico ? bloco("Diagnóstico", obs.diagnostico) : ""}
+      ${perito && obs.causa ? bloco("Causa provável", obs.causa) : ""}
+      ${prof && obs.recomendacao ? bloco("Recomendação", obs.recomendacao) : ""}
+      ${
+        obs.imagemUrl
+          ? `<div class="obs-foto"><img src="${esc(obs.imagemUrl)}" /><p class="foto-legenda">Figura ${numeroFigura} — ${esc(obs.legenda || "Registro fotográfico")}</p></div>`
+          : ""
+      }
+      ${
+        perito && normas.length
+          ? `<div class="ficha-chips">${normas.map((n) => `<span class="chip">${esc(n)}</span>`).join("")}</div>`
+          : ""
+      }
+    </div>
   </div>`;
 }
 
@@ -233,8 +322,82 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
     }
   }
 
-  // Conclusão gerada (se existir)
-  const conclusao = (laudo.conteudoGerado as { conclusao?: string } | null)?.conclusao?.trim();
+  const gerado = (laudo.conteudoGerado as ConteudoGerado | null) ?? null;
+  const conclusao = gerado?.conclusao?.trim();
+
+  // --- Seções da Fase 4 ------------------------------------------------------
+  const anomaliasPreenchidas = observacoes.filter((o) =>
+    (o.textoEnriquecido || o.texto || "").trim(),
+  );
+
+  // 4.3 Quadro-resumo: quem paga o laudo geralmente não é engenheiro e precisa
+  // da visão geral antes do detalhe.
+  const quadroResumo =
+    FLAG_PDF_V2 && anomaliasPreenchidas.length
+      ? `<table class="tabela-quadro">
+          <thead><tr><th>#</th><th>Anomalia</th><th>Sistema</th><th>Criticidade</th></tr></thead>
+          <tbody>${observacoes
+            .map((o, i) => {
+              if (!(o.textoEnriquecido || o.texto || "").trim()) return "";
+              const c = o.criticidade?.toLowerCase();
+              const info = c ? CRIT[c] : null;
+              const resumo = (o.textoEnriquecido || o.texto || "").trim().replace(/\s+/g, " ");
+              return `<tr>
+                <td class="num">${String(i + 1).padStart(2, "0")}</td>
+                <td>${esc(resumo.length > 90 ? resumo.slice(0, 90) + "…" : resumo)}</td>
+                <td>${esc(o.sistema || "—")}</td>
+                <td>${info ? `<span class="chip-crit criticidade-${c}">${info.label}</span>` : "—"}</td>
+              </tr>`;
+            })
+            .join("")}</tbody>
+        </table>`
+      : "";
+
+  // 4.4 Plano de prioridades — ordenação determinística, sem IA.
+  const prioridades = FLAG_PDF_V2 ? planoDePrioridades(observacoes) : [];
+  const tabelaPrioridades = prioridades.length
+    ? `<p class="texto">A ordenação abaixo decorre da criticidade atribuída a cada anomalia. Os prazos são recomendações técnicas, contadas a partir da emissão deste laudo.</p>
+       <table class="tabela-prioridades">
+        <thead><tr><th>Ordem</th><th>Ficha</th><th>Anomalia</th><th>Sistema</th><th>Criticidade</th><th>Prazo recomendado</th></tr></thead>
+        <tbody>${prioridades
+          .map((p) => {
+            const info = p.criticidade ? CRIT[p.criticidade] : null;
+            return `<tr>
+              <td class="num">${p.ordem}º</td>
+              <td class="num">${String(p.numero).padStart(2, "0")}</td>
+              <td>${esc(p.resumo)}</td>
+              <td>${esc(p.sistema)}</td>
+              <td>${info ? `<span class="chip-crit criticidade-${p.criticidade}">${info.label}</span>` : esc(p.criticidadeRotulo)}</td>
+              <td>${esc(p.prazo)}</td>
+            </tr>`;
+          })
+          .join("")}</tbody>
+       </table>`
+    : "";
+
+  // 4.6 Constatações documentais: ausências são achados de inspeção.
+  const documentais = FLAG_PDF_V2
+    ? constatacoesDocumentais(respostas, gerado?.constatacoesRemovidas ?? [])
+    : [];
+  const htmlDocumentais = documentais.length
+    ? documentais
+        .map(
+          (c) =>
+            `<div class="ficha-bloco"><div class="ficha-texto">${esc(c.texto)}</div>${
+              c.norma ? `<div class="ficha-chips"><span class="chip">${esc(c.norma)}</span></div>` : ""
+            }</div>`,
+        )
+        .join("")
+    : "";
+
+  // 4.5 Limitações e ressalvas — blindagem do profissional que assina.
+  const { itens: itensLimitacoes } = montarLimitacoes({
+    textoDoPerito: gerado?.limitacoes,
+    areasNaoAcessadas: valorResposta(respostas, "areasNaoAcessadas") || null,
+  });
+  const htmlLimitacoes = FLAG_PDF_V2
+    ? `<ul class="lista-limitacoes">${itensLimitacoes.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`
+    : "";
 
   // Monta as seções na ordem correta (numeração derivada do índice)
   const secoes: { titulo: string; html: string }[] = [
@@ -244,14 +407,20 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   ];
   if (nivelVistoria) secoes.push({ titulo: "Nível de Vistoria e Grau de Risco", html: nivelVistoria });
   if (caracterizacaoTabela) secoes.push({ titulo: "Caracterização da Edificação", html: caracterizacaoTabela });
+  if (htmlDocumentais) secoes.push({ titulo: "Constatações Documentais", html: htmlDocumentais });
   if (condicoes) secoes.push({ titulo: "Condições Pré-Existentes", html: condicoes });
+  if (quadroResumo) secoes.push({ titulo: "Quadro-Resumo das Anomalias", html: quadroResumo });
   secoes.push({
     titulo: "Constatações",
     html: observacoes.length
       ? observacoes.map((o, i) => obsHtml(o, i, plano, numeroFiguraDe[i])).join("")
       : `<p class="texto">Nenhuma observação registrada.</p>`,
   });
+  // Prioridades imediatamente antes da conclusão, que remete a elas.
+  if (tabelaPrioridades)
+    secoes.push({ titulo: "Plano de Prioridades de Intervenção", html: tabelaPrioridades });
   if (conclusao) secoes.push({ titulo: "Conclusão", html: `<p class="texto">${esc(conclusao).replace(/\n/g, "<br>")}</p>` });
+  if (htmlLimitacoes) secoes.push({ titulo: "Limitações e Ressalvas", html: htmlLimitacoes });
 
   const corpo = secoes.map((s, i) => `<h2>${i + 1}. ${s.titulo}</h2>${s.html}`).join("\n");
 
@@ -259,21 +428,27 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   const constatNum = secoes.findIndex((s) => s.titulo === "Constatações") + 1;
   const sumario =
     observacoes.length >= 5
-      ? `<h2>Sumário</h2><table class="tabela-sumario">${secoes
+      ? // Sem coluna de página: o Puppeteer não resolve a paginação em tempo de
+        // render, e afirmar um número (ou prometer que ele existe "na versão
+        // impressa") seria falso dentro de um documento técnico assinado.
+        `<h2>Sumário</h2><table class="tabela-sumario">${secoes
           .map((s, i) => {
-            const linha = `<tr><td>${i + 1}. ${esc(s.titulo)}</td><td class="pagina">—</td></tr>`;
+            const linha = `<tr><td>${i + 1}. ${esc(s.titulo)}</td></tr>`;
             if (s.titulo !== "Constatações") return linha;
             const subs = observacoes
               .map((o, j) => {
                 const resumo = (o.textoEnriquecido || o.texto || "").slice(0, 40);
-                return `<tr><td class="sub">${constatNum}.${j + 1} Observação ${j + 1} — ${esc(resumo)}</td><td class="pagina">—</td></tr>`;
+                const rotulo = FLAG_ANOMALIA_NUMERADA
+                  ? `Anomalia ${String(j + 1).padStart(2, "0")}`
+                  : `Observação ${j + 1}`;
+                return `<tr><td class="sub">${constatNum}.${j + 1} ${rotulo} — ${esc(resumo)}</td></tr>`;
               })
               .join("");
             return linha + subs;
           })
           .join("")}${
-          temFotos ? `<tr><td>Anexo Fotográfico</td><td class="pagina">—</td></tr>` : ""
-        }</table><p class="sumario-nota">* Numeração de páginas disponível na versão impressa.</p>`
+          temFotos ? `<tr><td>Anexo Fotográfico</td></tr>` : ""
+        }</table>`
       : "";
 
   return `<!DOCTYPE html>
@@ -300,6 +475,9 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   table.tabela-caracterizacao td { padding: 5px 8px; border: 1px solid #e2e8f0; vertical-align: top; }
   table.tabela-caracterizacao td.label { background: #f7fafc; font-weight: bold; width: 40%; color: #4a5568; }
   .mapa img { width: 100%; max-height: 300px; object-fit: cover; border: 1px solid #cbd5e0; border-radius: 4px; }
+  .mapa-compacto { margin-top: 8px; }
+  .mapa-compacto img { max-height: 150px; }
+  .mapa-legenda { text-align: center; font-size: 8.5pt; color: #64748b; font-style: italic; margin: 4px 0 0; }
   .obs { border: 1px solid #e2e8f0; border-radius: 4px; padding: 14px 16px; margin-bottom: 16px; page-break-inside: avoid; }
   .obs-numero { font-family: Helvetica, Arial, sans-serif; font-weight: bold; font-size: 10.5pt; color: #1B2A4A; margin-bottom: 6px; }
   .obs-constatacao p { margin: 0 0 6px; text-align: justify; }
@@ -320,8 +498,6 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   table.tabela-sumario { width: 100%; border-collapse: collapse; font-size: 10pt; }
   table.tabela-sumario td { padding: 3px 4px; }
   table.tabela-sumario td.sub { padding-left: 20px; color: #4a5568; }
-  table.tabela-sumario td.pagina { text-align: right; color: #94a3b8; width: 40px; }
-  .sumario-nota { font-size: 8pt; color: #94a3b8; margin-top: 6px; }
   .anexo-grid { display: block; }
   .anexo-grid figure { margin: 0 0 18px; page-break-inside: avoid; text-align: center; }
   .anexo-grid img { width: 80%; max-width: 460px; height: auto; margin: 0 auto; display: block; border: 1px solid #e2e8f0; border-radius: 4px; }
@@ -329,7 +505,37 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   .assinatura { margin-top: 50px; text-align: center; page-break-inside: avoid; }
   .assinatura .linha { border-top: 1px solid #1a202c; width: 280px; margin: 0 auto 6px; }
   .assinatura .nome { font-weight: bold; }
+  .assinatura .local-data { margin-bottom: 18px; font-size: 10.5pt; }
+  /* Hifenização evita os rios de espaço em branco do texto justificado. */
+  p.texto, .ficha-texto, .ficha-constatacao, .obs-item, li {
+    hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word;
+  }
   p.texto { text-align: justify; margin: 0 0 8px; }
+
+  /* --- Ficha de anomalia (4.2) --- */
+  .ficha { border: 1px solid #e2e8f0; border-radius: 4px; margin-bottom: 16px; page-break-inside: avoid; overflow: hidden; }
+  .ficha-barra { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #1B2A4A; color: #fff; padding: 6px 12px; }
+  .ficha-titulo { font-family: Helvetica, Arial, sans-serif; font-weight: bold; font-size: 10.5pt; }
+  .ficha-badge { font-family: Helvetica, Arial, sans-serif; font-size: 8.5pt; font-weight: bold; padding: 2px 10px; border-radius: 10px; white-space: nowrap; }
+  .ficha-corpo { padding: 12px 14px; }
+  .ficha-constatacao { text-align: justify; margin-bottom: 10px; }
+  .ficha-bloco { display: flex; gap: 10px; background: #f8fafc; border-left: 3px solid #cbd5e0; padding: 8px 10px; margin: 6px 0; page-break-inside: avoid; }
+  .ficha-rotulo { font-family: Helvetica, Arial, sans-serif; font-size: 8.5pt; font-weight: bold; color: #1B2A4A; text-transform: uppercase; letter-spacing: .04em; width: 95px; flex-shrink: 0; padding-top: 1px; }
+  .ficha-texto { font-size: 10pt; text-align: justify; flex: 1; }
+  .ficha-chips { margin-top: 8px; }
+  .chip { display: inline-block; background: #eef2f7; color: #1B2A4A; border: 1px solid #d6dee8; border-radius: 10px; padding: 1px 9px; font-size: 8.5pt; font-family: Helvetica, Arial, sans-serif; margin-right: 5px; }
+  .chip-crit { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 8.5pt; font-weight: bold; font-family: Helvetica, Arial, sans-serif; white-space: nowrap; }
+
+  /* --- Quadro-resumo e plano de prioridades (4.3 / 4.4) --- */
+  table.tabela-quadro, table.tabela-prioridades { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-bottom: 8px; }
+  table.tabela-quadro th, table.tabela-prioridades th { background: #1B2A4A; color: #fff; font-family: Helvetica, Arial, sans-serif; font-size: 9pt; padding: 5px 7px; text-align: left; }
+  table.tabela-quadro td, table.tabela-prioridades td { border: 1px solid #e2e8f0; padding: 5px 7px; vertical-align: top; }
+  table.tabela-quadro tr:nth-child(even) td, table.tabela-prioridades tr:nth-child(even) td { background: #f8fafc; }
+  td.num { text-align: center; font-family: Helvetica, Arial, sans-serif; font-weight: bold; color: #1B2A4A; white-space: nowrap; }
+
+  /* --- Limitações (4.5) --- */
+  ul.lista-limitacoes { margin: 0; padding-left: 18px; }
+  ul.lista-limitacoes li { margin-bottom: 6px; text-align: justify; }
 </style>
 </head>
 <body>
@@ -352,36 +558,86 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
     <tr><td class="k">Cliente</td><td>${esc(laudo.cliente)}</td><td class="k">CPF/CNPJ</td><td>${esc(laudo.cpfCnpj || "—")}</td></tr>
     <tr><td class="k">Endereço</td><td colspan="3">${esc(laudo.endereco)}</td></tr>
     <tr><td class="k">Data da vistoria</td><td>${dataBR(laudo.dataVistoria)}</td><td class="k">Responsável</td><td>${esc(laudo.usuario.nome || "—")}</td></tr>
-    <tr><td class="k">CREA/CAU</td><td colspan="3">${esc(laudo.usuario.crea || "—")}</td></tr>
+    <tr><td class="k">CREA/CAU</td><td>${esc(laudo.usuario.crea || "—")}</td><td class="k">ART/RRT</td><td>${esc(gerado?.artRrt || "—")}</td></tr>
   </table>
 
-  ${sumario}
+  ${
+    // Mapa junto ao endereço e com metade da altura: ocupava um terço da
+    // primeira página com pouco valor informativo.
+    mapa
+      ? FLAG_PDF_V2
+        ? `<div class="mapa mapa-compacto"><img src="${mapa}" /><p class="mapa-legenda">Localização do imóvel vistoriado</p></div>`
+        : `<h2>Localização</h2><div class="mapa"><img src="${mapa}" /></div>`
+      : ""
+  }
 
-  ${mapa ? `<h2>Localização</h2><div class="mapa"><img src="${mapa}" /></div>` : ""}
+  ${sumario}
 
   ${corpo}
 
   ${
     temFotos
       ? `<h2>Anexo Fotográfico</h2><div class="anexo-grid">${observacoes
-          .map((o, i) =>
-            o.imagemUrl
-              ? `<figure><img src="${esc(o.imagemUrl)}" /><figcaption>Figura ${numeroFiguraDe[i]} — ${esc(o.legenda || "Registro fotográfico")}</figcaption></figure>`
-              : "",
-          )
+          .map((o, i) => {
+            if (!o.imagemUrl) return "";
+            // Referência cruzada: a figura aponta a ficha e vice-versa.
+            const ref = FLAG_PDF_V2
+              ? ` — Anomalia ${String(i + 1).padStart(2, "0")}`
+              : "";
+            return `<figure><img src="${esc(o.imagemUrl)}" /><figcaption>Figura ${numeroFiguraDe[i]}${ref} — ${esc(o.legenda || "Registro fotográfico")}</figcaption></figure>`;
+          })
           .join("")}</div>`
       : ""
   }
 
   <div class="assinatura">
+    ${
+      FLAG_PDF_V2
+        ? `<div class="local-data">${esc(cidadeDoEndereco(laudo.endereco))}, ${dataPorExtenso(new Date())}.</div>`
+        : ""
+    }
     ${laudo.usuario.carimboUrl ? `<img class="carimbo" src="${esc(laudo.usuario.carimboUrl)}" alt="Carimbo" />` : ""}
     <div class="linha"></div>
     <div class="nome">${esc(laudo.usuario.nome || "Responsável Técnico")}</div>
     <div>CREA/CAU nº ${esc(laudo.usuario.crea || "—")}</div>
-    <div>Emitido em ${dataBR(new Date())}</div>
+    ${gerado?.artRrt ? `<div>ART/RRT nº ${esc(gerado.artRrt)}</div>` : ""}
+    ${FLAG_PDF_V2 ? "" : `<div>Emitido em ${dataBR(new Date())}</div>`}
   </div>
 </body>
 </html>`;
+}
+
+/**
+ * Cabeçalho e rodapé corridos (4.1).
+ *
+ * Da página 2 em diante o documento era anônimo. Estes templates são
+ * renderizados pelo Chrome fora do fluxo da página, então NÃO herdam o CSS do
+ * documento — daí os estilos inline. Sem font-size explícito o Chrome usa 0 e
+ * nada aparece; é a pegadinha clássica desta API.
+ */
+function cabecalhoTemplate(laudo: LaudoCompleto): string {
+  const titulo = `Laudo ${esc(laudo.numeroLaudo || "—")} — ${esc(NOME_LAUDO[laudo.tipo])}`;
+  // box-sizing é obrigatório: sem ele, width:100% + padding estoura a largura
+  // da página e o conteúdo à direita é cortado (o template não herda o CSS do
+  // documento).
+  return `<div style="box-sizing:border-box;width:100%;font-family:Helvetica,Arial,sans-serif;
+      font-size:8pt;color:#64748b;padding:0 2cm 4px;margin-top:8px;
+      border-bottom:0.5px solid #cbd5e0;-webkit-print-color-adjust:exact;">
+      <span>${titulo}</span>
+    </div>`;
+}
+
+function rodapeTemplate(laudo: LaudoCompleto): string {
+  const resp = [laudo.usuario.nome, laudo.usuario.crea ? `CREA/CAU ${laudo.usuario.crea}` : null]
+    .filter(Boolean)
+    .join(" · ");
+  return `<div style="box-sizing:border-box;width:100%;font-family:Helvetica,Arial,sans-serif;
+      font-size:8pt;color:#64748b;padding:4px 2cm 0;margin-bottom:8px;
+      border-top:0.5px solid #cbd5e0;display:flex;justify-content:space-between;
+      -webkit-print-color-adjust:exact;">
+      <span>${esc(resp || "Responsável técnico")}</span>
+      <span style="white-space:nowrap;">Página <span class="pageNumber"></span> de <span class="totalPages"></span></span>
+    </div>`;
 }
 
 export async function gerarPDF(laudo: LaudoCompleto, plano: Plano): Promise<Buffer> {
@@ -409,10 +665,23 @@ export async function gerarPDF(laudo: LaudoCompleto, plano: Plano): Promise<Buff
   try {
     const page = await browser.newPage();
     await page.setContent(html, { waitUntil: "networkidle0" });
+
+    const cabecalhoRodape = FLAG_PDF_V2
+      ? {
+          displayHeaderFooter: true,
+          headerTemplate: cabecalhoTemplate(laudo),
+          footerTemplate: rodapeTemplate(laudo),
+        }
+      : {};
+
     const pdf = await page.pdf({
       format: "A4",
-      margin: { top: "2.5cm", right: "2cm", bottom: "2.5cm", left: "2.5cm" },
+      // Margens maiores no topo/base quando há cabeçalho e rodapé corridos.
+      margin: FLAG_PDF_V2
+        ? { top: "2.6cm", right: "2cm", bottom: "2.2cm", left: "2.5cm" }
+        : { top: "2.5cm", right: "2cm", bottom: "2.5cm", left: "2.5cm" },
       printBackground: true,
+      ...cabecalhoRodape,
     });
     return Buffer.from(pdf);
   } finally {
