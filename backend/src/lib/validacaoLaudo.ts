@@ -51,9 +51,16 @@ const STATUS_ISENTOS = new Set(["GERADO", "FINALIZADO"]);
  */
 export const GUARD_ATIVO_NO_GRATUITO = true;
 
-/** Rede secundária: a defesa principal é o prompt não poder classificar risco. */
+/**
+ * Rede secundária: a defesa principal é o prompt não poder classificar risco.
+ *
+ * Cobre o vocabulário do IBAPE (crítico/médio/mínimo), os patamares de
+ * prioridade da NBR 16747 e — deliberadamente — a escala anterior do produto
+ * (baixa/alta/crítica). Laudos e conclusões gravados antes da correção ainda
+ * contêm os termos antigos, e parar de detectá-los abriria o buraco de volta.
+ */
 const PADRAO_CLASSIFICACAO =
-  /criticidade\s+(baixa|m[ée]dia|alta|cr[íi]tica|m[íi]nima)|grau\s+de\s+risco\s+(baixo|m[ée]dio|alto)/gi;
+  /(?:criticidade|grau\s+de\s+risco)\s+(?:baix[ao]|m[ée]di[ao]|alt[ao]|cr[íi]tic[ao]|m[íi]nim[ao])|risco\s+(?:cr[íi]tico|m[ée]dio|m[íi]nimo|elevado)|patamar\s+de\s+prioridade\s+[123]|prioridade\s+[123]\b/gi;
 
 export function validarParaExport(
   laudo: LaudoValidavel,

@@ -60,12 +60,12 @@ function mapearParaObservacao(
 
   if (plano === "PROFISSIONAL") return base;
 
-  // PERITO — recebe também causa, sugestão de criticidade e normas.
+  // PERITO — recebe também causa provável e normas.
+  // Nenhum plano recebe grau de risco: a classificação é ato do responsável
+  // técnico, marcada por ele em cada anomalia.
   return {
     ...base,
     causa: d.causa_provavel,
-    criticidade: d.criticidade_sugerida,
-    criticidadeOrigem: "ia",
     normasAplicaveis: d.normas_aplicaveis,
     referenciaNBR: d.normas_aplicaveis.join(", ") || undefined,
   };

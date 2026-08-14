@@ -1,6 +1,12 @@
 import type { Criticidade, ObservacaoItem } from "@/types/laudo";
 
-export const CRITICIDADES: Criticidade[] = ["baixa", "media", "alta", "critica"];
+/**
+ * Grau de risco — escala da Norma de Inspeção Predial Nacional do IBAPE (2012),
+ * itens 4.4 e 12. Espelha backend/src/lib/criticidade.ts.
+ * A ABNT NBR 16747:2020 não define grau de risco; ela organiza as ações em
+ * patamares de prioridade 1/2/3, que correspondem a estes três graus.
+ */
+export const CRITICIDADES: Criticidade[] = ["critico", "medio", "minimo"];
 
 /** Sistemas construtivos — espelha SISTEMAS do backend (services/enriquecimento). */
 export const SISTEMAS = [
@@ -19,12 +25,46 @@ export const SISTEMAS = [
 
 export const EXTENSOES = ["Pontual", "Localizada", "Generalizada"];
 
-export const CRIT_INFO: Record<Criticidade, { label: string; classe: string }> = {
-  baixa: { label: "Baixa", classe: "bg-emerald-100 text-emerald-800" },
-  media: { label: "Média", classe: "bg-amber-100 text-amber-800" },
-  alta: { label: "Alta", classe: "bg-orange-100 text-orange-800" },
-  critica: { label: "Crítica", classe: "bg-red-100 text-red-800" },
+export const CRIT_INFO: Record<
+  Criticidade,
+  { label: string; classe: string; patamar: 1 | 2 | 3; criterio: string }
+> = {
+  critico: {
+    label: "Crítico",
+    classe: "bg-red-100 text-red-800",
+    patamar: 1,
+    criterio:
+      "Risco à saúde e segurança das pessoas e do meio ambiente; perda excessiva de desempenho, com possíveis paralisações; comprometimento sensível da vida útil.",
+  },
+  medio: {
+    label: "Médio",
+    classe: "bg-amber-100 text-amber-800",
+    patamar: 2,
+    criterio:
+      "Perda parcial de desempenho e funcionalidade, sem prejuízo à operação direta de sistemas, e deterioração precoce.",
+  },
+  minimo: {
+    label: "Mínimo",
+    classe: "bg-emerald-100 text-emerald-800",
+    patamar: 3,
+    criterio:
+      "Pequenos prejuízos à estética ou atividade programável e planejada, com baixo ou nenhum comprometimento do valor imobiliário.",
+  },
 };
+
+/** Rótulos da escala anterior, para exibir laudos gravados antes da correção. */
+export const CRIT_LEGADO: Record<string, { label: string; classe: string }> = {
+  baixa: { label: "Baixa (escala anterior)", classe: "bg-slate-100 text-slate-700" },
+  media: { label: "Média (escala anterior)", classe: "bg-slate-100 text-slate-700" },
+  alta: { label: "Alta (escala anterior)", classe: "bg-slate-100 text-slate-700" },
+  critica: { label: "Crítica (escala anterior)", classe: "bg-slate-100 text-slate-700" },
+};
+
+/** Info de exibição tolerante à escala antiga. */
+export function infoCriticidade(v: string | undefined | null) {
+  if (!v) return null;
+  return CRIT_INFO[v as Criticidade] ?? CRIT_LEGADO[v] ?? null;
+}
 
 /**
  * Prazos padrão por criticidade. Espelha os defaults de lib/criticidade.ts no
@@ -32,10 +72,9 @@ export const CRIT_INFO: Record<Criticidade, { label: string; classe: string }> =
  * Quem decide o prazo que vai ao laudo continua sendo o backend.
  */
 export const PRAZO_PADRAO: Record<Criticidade, string> = {
-  baixa: "Próxima manutenção preventiva",
-  media: "90 dias",
-  alta: "30 dias",
-  critica: "Imediato",
+  critico: 'Imediato',
+  medio: '90 dias',
+  minimo: 'Próxima manutenção preventiva',
 };
 
 /** Anomalia preenchida (ignora cards vazios que o perito não usou). */

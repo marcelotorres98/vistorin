@@ -23,12 +23,19 @@ export const EXTENSOES = ["Pontual", "Localizada", "Generalizada"] as const;
 
 // --- schema da resposta ------------------------------------------------------
 
+/**
+ * A IA não classifica grau de risco.
+ *
+ * `criticidade_sugerida` foi removido do schema, e não apenas do prompt: o
+ * structured output impede o modelo de devolver o campo, então a proibição é
+ * estrutural e não depende de o modelo obedecer a uma instrução. Classificar o
+ * risco é ato do responsável técnico que assina.
+ */
 export const respostaEnriquecimentoSchema = z.object({
   constatacao: z.string().min(10),
   diagnostico: z.string().min(5),
   causa_provavel: z.string().min(5),
   recomendacao: z.string().min(5),
-  criticidade_sugerida: z.enum(CRITICIDADES),
   normas_aplicaveis: z.array(z.string()),
   informacoes_faltantes: z.array(z.string()),
 });
@@ -46,7 +53,6 @@ const JSON_SCHEMA = {
       diagnostico: { type: "string" },
       causa_provavel: { type: "string" },
       recomendacao: { type: "string" },
-      criticidade_sugerida: { type: "string", enum: [...CRITICIDADES] },
       normas_aplicaveis: { type: "array", items: { type: "string" } },
       informacoes_faltantes: { type: "array", items: { type: "string" } },
     },
@@ -55,7 +61,6 @@ const JSON_SCHEMA = {
       "diagnostico",
       "causa_provavel",
       "recomendacao",
-      "criticidade_sugerida",
       "normas_aplicaveis",
       "informacoes_faltantes",
     ],
@@ -82,11 +87,12 @@ REGRAS DE REDAÇÃO (obrigatórias):
 7. Cite normas brasileiras em normas_aplicaveis apenas quando tiver certeza do número. Formato "NBR 9575". Prefira lista vazia a norma incerta.
 8. Todo dado informado na entrada (ambiente, sistema construtivo, extensão) é FATO verificado em campo pelo perito. Use-o como afirmação e NUNCA ofereça alternativa sobre ele. Se a extensão informada é "Generalizada", escreva "generalizada" — jamais "localizada ou generalizada". O mesmo vale para ambiente e sistema.
 
-CRITICIDADE (campo criticidade_sugerida) — é apenas SUGESTÃO; a decisão final é do perito:
-- baixa: manifestação de natureza estética, sem comprometimento funcional.
-- media: compromete a funcionalidade ou a durabilidade, sem risco à segurança.
-- alta: compromete a funcionalidade com risco potencial à segurança ou evolução previsível.
-- critica: risco iminente à segurança de pessoas ou à estabilidade da edificação.
+GRAU DE RISCO: NÃO classifique. O campo criticidade_sugerida foi removido.
+A classificação do grau de risco de cada anomalia é ato privativo do responsável
+técnico que assina o laudo, feita item a item no formulário. Não escreva, não
+sugira e não insinue grau de risco, gravidade, urgência ou prioridade em nenhum
+campo da sua resposta. Descreva a manifestação, o mecanismo, a causa provável e
+a intervenção recomendada — a classificação é do perito.
 
 FORMATO:
 - constatacao: o que foi observado, reescrito com precisão técnica. Não repita o diagnóstico.

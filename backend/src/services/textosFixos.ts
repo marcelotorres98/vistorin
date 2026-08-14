@@ -30,8 +30,12 @@ export const textosFixos: Record<TipoLaudo, TextosLaudo> = {
 
   INSPECAO_PREDIAL: {
     introducao: `O presente Relatório de Inspeção Predial foi elaborado em conformidade com a NBR 16747:2020 — Inspeção Predial: diretrizes, conceitos, terminologia e procedimento. A inspeção foi conduzida por profissional habilitado, com o objetivo de avaliar as condições técnicas, de uso, operação e manutenção da edificação.`,
-    objetivo: `Esta inspeção predial tem por escopo a avaliação técnica sistemática da edificação, identificando anomalias construtivas e falhas de manutenção, classificando-as segundo seu grau de risco, e estabelecendo as prioridades de intervenção necessárias para preservar a vida útil da edificação e garantir a segurança de seus usuários.`,
-    metodologia: `A inspeção foi realizada conforme metodologia preconizada pela NBR 16747:2020, mediante: (a) análise de documentação disponibilizada; (b) inspeção visual dos sistemas construtivos acessíveis; (c) registro fotográfico das anomalias identificadas; (d) classificação das anomalias por grau de risco (Grau 1, 2 ou 3); (e) elaboração de lista de prioridades de intervenção.`,
+    objetivo: `Esta inspeção predial tem por escopo a avaliação técnica sistemática da edificação, identificando anomalias e falhas de uso, operação e manutenção, classificando-as segundo seu grau de risco, e organizando as ações recomendadas em patamares de prioridade, de modo a preservar a vida útil da edificação e a segurança de seus usuários.`,
+    // As etapas abaixo espelham a ABNT NBR 16747:2020, item 5.2. A classificação
+    // das anomalias segue o grau de risco da Norma de Inspeção Predial Nacional
+    // do IBAPE (2012), itens 4.4 e 12 — a NBR não define grau de risco, e o
+    // texto anterior prometia "Grau 1, 2 ou 3", escala que este laudo não usa.
+    metodologia: `A inspeção foi realizada de forma sistêmica e predominantemente sensorial, conforme a metodologia da ABNT NBR 16747:2020, mediante: (a) levantamento e análise da documentação disponibilizada; (b) anamnese junto aos responsáveis pela edificação; (c) vistoria dos sistemas construtivos acessíveis, com registro fotográfico; (d) classificação das irregularidades constatadas em anomalias e falhas; (e) classificação de cada item quanto ao grau de risco, conforme a Norma de Inspeção Predial Nacional do IBAPE (2012); (f) recomendação das ações necessárias e sua organização em patamares de prioridade.`,
   },
 
   ENTREGA_IMOVEL: {

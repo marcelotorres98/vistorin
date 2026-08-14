@@ -3,7 +3,9 @@ import axios from "axios";
 import type { Plano, TipoLaudo } from "@prisma/client";
 import { NOME_LAUDO, textosFixos } from "./textosFixos.js";
 import { camposPreenchidos, valorResposta } from "./camposTemplate.js";
-import { grauRiscoGeral, ROTULO as ROTULO_CRITICIDADE } from "../lib/criticidade.js";
+import { grauRiscoGeral, PATAMAR_NBR, ROTULO as ROTULO_CRITICIDADE } from "../lib/criticidade.js";
+import { contextoNormativo } from "../lib/contextoNormativo.js";
+import { normalizarNivel } from "../lib/nivelInspecao.js";
 import { planoDePrioridades } from "../lib/prioridades.js";
 import { montarLimitacoes } from "../lib/limitacoes.js";
 import { constatacoesDocumentais } from "../lib/constatacoesDocumentais.js";
@@ -58,6 +60,8 @@ interface ObservacaoPdf {
   diagnostico?: string;
   causa?: string;
   criticidade?: string;
+  /** Rótulo congelado na emissão — vence a tabela vigente. */
+  criticidadeLabel?: string;
   recomendacao?: string;
   referenciaNBR?: string;
   imagemUrl?: string;
@@ -98,12 +102,33 @@ export interface LaudoCompleto {
 
 const RANK: Record<Plano, number> = { GRATUITO: 0, PROFISSIONAL: 1, PERITO: 2 };
 
+/**
+ * Rótulos impressos. A escala vigente é a da Norma IBAPE (2012); os quatro
+ * valores antigos ficam para que laudos gravados antes da correção continuem
+ * renderizando com o vocabulário em que foram escritos.
+ */
 const CRIT: Record<string, { label: string; bg: string; cor: string }> = {
+  critico: { label: "CRÍTICO", bg: "#fee2e2", cor: "#991b1b" },
+  medio: { label: "MÉDIO", bg: "#fef3c7", cor: "#92400e" },
+  minimo: { label: "MÍNIMO", bg: "#d1fae5", cor: "#065f46" },
+  // Escala anterior
   baixa: { label: "BAIXA", bg: "#d1fae5", cor: "#065f46" },
   media: { label: "MÉDIA", bg: "#fef3c7", cor: "#92400e" },
   alta: { label: "ALTA", bg: "#ffedd5", cor: "#9a3412" },
   critica: { label: "CRÍTICA", bg: "#fee2e2", cor: "#991b1b" },
 };
+
+/**
+ * Rótulo a imprimir para uma anomalia.
+ *
+ * O rótulo congelado na emissão VENCE a tabela vigente: laudo já assinado não
+ * muda de vocabulário porque a escala do produto mudou depois.
+ */
+function rotuloCriticidade(obs: { criticidade?: string; criticidadeLabel?: string }): string | null {
+  if (obs.criticidadeLabel) return obs.criticidadeLabel.toUpperCase();
+  const c = obs.criticidade?.toLowerCase();
+  return c && CRIT[c] ? CRIT[c].label : null;
+}
 
 function esc(v: unknown): string {
   return String(v ?? "")
@@ -163,7 +188,9 @@ function obsHtml(obs: ObservacaoPdf, i: number, plano: Plano, numeroFigura: numb
   const prof = RANK[plano] >= RANK.PROFISSIONAL;
   const perito = RANK[plano] >= RANK.PERITO;
   const nivel = obs.criticidade?.toLowerCase();
-  const crit = nivel ? CRIT[nivel] : null;
+  const base = nivel ? CRIT[nivel] : null;
+  // Rótulo congelado vence; cores seguem a chave, que não muda.
+  const crit = base ? { ...base, label: rotuloCriticidade(obs) ?? base.label } : null;
 
   const item = (label: string, texto: string) =>
     `<div class="obs-item"><span class="obs-label">${label}:</span> <span class="obs-texto">${esc(texto)}</span></div>`;
@@ -261,7 +288,15 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
     "existeOxidacao",
     "existeEflorescencia",
   ];
-  const idsIpNivel = ["grauRisco", "sistemasInspecionados", "anomaliasUrgentes"];
+  // Estes campos têm seção própria e não se repetem na Caracterização.
+  const idsIpNivel = [
+    "grauRisco",
+    "nivelInspecao",
+    "nivelJustificativa",
+    "nivelDefinidoPeloContratante",
+    "sistemasInspecionados",
+    "anomaliasUrgentes",
+  ];
   const excluir =
     laudo.tipo === "VISTORIA_CAUTELAR"
       ? idsVcCondicoes
@@ -290,24 +325,57 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   // criticidade efetivamente classificada, no MESMO vocabulário das fichas.
   // O campo manual continua salvo no banco e no formulário — nada se perde.
   let nivelVistoria = "";
+  let contextoNorma = "";
+  let criteriosRisco = "";
   if (laudo.tipo === "INSPECAO_PREDIAL") {
-    const grauManual = valorResposta(respostas, "grauRisco");
     const sistemas = valorResposta(respostas, "sistemasInspecionados");
     const anomalias = valorResposta(respostas, "anomaliasUrgentes");
     const maior = grauRiscoGeral(observacoes);
 
-    const linhaRisco = FLAG_CRITICIDADE_UNIFICADA
-      ? maior
-        ? `<p><strong>Criticidade máxima identificada:</strong> ${ROTULO_CRITICIDADE[maior]}</p>`
-        : "" // sem anomalia classificada, não se afirma grau algum
-      : grauManual
-        ? `<p><strong>Grau de risco geral da edificação:</strong> ${esc(grauManual)}</p>`
-        : "";
+    const ctx = contextoNormativo({
+      nivel: normalizarNivel(valorResposta(respostas, "nivelInspecao")),
+      justificativa: valorResposta(respostas, "nivelJustificativa") || null,
+      definidoPeloContratante: /^Sim/i.test(
+        valorResposta(respostas, "nivelDefinidoPeloContratante"),
+      ),
+    });
 
-    if (linhaRisco || sistemas || anomalias) {
+    // Contextualização técnico-normativa: o laudo explica os critérios ANTES
+    // de aplicá-los. É o que transforma "Crítico" de adjetivo em classificação
+    // fundamentada, e é exigência de conteúdo mínimo nas duas normas.
+    contextoNorma = `
+      <p class="texto">Segundo o conceito definido pela ${esc(ctx.fonteDefinicao)}, Inspeção Predial é a ${esc(ctx.definicao)}.</p>
+      <h3 class="sub">Níveis de inspeção</h3>
+      <p class="texto">A inspeção predial é classificada quanto à sua complexidade e à elaboração do laudo, consideradas as características técnicas da edificação, a manutenção e a operação existentes e a necessidade de equipe multidisciplinar. Os níveis podem ser 1, 2 ou 3.</p>
+      ${ctx.niveis
+        .map(
+          (n) =>
+            `<div class="norma-item${n.adotado ? " adotado" : ""}">
+               <div class="norma-titulo">${esc(n.titulo)}${n.adotado ? ` <span class="chip chip-adotado">Adotado neste laudo</span>` : ""}</div>
+               <div class="norma-texto">${esc(n.resumo)} ${esc(n.equipe)}</div>
+             </div>`,
+        )
+        .join("")}
+      ${ctx.fraseNivelAdotado ? `<p class="texto destaque-nivel">${esc(ctx.fraseNivelAdotado)}</p>` : ""}`;
+
+    // Classificação de grau de risco: os três critérios do IBAPE, com o
+    // patamar de prioridade correspondente da NBR 16747.
+    criteriosRisco = `
+      <p class="texto">A cada anomalia ou falha constatada foi atribuído um grau de risco, conforme os critérios da Norma de Inspeção Predial Nacional do IBAPE (2012), considerado o risco oferecido aos usuários, ao meio ambiente e ao patrimônio.</p>
+      ${ctx.grausRisco
+        .map(
+          (g) =>
+            `<div class="norma-item">
+               <div class="norma-titulo"><span class="chip-crit criticidade-${g.criticidade}">${esc(g.rotulo.toUpperCase())}</span> <span class="patamar">Patamar de prioridade ${g.patamarNBR} — ABNT NBR 16747:2020</span></div>
+               <div class="norma-texto">${esc(g.criterio)}</div>
+             </div>`,
+        )
+        .join("")}
+      <p class="texto">${esc(ctx.notaPrioridades)}</p>
+      ${maior ? `<p class="texto"><strong>Maior grau de risco identificado nesta edificação:</strong> ${ROTULO_CRITICIDADE[maior]}.</p>` : ""}`;
+
+    if (sistemas || anomalias) {
       nivelVistoria = `
-        <p class="texto">A presente inspeção foi classificada conforme os critérios da NBR 16747:2020 e da Norma de Inspeção Predial Nacional do IBAPE (2012).</p>
-        ${linhaRisco}
         ${sistemas ? `<p><strong>Sistemas inspecionados:</strong> ${esc(sistemas)}</p>` : ""}
         ${anomalias ? `<div class="alerta-urgente"><strong>⚠ Anomalias de atendimento urgente identificadas:</strong><p>${esc(anomalias).replace(/\n/g, "<br>")}</p></div>` : ""}`;
     }
@@ -348,7 +416,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   const quadroResumo =
     FLAG_PDF_V2 && anomaliasPreenchidas.length
       ? `<table class="tabela-quadro">
-          <thead><tr><th>#</th><th>Anomalia</th><th>Sistema</th><th>Criticidade</th></tr></thead>
+          <thead><tr><th>#</th><th>Anomalia</th><th>Sistema</th><th>Grau de risco</th></tr></thead>
           <tbody>${observacoes
             .map((o, i) => {
               if (!(o.textoEnriquecido || o.texto || "").trim()) return "";
@@ -359,7 +427,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
                 <td class="num">${String(i + 1).padStart(2, "0")}</td>
                 <td>${esc(resumo.length > 90 ? resumo.slice(0, 90) + "…" : resumo)}</td>
                 <td>${esc(o.sistema || "—")}</td>
-                <td>${info ? `<span class="chip-crit criticidade-${c}">${info.label}</span>` : "—"}</td>
+                <td>${rotuloCriticidade(o) ? `<span class="chip-crit criticidade-${c}">${rotuloCriticidade(o)}</span>` : "—"}</td>
               </tr>`;
             })
             .join("")}</tbody>
@@ -371,7 +439,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   const tabelaPrioridades = prioridades.length
     ? `<p class="texto">A ordenação abaixo decorre da criticidade atribuída a cada anomalia. Os prazos são recomendações técnicas, contadas a partir da emissão deste laudo.</p>
        <table class="tabela-prioridades">
-        <thead><tr><th>Ordem</th><th>Ficha</th><th>Anomalia</th><th>Sistema</th><th>Criticidade</th><th>Prazo recomendado</th></tr></thead>
+        <thead><tr><th>Ordem</th><th>Ficha</th><th>Anomalia</th><th>Sistema</th><th>Grau de risco</th><th>Prazo recomendado</th><th>Patamar NBR</th></tr></thead>
         <tbody>${prioridades
           .map((p) => {
             const info = p.criticidade ? CRIT[p.criticidade] : null;
@@ -380,7 +448,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
               <td class="num">${String(p.numero).padStart(2, "0")}</td>
               <td>${esc(p.resumo)}</td>
               <td>${esc(p.sistema)}</td>
-              <td>${info ? `<span class="chip-crit criticidade-${p.criticidade}">${info.label}</span>` : esc(p.criticidadeRotulo)}</td>
+              <td>${info ? `<span class="chip-crit criticidade-${p.criticidade}">${info.label}</span>` : esc(p.criticidadeRotulo)}</td><td class="num">${p.criticidade ? PATAMAR_NBR[p.criticidade] + "º" : "—"}</td>
               <td>${esc(p.prazo)}</td>
             </tr>`;
           })
@@ -425,8 +493,14 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
     { titulo: "Objetivo", html: `<p class="texto">${esc(textos.objetivo)}</p>` },
     { titulo: "Metodologia", html: `<p class="texto">${esc(textos.metodologia)}</p>` },
   ];
-  if (nivelVistoria) secoes.push({ titulo: "Nível de Vistoria e Grau de Risco", html: nivelVistoria });
+  // As duas seções normativas vêm antes da caracterização: o leitor precisa
+  // conhecer os critérios antes de ver o que foi classificado por eles.
+  if (contextoNorma)
+    secoes.push({ titulo: "Contextualização Técnico-Normativa", html: contextoNorma });
+  if (criteriosRisco)
+    secoes.push({ titulo: "Classificação de Grau de Risco", html: criteriosRisco });
   if (caracterizacaoTabela) secoes.push({ titulo: "Caracterização da Edificação", html: caracterizacaoTabela });
+  if (nivelVistoria) secoes.push({ titulo: "Escopo da Vistoria", html: nivelVistoria });
   if (htmlDocumentais) secoes.push({ titulo: "Constatações Documentais", html: htmlDocumentais });
   if (condicoes) secoes.push({ titulo: "Condições Pré-Existentes", html: condicoes });
   if (quadroResumo) secoes.push({ titulo: "Quadro-Resumo das Anomalias", html: quadroResumo });
@@ -505,10 +579,25 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   .obs-item { margin: 6px 0; font-size: 10pt; line-height: 1.5; text-align: justify; }
   .obs-label { font-weight: bold; color: #1B2A4A; }
   .obs-criticidade { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 9pt; font-weight: bold; margin: 6px 0; font-family: Helvetica, Arial, sans-serif; }
+  /* Escala do IBAPE (2012): Crítico, Médio, Mínimo. */
+  .criticidade-minimo { background: #DCFCE7; color: #166534; }
+  .criticidade-medio { background: #FEF9C3; color: #854D0E; }
+  .criticidade-critico { background: #FEE2E2; color: #991B1B; }
+  /* Escala anterior — mantida para laudos gravados antes da correção. */
   .criticidade-baixa { background: #DCFCE7; color: #166534; }
   .criticidade-media { background: #FEF9C3; color: #854D0E; }
   .criticidade-alta { background: #FFEDD5; color: #9A3412; }
   .criticidade-critica { background: #FCE7F3; color: #9D174D; }
+
+  /* Seções de contextualização normativa */
+  h3.sub { font-family: Helvetica, Arial, sans-serif; font-size: 11pt; color: #1B2A4A; margin: 12px 0 6px; }
+  .norma-item { border-left: 2px solid #cbd5e0; padding: 5px 0 5px 10px; margin-bottom: 7px; page-break-inside: avoid; }
+  .norma-item.adotado { border-left-color: #2B6CB0; background: #F3F8FD; }
+  .norma-titulo { font-family: Helvetica, Arial, sans-serif; font-size: 9.5pt; font-weight: bold; color: #1B2A4A; margin-bottom: 2px; }
+  .norma-texto { font-size: 9.5pt; color: #2d3748; text-align: justify; }
+  .patamar { font-weight: normal; font-size: 8.5pt; color: #64748b; }
+  .chip-adotado { background: #2B6CB0; color: #fff; border-radius: 10px; padding: 1px 8px; font-size: 8pt; }
+  .destaque-nivel { border: 1px solid #2B6CB0; background: #F3F8FD; padding: 8px 11px; margin-top: 8px; }
   .obs-foto { margin-top: 8px; }
   .obs-foto img { width: 65%; max-width: 380px; height: auto; display: block; margin: 10px auto 0; border: 1px solid #e2e8f0; border-radius: 4px; }
   .foto-legenda { text-align: center; font-style: italic; font-size: 9pt; color: #64748b; margin: 4px 0 0; }

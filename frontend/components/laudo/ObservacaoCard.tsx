@@ -15,7 +15,14 @@ import {
 import Image from "next/image";
 import type { Criticidade, ObservacaoItem, Plano, TipoLaudo } from "@/types/laudo";
 import { cn } from "@/lib/utils";
-import { CRITICIDADES, CRIT_INFO, EXTENSOES, PRAZO_PADRAO, SISTEMAS } from "@/lib/criticidade";
+import {
+  CRITICIDADES,
+  CRIT_INFO,
+  EXTENSOES,
+  PRAZO_PADRAO,
+  SISTEMAS,
+  infoCriticidade,
+} from "@/lib/criticidade";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -61,6 +68,8 @@ export function ObservacaoCard({
   const temResultado = Boolean(observacao.textoEnriquecido) || escritaManual;
 
   const contexto = [observacao.sistema, observacao.ambiente].filter(Boolean).join(", ");
+  // Tolerante à escala anterior: laudo antigo não pode quebrar a tela.
+  const info = infoCriticidade(observacao.criticidade);
   const pendencias = observacao.informacoesFaltantes ?? [];
 
   async function executar(
@@ -85,14 +94,9 @@ export function ObservacaoCard({
             Anomalia {String(index + 1).padStart(2, "0")}
             {contexto && <span className="font-normal text-ink-secondary"> — {contexto}</span>}
           </h3>
-          {observacao.criticidade && (
-            <span
-              className={cn(
-                "rounded-full px-2.5 py-0.5 text-xs font-medium",
-                CRIT_INFO[observacao.criticidade].classe,
-              )}
-            >
-              {CRIT_INFO[observacao.criticidade].label}
+          {info && (
+            <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", info.classe)}>
+              {info.label}
             </span>
           )}
         </div>
@@ -307,14 +311,13 @@ export function ObservacaoCard({
             {/* Criticidade é ato profissional do perito: disponível em todos os
                 planos. O que é pago é a SUGESTÃO automática da IA. */}
             <div className="space-y-1.5">
-              <Label className="text-xs">⚠️ Criticidade</Label>
+              <Label className="text-xs">⚠️ Grau de risco</Label>
               <div className="flex items-center gap-2">
                 <select
                   value={observacao.criticidade ?? ""}
                   onChange={(e) =>
                     onUpdate(observacao.id, {
                       criticidade: (e.target.value || undefined) as Criticidade | undefined,
-                      // Mexeu no campo? A decisão passa a ser do perito.
                       criticidadeOrigem: "perito",
                     })
                   }
@@ -327,21 +330,29 @@ export function ObservacaoCard({
                     </option>
                   ))}
                 </select>
-                {observacao.criticidade && (
-                  <span
-                    className={cn(
-                      "rounded-full px-2.5 py-0.5 text-xs font-medium",
-                      CRIT_INFO[observacao.criticidade].classe,
-                    )}
-                  >
-                    {CRIT_INFO[observacao.criticidade].label}
+                {info && (
+                  <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", info.classe)}>
+                    {info.label}
                   </span>
                 )}
               </div>
-              {observacao.criticidadeOrigem === "ia" && (
+
+              {/* O critério da norma fica à vista na hora de classificar — é o
+                  que separa marcar um grau de fundamentar um grau. */}
+              {observacao.criticidade && CRIT_INFO[observacao.criticidade] && (
+                <p className="text-xs text-ink-secondary">
+                  {CRIT_INFO[observacao.criticidade].criterio}{" "}
+                  <span className="whitespace-nowrap text-ink-tertiary">
+                    (patamar {CRIT_INFO[observacao.criticidade].patamar} — NBR 16747)
+                  </span>
+                </p>
+              )}
+
+              {/* Anomalia gravada antes da correção de terminologia. */}
+              {observacao.criticidade && !CRIT_INFO[observacao.criticidade] && (
                 <p className="flex items-center gap-1.5 text-xs text-warning">
                   <Sparkles className="h-3 w-3 shrink-0" />
-                  Sugestão da IA — confirme antes de exportar.
+                  Classificada na escala anterior. Remarque com o grau de risco da norma.
                 </p>
               )}
             </div>

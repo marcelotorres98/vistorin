@@ -66,8 +66,13 @@ const observacaoSchema = z
     diagnostico: z.string().optional(),
     causa: z.string().optional(),
     recomendacao: z.string().optional(),
-    criticidade: z.enum(CRITICIDADES).optional(),
+    // Aceita a escala anterior na escrita: rascunho gravado antes da correção
+    // continua salvável. O formulário só oferece a escala vigente.
+    criticidade: z.enum([...CRITICIDADES, "baixa", "media", "alta", "critica"]).optional(),
     criticidadeOrigem: z.enum(["ia", "perito"]).optional(),
+    /** Rótulo congelado na emissão — escrito pelo backend. */
+    criticidadeLabel: z.string().optional(),
+    escalaVersao: z.number().optional(),
     // Prazo definido pelo perito; sobrepõe a tabela por criticidade.
     prazoIntervencao: z.string().optional(),
     referenciaNBR: z.string().optional(),

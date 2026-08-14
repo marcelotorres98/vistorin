@@ -6,7 +6,7 @@ import { constatacoesDocumentais } from "../constatacoesDocumentais.js";
 
 const anom = (over: Record<string, unknown> = {}) => ({
   texto: "manifestação observada no elemento",
-  criticidade: "media",
+  criticidade: "medio",
   sistema: "Estrutura",
   ...over,
 });
@@ -15,50 +15,60 @@ const anom = (over: Record<string, unknown> = {}) => ({
 
 test("ordena por criticidade decrescente e mantém o número da ficha", () => {
   const plano = planoDePrioridades([
-    anom({ criticidade: "baixa" }), // ficha 1
-    anom({ criticidade: "critica" }), // ficha 2
-    anom({ criticidade: "media" }), // ficha 3
-    anom({ criticidade: "alta" }), // ficha 4
+    anom({ criticidade: "minimo" }), // ficha 1
+    anom({ criticidade: "critico" }), // ficha 2
+    anom({ criticidade: "medio" }), // ficha 3
+    anom({ criticidade: "critico" }), // ficha 4
   ]);
   assert.deepEqual(
     plano.map((p) => [p.ordem, p.numero, p.criticidade]),
     [
-      [1, 2, "critica"],
-      [2, 4, "alta"],
-      [3, 3, "media"],
-      [4, 1, "baixa"],
+      [1, 2, "critico"],
+      [2, 4, "critico"],
+      [3, 3, "medio"],
+      [4, 1, "minimo"],
     ],
   );
 });
 
 test("empate mantém a ordem original do laudo", () => {
   const plano = planoDePrioridades([
-    anom({ criticidade: "alta", texto: "primeira" }),
-    anom({ criticidade: "alta", texto: "segunda" }),
+    anom({ criticidade: "critico", texto: "primeira" }),
+    anom({ criticidade: "critico", texto: "segunda" }),
   ]);
   assert.deepEqual(plano.map((p) => p.numero), [1, 2]);
 });
 
-test("prazo vem da tabela por criticidade", () => {
+test("prazo vem da tabela por grau de risco", () => {
   const plano = planoDePrioridades([
-    anom({ criticidade: "critica" }),
-    anom({ criticidade: "alta" }),
-    anom({ criticidade: "media" }),
-    anom({ criticidade: "baixa" }),
+    anom({ criticidade: "critico" }),
+    anom({ criticidade: "medio" }),
+    anom({ criticidade: "minimo" }),
   ]);
   assert.deepEqual(
     plano.map((p) => p.prazo),
-    ["Imediato", "30 dias", "90 dias", "Próxima manutenção preventiva"],
+    ["Imediato", "90 dias", "Próxima manutenção preventiva"],
   );
 });
 
+test("anomalia gravada na escala anterior entra no plano sem quebrar", () => {
+  const plano = planoDePrioridades([
+    anom({ criticidade: "baixa" }), // escala anterior
+    anom({ criticidade: "critico" }),
+  ]);
+  assert.deepEqual(plano.map((p) => [p.numero, p.criticidade]), [
+    [2, "critico"],
+    [1, "minimo"],
+  ]);
+});
+
 test("prazo definido pelo perito sobrescreve a tabela", () => {
-  const plano = planoDePrioridades([anom({ criticidade: "critica", prazoIntervencao: "48 horas" })]);
+  const plano = planoDePrioridades([anom({ criticidade: "critico", prazoIntervencao: "48 horas" })]);
   assert.equal(plano[0].prazo, "48 horas");
 });
 
 test("anomalia sem criticidade fica por último e sem prazo afirmado", () => {
-  const plano = planoDePrioridades([anom({ criticidade: undefined }), anom({ criticidade: "baixa" })]);
+  const plano = planoDePrioridades([anom({ criticidade: undefined }), anom({ criticidade: "minimo" })]);
   assert.equal(plano[0].numero, 2);
   assert.equal(plano[1].criticidadeRotulo, "Não classificada");
   assert.equal(plano[1].prazo, "A definir");
@@ -79,7 +89,7 @@ test("resumo é cortado em palavra inteira", () => {
 });
 
 test("o plano bate com as criticidades das fichas", () => {
-  const obs = [anom({ criticidade: "alta" }), anom({ criticidade: "baixa" })];
+  const obs = [anom({ criticidade: "critico" }), anom({ criticidade: "minimo" })];
   const plano = planoDePrioridades(obs);
   for (const item of plano) {
     assert.equal(item.criticidade, obs[item.numero - 1].criticidade);

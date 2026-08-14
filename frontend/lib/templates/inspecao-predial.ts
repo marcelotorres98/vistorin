@@ -8,13 +8,40 @@ export const inspecaoPredial: Template = {
     "Avaliação técnica sistemática das condições de uso, manutenção e desempenho da edificação, conforme NBR 16747.",
   icone: "🏢",
   campos: [
+    // Substitui o antigo campo "grauRisco" (radio "Grau 1/2/3 — Baixo/Médio/Alto",
+    // atribuído à NBR 16747). Eram dois erros: a NBR não define nível de inspeção
+    // nem grau de risco, e "Grau 1/2/3" no IBAPE é o NÍVEL DA INSPEÇÃO, não o
+    // risco das anomalias. O risco agora é marcado por anomalia, na Etapa 3.
     {
-      id: "grauRisco",
-      label: "Grau de risco geral da edificação",
+      id: "nivelInspecao",
+      label: "Nível de inspeção predial",
       tipo: "radio",
-      opcoes: ["Grau 1 — Baixo", "Grau 2 — Médio", "Grau 3 — Alto"],
+      opcoes: [
+        "Nível 1 — baixa complexidade",
+        "Nível 2 — média complexidade",
+        "Nível 3 — alta complexidade",
+      ],
       obrigatorio: true,
-      ajuda: "Conforme NBR 16747: Grau 1 = anomalias sem comprometimento; Grau 2 = comprometem funcionalidade; Grau 3 = risco à segurança",
+      ajuda:
+        "Classifica a INSPEÇÃO, não o risco. Norma IBAPE (2012), item 6.1. Nível 1: baixa complexidade técnica, planos de manutenção simples ou inexistentes, uma especialidade. Nível 2: média complexidade, vários pavimentos, serviços terceirizados, uma ou mais especialidades. Nível 3: alta complexidade, sistemas automatizados, plano de manutenção conforme NBR 5674, mais de uma especialidade.",
+    },
+    {
+      id: "nivelJustificativa",
+      label: "Justificativa do nível adotado",
+      tipo: "textarea",
+      obrigatorio: false,
+      placeholder:
+        "Ex: visto que o objeto de estudo se trata de edifício residencial de múltiplos pavimentos e a vistoria contou com o emprego de fissurômetro e esclerômetro",
+      ajuda: "Entra na seção de contextualização normativa, logo após a frase de adoção do nível.",
+    },
+    {
+      id: "nivelDefinidoPeloContratante",
+      label: "O nível foi determinado pelo contratante?",
+      tipo: "radio",
+      opcoes: ["Não — definido pelo inspetor", "Sim — definido pelo contratante"],
+      obrigatorio: false,
+      ajuda:
+        "A norma IBAPE (item 6.1) exige que, quando o nível é determinado pelo contratante, isso conste do laudo com ressalva sobre eventuais não conformidades. A ressalva é inserida automaticamente.",
     },
     {
       id: "tipoEdificacao",

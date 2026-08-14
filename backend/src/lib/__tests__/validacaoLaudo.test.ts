@@ -6,7 +6,7 @@ import { validarParaExport, type LaudoValidavel } from "../validacaoLaudo.js";
 const obs = (over: Record<string, unknown> = {}) => ({
   id: "o1",
   texto: "fissura na alvenaria",
-  criticidade: "baixa",
+  criticidade: "minimo",
   criticidadeOrigem: "perito",
   ...over,
 });
@@ -25,9 +25,9 @@ const codigos = (l: LaudoValidavel, plano?: string) =>
 // --- staleness ---------------------------------------------------------------
 
 test("alterar a criticidade de uma anomalia invalida a conclusão", () => {
-  const antes = [obs({ criticidade: "baixa" })];
+  const antes = [obs({ criticidade: "minimo" })];
   const hash = hashFonteConclusao(antes);
-  const depois = [obs({ criticidade: "alta" })];
+  const depois = [obs({ criticidade: "critico" })];
 
   assert.equal(
     conclusaoEstaStale({ conclusao: "texto", hashArmazenado: hash, observacoes: antes }),
@@ -89,7 +89,7 @@ test("export liberado quando tudo está consistente", () => {
 test("export bloqueado quando a conclusão está stale", () => {
   const l = laudo({
     conteudoGerado: { conclusao: "conclusão antiga" },
-    conclusaoSourceHash: hashFonteConclusao([obs({ criticidade: "alta" })]),
+    conclusaoSourceHash: hashFonteConclusao([obs({ criticidade: "critico" })]),
   });
   assert.deepEqual(codigos(l), ["CONCLUSAO_DESATUALIZADA"]);
 });
@@ -133,7 +133,7 @@ test("laudo já emitido (GERADO/FINALIZADO) não é revalidado", () => {
 
 test("laudo antigo sem os campos novos: só cobra a criticidade", () => {
   const antigo = laudo({
-    observacoes: [{ id: "a", texto: "trinca", criticidade: "media" }], // sem criticidadeOrigem
+    observacoes: [{ id: "a", texto: "trinca", criticidade: "medio" }], // sem criticidadeOrigem
     conteudoGerado: { conclusao: "conclusão gerada antes do versionamento" },
     conclusaoSourceHash: null, // laudo anterior ao hash
   });

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { normalizarCriticidade, ROTULO } from "./criticidade.js";
 
 /**
  * Imutabilidade de laudo emitido.
@@ -28,7 +29,14 @@ import { createHash } from "node:crypto";
  * de forma visível. Gravada na emissão para que se saiba, depois, com qual
  * layout aquele laudo saiu.
  */
-export const LAYOUT_VERSION = 2;
+export const LAYOUT_VERSION = 3;
+
+/**
+ * Versão da escala de grau de risco vigente na emissão.
+ * 1 = escala anterior do produto (baixa/media/alta/critica), sem base normativa.
+ * 2 = escala da Norma IBAPE 2012 (minimo/medio/critico).
+ */
+export const ESCALA_VERSAO = 2;
 
 /**
  * O snapshot garante estabilidade dos DADOS, não dos BYTES. Duas emissões da
@@ -100,9 +108,37 @@ export function hashSnapshot(dados: DadosEmissao): string {
   return createHash("sha256").update(JSON.stringify(estavel(dados))).digest("hex");
 }
 
+/**
+ * Congela o RÓTULO do grau de risco, não só a chave.
+ *
+ * O snapshot guardava `criticidade: "medio"`. Se a escala mudar, o
+ * renderizador mapearia a chave antiga pela tabela nova e o laudo já emitido
+ * mudaria de vocabulário sozinho — reclassificação retroativa silenciosa.
+ * Com `criticidadeLabel` gravado, o documento imprime para sempre o termo que
+ * o perito viu e assinou.
+ */
+function congelarRotulos(observacoes: unknown): unknown {
+  if (!Array.isArray(observacoes)) return observacoes;
+  return observacoes.map((o) => {
+    if (!o || typeof o !== "object") return o;
+    const obs = o as Record<string, unknown>;
+    const c = normalizarCriticidade(obs.criticidade);
+    if (!c) return obs;
+    return {
+      ...obs,
+      criticidadeLabel: obs.criticidadeLabel ?? ROTULO[c],
+      escalaVersao: obs.escalaVersao ?? ESCALA_VERSAO,
+    };
+  });
+}
+
 export function montarSnapshot(laudo: Record<string, unknown>): DadosEmissao {
   const s = {} as DadosEmissao;
   for (const c of CAMPOS) {
+    if (c === "observacoes") {
+      s[c] = congelarRotulos(laudo.observacoes);
+      continue;
+    }
     // `conteudoGerado.emissao` não entra no próprio snapshot (auto-referência).
     if (c === "conteudoGerado") {
       const g = (laudo.conteudoGerado ?? null) as Record<string, unknown> | null;

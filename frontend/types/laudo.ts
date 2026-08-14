@@ -6,7 +6,8 @@ export type TipoLaudo =
   | "relatorio-fotografico"
   | "laudo-patologias";
 
-export type Criticidade = "baixa" | "media" | "alta" | "critica";
+/** Grau de risco — Norma IBAPE (2012), itens 4.4 e 12. */
+export type Criticidade = "critico" | "medio" | "minimo";
 
 export type Plano = "GRATUITO" | "PROFISSIONAL" | "PERITO";
 

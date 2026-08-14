@@ -158,7 +158,7 @@ interface ObservacaoResumo {
 const PREFIXO_CONCLUSAO = `Você é um engenheiro civil sênior especialista em laudos técnicos brasileiros. Escreva a conclusão técnica de um laudo, em português do Brasil.
 
 REGRAS INVIOLÁVEIS SOBRE CLASSIFICAÇÃO DE RISCO:
-1. É PROIBIDO nomear, qualificar, sugerir ou inferir o nível de risco, gravidade ou criticidade de qualquer anomalia. Não escreva "criticidade alta", "risco elevado", "grau médio", "de maior gravidade", "quadro preocupante" nem equivalentes.
+1. É PROIBIDO nomear, qualificar, sugerir ou inferir o grau de risco, o nível de inspeção, a gravidade ou a prioridade de qualquer anomalia. Não escreva "grau de risco crítico", "risco crítico", "grau médio", "criticidade alta", "risco elevado", "patamar de prioridade 1", "prioridade 1", "de maior gravidade", "quadro preocupante" nem equivalentes.
 2. O campo "prioridade_relativa" recebido é dado de entrada IMUTÁVEL, fornecido apenas para você ordenar a exposição — do mais prioritário ao menos. NUNCA reproduza esse valor no texto, nem em sinônimos.
 3. A classificação de risco consta nas fichas de cada anomalia e na tabela de prioridades do laudo. A conclusão apenas remete a elas.
 4. Referencie as anomalias pelo número, no formato "Anomalia 01", "Anomalia 02".

@@ -37,7 +37,12 @@ export const CAMPOS_POR_TIPO: Record<TipoLaudo, CampoLabel[]> = {
     { id: "presentes", label: "Pessoas presentes durante a vistoria", multiline: true },
   ],
   INSPECAO_PREDIAL: [
-    { id: "grauRisco", label: "Grau de risco geral da edificação" },
+    { id: "nivelInspecao", label: "Nível de inspeção predial" },
+    { id: "nivelJustificativa", label: "Justificativa do nível adotado", multiline: true },
+    { id: "nivelDefinidoPeloContratante", label: "Nível determinado pelo contratante" },
+    // Campo da escala antiga. Mantido só para que laudos gravados antes da
+    // correção continuem legíveis — não é mais oferecido no formulário.
+    { id: "grauRisco", label: "Grau de risco geral da edificação (escala anterior)" },
     { id: "tipoEdificacao", label: "Tipo de edificação" },
     { id: "numeroPavimentos", label: "Número de pavimentos" },
     { id: "anoConstruct", label: "Idade aproximada da edificação (anos)" },
