@@ -8,7 +8,7 @@ import { useApi } from "@/lib/useApi";
 import { uploadFoto } from "@/lib/cloudinary";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { AutoTextarea } from "@/components/ui/auto-textarea";
 import { PlanoGate } from "@/components/shared/PlanoGate";
 import { ObservacaoCard } from "./ObservacaoCard";
 
@@ -38,7 +38,11 @@ export function EtapaObservacoes({
   const api = useApi();
   const [conclusao, setConclusao] = useState(conclusaoInicial ?? "");
   const [gerandoConclusao, setGerandoConclusao] = useState(false);
+  const [lote, setLote] = useState<{ total: number; feitas: number } | null>(null);
   const conclusaoTocada = useRef(false);
+
+  // Pendentes = já têm texto do perito, mas ainda não passaram pela IA.
+  const pendentes = observacoes.filter((o) => o.texto.trim() && !o.textoEnriquecido);
 
   // Salva a conclusão editada com debounce de 1s
   useEffect(() => {
@@ -99,7 +103,7 @@ export function EtapaObservacoes({
     persistirArray(arr);
   }
 
-  async function enriquecer(id: string) {
+  async function enriquecer(id: string, esclarecimentos?: string) {
     if (!laudoId) {
       toast.error("Salve o rascunho antes de enriquecer.");
       return;
@@ -120,11 +124,68 @@ export function EtapaObservacoes({
         ambiente: obs.ambiente || undefined,
         sistema: obs.sistema || undefined,
         extensao: obs.extensao || undefined,
+        // Respostas do perito às pendências levantadas na chamada anterior.
+        esclarecimentos: esclarecimentos || undefined,
       });
       onChange(observacoes.map((o) => (o.id === id ? { ...o, ...resultado } : o)));
       toast.success("Observação enriquecida.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Falha ao enriquecer com IA.");
+    }
+  }
+
+  /**
+   * Enriquece todas as anomalias pendentes.
+   *
+   * Os resultados são acumulados e aplicados de uma vez: aplicar a cada
+   * resposta usaria o array capturado no início e as chamadas em paralelo
+   * sobrescreveriam umas às outras. Concorrência 2 para não estourar rate limit.
+   */
+  async function enriquecerTodas() {
+    if (!laudoId) {
+      toast.error("Salve o rascunho antes de enriquecer.");
+      return;
+    }
+    const fila = [...pendentes];
+    if (!fila.length) return;
+
+    setLote({ total: fila.length, feitas: 0 });
+    const resultados = new Map<string, Partial<ObservacaoItem>>();
+    let falhas = 0;
+
+    const trabalhador = async () => {
+      for (;;) {
+        const obs = fila.shift();
+        if (!obs) return;
+        try {
+          const r = await api.post<Partial<ObservacaoItem>>("/api/ia/enriquecer", {
+            laudoId,
+            observacaoId: obs.id,
+            texto: obs.texto,
+            tipoLaudo: template.nome,
+            ambiente: obs.ambiente || undefined,
+            sistema: obs.sistema || undefined,
+            extensao: obs.extensao || undefined,
+          });
+          resultados.set(obs.id, r);
+        } catch {
+          falhas++;
+        }
+        setLote((l) => (l ? { ...l, feitas: l.feitas + 1 } : l));
+      }
+    };
+
+    await Promise.all([trabalhador(), trabalhador()]);
+
+    onChange(observacoes.map((o) => (resultados.has(o.id) ? { ...o, ...resultados.get(o.id) } : o)));
+    setLote(null);
+
+    if (falhas) {
+      toast.error(
+        `${resultados.size} enriquecida(s), ${falhas} falhou(ram). O texto original foi preservado.`,
+      );
+    } else {
+      toast.success(`${resultados.size} observação(ões) enriquecida(s).`);
     }
   }
 
@@ -185,10 +246,35 @@ export function EtapaObservacoes({
         />
       ))}
 
-      <Button variant="outline" className="w-full" onClick={adicionar}>
-        <Plus className="h-4 w-4" />
-        Adicionar observação
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" className="flex-1" onClick={adicionar} disabled={Boolean(lote)}>
+          <Plus className="h-4 w-4" />
+          Adicionar observação
+        </Button>
+
+        {/* Lote só aparece quando há mais de uma pendente — para uma só, o
+            botão do próprio card resolve. */}
+        {pendentes.length > 1 && (
+          <Button
+            variant="accent"
+            onClick={enriquecerTodas}
+            disabled={Boolean(lote)}
+            title={`Serão feitas ${pendentes.length} chamadas de IA`}
+          >
+            {lote ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Enriquecendo {lote.feitas}/{lote.total}…
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-4 w-4" />
+                Enriquecer todas ({pendentes.length})
+              </>
+            )}
+          </Button>
+        )}
+      </div>
 
       <div className="rounded-md border border-border bg-navy-50 p-5">
         <div className="mb-3">
@@ -202,9 +288,8 @@ export function EtapaObservacoes({
           {conclusao ? (
             <div className="space-y-2">
               <Label className="text-xs">Texto da conclusão (editável)</Label>
-              <Textarea
+              <AutoTextarea
                 value={conclusao}
-                rows={6}
                 onChange={(e) => {
                   conclusaoTocada.current = true;
                   setConclusao(e.target.value);

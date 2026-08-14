@@ -1,7 +1,17 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { AlertTriangle, ImagePlus, Loader2, Sparkles, Trash2, Wand2, X } from "lucide-react";
+import {
+  AlertTriangle,
+  HelpCircle,
+  ImagePlus,
+  Loader2,
+  RefreshCw,
+  Sparkles,
+  Trash2,
+  Wand2,
+  X,
+} from "lucide-react";
 import Image from "next/image";
 import type { Criticidade, ObservacaoItem, Plano, TipoLaudo } from "@/types/laudo";
 import { cn } from "@/lib/utils";
@@ -9,7 +19,7 @@ import { CRITICIDADES, CRIT_INFO, EXTENSOES, SISTEMAS } from "@/lib/criticidade"
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { AutoTextarea } from "@/components/ui/auto-textarea";
 import { PlanoGate } from "@/components/shared/PlanoGate";
 
 export interface ObservacaoCardProps {
@@ -19,7 +29,7 @@ export interface ObservacaoCardProps {
   tipoLaudo: TipoLaudo;
   onUpdate: (id: string, dados: Partial<ObservacaoItem>) => void;
   onRemove: (id: string) => void;
-  onEnriquecer: (id: string) => Promise<void>;
+  onEnriquecer: (id: string, esclarecimentos?: string) => Promise<void>;
   onUploadFoto: (id: string, file: File) => Promise<void>;
   onGerarLegenda: (id: string) => Promise<void>;
   onRemoverFoto: (id: string) => void;
@@ -41,9 +51,17 @@ export function ObservacaoCard({
   const [enriquecendo, setEnriquecendo] = useState(false);
   const [enviandoFoto, setEnviandoFoto] = useState(false);
   const [gerandoLegenda, setGerandoLegenda] = useState(false);
+  const [escritaManual, setEscritaManual] = useState(false);
+  const [esclarecimentos, setEsclarecimentos] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const temResultado = Boolean(observacao.textoEnriquecido);
+  // Os blocos aparecem depois do enriquecimento — ou quando o perito opta por
+  // escrever à mão. Nunca vazios por padrão: num laudo com 8 anomalias isso
+  // seriam 32 caixas em branco na tela.
+  const temResultado = Boolean(observacao.textoEnriquecido) || escritaManual;
+
+  const contexto = [observacao.sistema, observacao.ambiente].filter(Boolean).join(", ");
+  const pendencias = observacao.informacoesFaltantes ?? [];
 
   async function executar(
     fn: () => Promise<void>,
@@ -59,8 +77,25 @@ export function ObservacaoCard({
 
   return (
     <div className="space-y-4 rounded-md border border-border border-l-[3px] border-l-accent bg-white p-5 shadow-card">
-      <div className="flex items-center justify-between">
-        <h3 className="font-display font-semibold text-navy-900">Observação {index + 1}</h3>
+      {/* Cabeçalho identifica a anomalia: número + sistema + ambiente, com a
+          criticidade visível em vez de enterrada no rodapé do bloco. */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <h3 className="font-display font-semibold text-navy-900">
+            Anomalia {String(index + 1).padStart(2, "0")}
+            {contexto && <span className="font-normal text-ink-secondary"> — {contexto}</span>}
+          </h3>
+          {observacao.criticidade && (
+            <span
+              className={cn(
+                "rounded-full px-2.5 py-0.5 text-xs font-medium",
+                CRIT_INFO[observacao.criticidade].classe,
+              )}
+            >
+              {CRIT_INFO[observacao.criticidade].label}
+            </span>
+          )}
+        </div>
         <Button
           variant="ghost"
           size="sm"
@@ -74,7 +109,7 @@ export function ObservacaoCard({
 
       <div className="space-y-2">
         <Label>O que foi observado?</Label>
-        <Textarea
+        <AutoTextarea
           value={observacao.texto}
           placeholder="Ex: Fissura vertical de aproximadamente 1mm próxima à porta da sala, no canto superior do batente."
           onChange={(e) => onUpdate(observacao.id, { texto: e.target.value })}
@@ -157,6 +192,17 @@ export function ObservacaoCard({
         </Button>
       </div>
 
+      {/* Escape hatch discreto para quem não quer gastar crédito de IA. */}
+      {!temResultado && (
+        <button
+          type="button"
+          onClick={() => setEscritaManual(true)}
+          className="text-xs text-ink-secondary underline underline-offset-2 hover:text-navy-900"
+        >
+          escrever manualmente
+        </button>
+      )}
+
       {observacao.imagemUrl && (
         <div className="flex gap-4">
           <div className="relative h-[120px] w-[120px] shrink-0 overflow-hidden rounded-md border border-border">
@@ -215,7 +261,7 @@ export function ObservacaoCard({
 
           <div className="space-y-1.5">
             <Label className="text-xs">📝 Texto enriquecido</Label>
-            <Textarea
+            <AutoTextarea
               value={observacao.textoEnriquecido ?? ""}
               onChange={(e) => onUpdate(observacao.id, { textoEnriquecido: e.target.value })}
             />
@@ -224,7 +270,7 @@ export function ObservacaoCard({
           <PlanoGate planoNecessario="PROFISSIONAL" planoAtual={plano}>
             <div className="space-y-1.5">
               <Label className="text-xs">🔍 Diagnóstico</Label>
-              <Textarea
+              <AutoTextarea
                 value={observacao.diagnostico ?? ""}
                 placeholder="Diagnóstico técnico"
                 onChange={(e) => onUpdate(observacao.id, { diagnostico: e.target.value })}
@@ -238,7 +284,7 @@ export function ObservacaoCard({
           <PlanoGate planoNecessario="PERITO" planoAtual={plano}>
             <div className="space-y-1.5">
               <Label className="text-xs">🧪 Causa provável</Label>
-              <Textarea
+              <AutoTextarea
                 value={observacao.causa ?? ""}
                 placeholder="Hipótese de origem da manifestação"
                 onChange={(e) => onUpdate(observacao.id, { causa: e.target.value })}
@@ -249,7 +295,7 @@ export function ObservacaoCard({
           <PlanoGate planoNecessario="PROFISSIONAL" planoAtual={plano}>
             <div className="space-y-1.5">
               <Label className="text-xs">🔧 Recomendação</Label>
-              <Textarea
+              <AutoTextarea
                 value={observacao.recomendacao ?? ""}
                 placeholder="Recomendação de intervenção ou monitoramento"
                 onChange={(e) => onUpdate(observacao.id, { recomendacao: e.target.value })}
@@ -311,6 +357,44 @@ export function ObservacaoCard({
               </div>
             </PlanoGate>
           </div>
+        </div>
+      )}
+
+      {/* Pendências: perguntas que a IA levantou em vez de escrever alternativa
+          no texto. Não é erro nem alarme — e nunca entra no PDF. */}
+      {pendencias.length > 0 && (
+        <div className="space-y-3 rounded-md border border-border border-l-[3px] border-l-accent bg-navy-50 p-4">
+          <div>
+            <p className="flex items-center gap-1.5 text-sm font-medium text-navy-900">
+              <HelpCircle className="h-4 w-4 text-accent" />
+              Para deixar este trecho mais preciso, responda:
+            </p>
+            <ul className="mt-2 space-y-1 text-sm text-ink-secondary">
+              {pendencias.map((p, i) => (
+                <li key={i}>• {p}</li>
+              ))}
+            </ul>
+          </div>
+          <AutoTextarea
+            value={esclarecimentos}
+            placeholder="Responda em texto livre — pode responder só o que souber."
+            alturaMaxima={220}
+            onChange={(e) => setEsclarecimentos(e.target.value)}
+          />
+          <Button
+            variant="accent"
+            size="sm"
+            disabled={enriquecendo || !esclarecimentos.trim()}
+            onClick={() =>
+              executar(async () => {
+                await onEnriquecer(observacao.id, esclarecimentos);
+                setEsclarecimentos("");
+              }, setEnriquecendo)
+            }
+          >
+            {enriquecendo ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+            Re-enriquecer com estas informações
+          </Button>
         </div>
       )}
     </div>

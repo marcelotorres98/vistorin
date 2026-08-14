@@ -15,6 +15,16 @@ import { grauRiscoGeral, ROTULO as ROTULO_CRITICIDADE } from "../lib/criticidade
 export const FLAG_CRITICIDADE_UNIFICADA =
   (process.env.FLAG_PDF_CRITICIDADE_UNIFICADA ?? "true") !== "false";
 
+/**
+ * Feature flag (padrão: ligado) — nomeia as fichas como "Anomalia NN" e
+ * acrescenta sistema/ambiente ao título.
+ *
+ * A conclusão passou a referenciar "Anomalia 01" (Fase 1); manter "Observação 1"
+ * na ficha deixaria o documento se referindo a si mesmo com dois nomes.
+ */
+export const FLAG_ANOMALIA_NUMERADA =
+  (process.env.FLAG_PDF_ANOMALIA_NUMERADA ?? "true") !== "false";
+
 interface ObservacaoPdf {
   id?: string;
   texto?: string;
@@ -26,6 +36,8 @@ interface ObservacaoPdf {
   referenciaNBR?: string;
   imagemUrl?: string;
   legenda?: string;
+  sistema?: string;
+  ambiente?: string;
 }
 
 export interface LaudoCompleto {
@@ -99,9 +111,14 @@ function obsHtml(obs: ObservacaoPdf, i: number, plano: Plano, numeroFigura: numb
   const item = (label: string, texto: string) =>
     `<div class="obs-item"><span class="obs-label">${label}:</span> <span class="obs-texto">${esc(texto)}</span></div>`;
 
+  const contexto = [obs.sistema, obs.ambiente].filter(Boolean).join(" · ");
+  const titulo = FLAG_ANOMALIA_NUMERADA
+    ? `Anomalia ${String(i + 1).padStart(2, "0")}${contexto ? ` — ${esc(contexto)}` : ""}`
+    : `Observação ${i + 1}`;
+
   return `
   <div class="obs">
-    <div class="obs-numero">Observação ${i + 1}</div>
+    <div class="obs-numero">${titulo}</div>
     <div class="obs-constatacao"><p>${esc(obs.textoEnriquecido || obs.texto)}</p></div>
     ${prof && obs.diagnostico ? item("Diagnóstico", obs.diagnostico) : ""}
     ${perito && obs.causa ? item("Causa provável", obs.causa) : ""}
