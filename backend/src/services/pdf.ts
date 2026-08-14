@@ -7,6 +7,19 @@ import { grauRiscoGeral, ROTULO as ROTULO_CRITICIDADE } from "../lib/criticidade
 import { planoDePrioridades } from "../lib/prioridades.js";
 import { montarLimitacoes } from "../lib/limitacoes.js";
 import { constatacoesDocumentais } from "../lib/constatacoesDocumentais.js";
+import { emissaoDe } from "../lib/emissao.js";
+
+/**
+ * Número impresso no documento. Em revisão traz o sufixo (IP-2026-002-R2),
+ * para que duas emissões nunca circulem sob a mesma identificação.
+ */
+function numeroExibido(laudo: { numeroLaudo: string | null; conteudoGerado?: unknown }): string {
+  return emissaoDe(laudo.conteudoGerado)?.numeroExibido || laudo.numeroLaudo || "—";
+}
+
+function revisaoDe(laudo: { conteudoGerado?: unknown }): number {
+  return emissaoDe(laudo.conteudoGerado)?.revisao ?? 1;
+}
 
 /**
  * Feature flag (padrão: ligado) — permite rollback sem deploy.
@@ -381,12 +394,19 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
     : [];
   const htmlDocumentais = documentais.length
     ? documentais
-        .map(
-          (c) =>
-            `<div class="ficha-bloco"><div class="ficha-texto">${esc(c.texto)}</div>${
-              c.norma ? `<div class="ficha-chips"><span class="chip">${esc(c.norma)}</span></div>` : ""
-            }</div>`,
-        )
+        .map((c) => {
+          // Registro de não-apuração é sinalizado: o leitor precisa distinguir
+          // "verificou-se que não há" de "não foi possível verificar".
+          const chips = [
+            ...(c.natureza === "nao_apurado"
+              ? [`<span class="chip chip-neutro">Não apurado</span>`]
+              : []),
+            ...(c.norma ? [`<span class="chip">${esc(c.norma)}</span>`] : []),
+          ];
+          return `<div class="ficha-bloco"><div class="ficha-texto">${esc(c.texto)}</div>${
+            chips.length ? `<div class="ficha-chips">${chips.join("")}</div>` : ""
+          }</div>`;
+        })
         .join("")
     : "";
 
@@ -467,6 +487,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   .doc-id { text-align: right; }
   .doc-id .num { font-size: 13pt; font-weight: bold; color: #1B2A4A; }
   .doc-id .tipo { font-size: 10pt; color: #4a5568; }
+  .doc-id .revisao { font-size: 8.5pt; color: #b45309; font-weight: bold; margin-top: 2px; }
   h2 { font-family: Helvetica, Arial, sans-serif; font-size: 12pt; color: #1B2A4A; border-bottom: 1px solid #cbd5e0; padding-bottom: 4px; margin: 22px 0 10px; }
   table.dados { width: 100%; border-collapse: collapse; font-size: 10pt; }
   table.dados td { padding: 5px 8px; border: 1px solid #e2e8f0; vertical-align: top; }
@@ -524,6 +545,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   .ficha-texto { font-size: 10pt; text-align: justify; flex: 1; }
   .ficha-chips { margin-top: 8px; }
   .chip { display: inline-block; background: #eef2f7; color: #1B2A4A; border: 1px solid #d6dee8; border-radius: 10px; padding: 1px 9px; font-size: 8.5pt; font-family: Helvetica, Arial, sans-serif; margin-right: 5px; }
+  .chip-neutro { background: #fff; color: #64748b; border-style: dashed; font-style: italic; }
   .chip-crit { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 8.5pt; font-weight: bold; font-family: Helvetica, Arial, sans-serif; white-space: nowrap; }
 
   /* --- Quadro-resumo e plano de prioridades (4.3 / 4.4) --- */
@@ -548,8 +570,13 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
         : `<div class="logo">Vistorin<small>LAUDO TÉCNICO DE ENGENHARIA</small></div>`
     }
     <div class="doc-id">
-      <div class="num">LAUDO Nº ${esc(laudo.numeroLaudo || "—")}</div>
+      <div class="num">LAUDO Nº ${esc(numeroExibido(laudo))}</div>
       <div class="tipo">${esc(nome)}</div>
+      ${
+        revisaoDe(laudo) > 1
+          ? `<div class="revisao">Revisão ${revisaoDe(laudo)} — substitui a emissão anterior</div>`
+          : ""
+      }
     </div>
   </header>
 
@@ -616,7 +643,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
  * nada aparece; é a pegadinha clássica desta API.
  */
 function cabecalhoTemplate(laudo: LaudoCompleto): string {
-  const titulo = `Laudo ${esc(laudo.numeroLaudo || "—")} — ${esc(NOME_LAUDO[laudo.tipo])}`;
+  const titulo = `Laudo ${esc(numeroExibido(laudo))} — ${esc(NOME_LAUDO[laudo.tipo])}`;
   // box-sizing é obrigatório: sem ele, width:100% + padding estoura a largura
   // da página e o conteúdo à direita é cortado (o template não herda o CSS do
   // documento).
