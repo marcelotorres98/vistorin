@@ -4,7 +4,10 @@ import { Prisma, TipoLaudo } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { comUsuario } from "../middleware/auth.js";
 import { temCotaDeLaudos } from "../middleware/plano.js";
-import { CRITICIDADES } from "../lib/criticidade.js";
+import { CRITICIDADES, prazoRecomendado } from "../lib/criticidade.js";
+import { constatacoesDocumentais } from "../lib/constatacoesDocumentais.js";
+import { limitacoesPadrao } from "../lib/limitacoes.js";
+import { mesclarConteudoGerado } from "../lib/conteudoGerado.js";
 
 export const laudosRouter = Router();
 laudosRouter.use(comUsuario);
@@ -65,6 +68,8 @@ const observacaoSchema = z
     recomendacao: z.string().optional(),
     criticidade: z.enum(CRITICIDADES).optional(),
     criticidadeOrigem: z.enum(["ia", "perito"]).optional(),
+    // Prazo definido pelo perito; sobrepõe a tabela por criticidade.
+    prazoIntervencao: z.string().optional(),
     referenciaNBR: z.string().optional(),
     imagemUrl: z.string().optional(),
     legenda: z.string().optional(),
@@ -174,6 +179,42 @@ laudosRouter.get("/:id", async (req, res) => {
   res.json(laudo);
 });
 
+/**
+ * GET /api/laudos/:id/encerramento — dados das seções de encerramento.
+ *
+ * As constatações documentais e o texto padrão de limitações são derivados de
+ * regras que vivem no backend. O frontend precisa exibi-las para o perito
+ * remover/editar, e replicar as regras lá criaria uma segunda fonte de verdade
+ * que sairia de sincronia.
+ */
+laudosRouter.get("/:id/encerramento", async (req, res) => {
+  const laudo = await prisma.laudo.findFirst({
+    where: { id: req.params.id, usuarioId: req.usuario!.id },
+  });
+  if (!laudo) return res.status(404).json({ erro: "Laudo não encontrado" });
+
+  const gerado = (laudo.conteudoGerado ?? {}) as {
+    constatacoesRemovidas?: string[];
+    limitacoes?: string;
+    artRrt?: string;
+  };
+  const removidas = gerado.constatacoesRemovidas ?? [];
+  const respostas = laudo.respostasTemplate as Record<string, unknown> | null;
+
+  // Lista completa (sem filtrar) + flag, para o perito poder restaurar.
+  const todas = constatacoesDocumentais(respostas);
+
+  res.json({
+    constatacoes: todas.map((c) => ({ ...c, removida: removidas.includes(c.id) })),
+    limitacoesPadrao: limitacoesPadrao(),
+    limitacoes: gerado.limitacoes ?? "",
+    artRrt: gerado.artRrt ?? "",
+    // Prazos default por criticidade, para o campo por anomalia mostrar de onde
+    // vem o valor que ele sobrescreve.
+    prazosPadrao: Object.fromEntries(CRITICIDADES.map((c) => [c, prazoRecomendado(c)])),
+  });
+});
+
 // PUT /api/laudos/:id — persiste alterações de etapa
 laudosRouter.put("/:id", async (req, res) => {
   const parse = atualizarLaudoSchema.safeParse(req.body);
@@ -183,11 +224,12 @@ laudosRouter.put("/:id", async (req, res) => {
 
   const existente = await prisma.laudo.findFirst({
     where: { id: req.params.id, usuarioId: req.usuario!.id },
-    select: { id: true },
+    select: { id: true, conteudoGerado: true },
   });
   if (!existente) return res.status(404).json({ erro: "Laudo não encontrado" });
 
-  const { crea, nomeEngenheiro, respostasTemplate, observacoes, ...resto } = parse.data;
+  const { crea, nomeEngenheiro, respostasTemplate, observacoes, conteudoGerado, ...resto } =
+    parse.data;
   await sincronizarPerfil(req.usuario!.id, { crea, nomeEngenheiro });
 
   const laudo = await prisma.laudo.update({
@@ -197,6 +239,14 @@ laudosRouter.put("/:id", async (req, res) => {
       ...(respostasTemplate !== undefined ? { respostasTemplate } : {}),
       ...(observacoes !== undefined
         ? { observacoes: observacoes as unknown as Prisma.InputJsonValue }
+        : {}),
+      ...(conteudoGerado !== undefined
+        ? {
+            conteudoGerado: mesclarConteudoGerado(
+              existente.conteudoGerado,
+              conteudoGerado,
+            ) as unknown as Prisma.InputJsonValue,
+          }
         : {}),
     },
   });

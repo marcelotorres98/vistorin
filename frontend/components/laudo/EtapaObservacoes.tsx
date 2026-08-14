@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { AutoTextarea } from "@/components/ui/auto-textarea";
 import { PlanoGate } from "@/components/shared/PlanoGate";
 import { ObservacaoCard } from "./ObservacaoCard";
+import { EncerramentoLaudo } from "./EncerramentoLaudo";
 
 interface Props {
   observacoes: ObservacaoItem[];
@@ -312,6 +313,10 @@ export function EtapaObservacoes({
           )}
         </PlanoGate>
       </div>
+
+      {/* ART/RRT, constatações documentais e limitações — seções que já iam ao
+          PDF a partir de padrões e não tinham onde ser ajustadas. */}
+      <EncerramentoLaudo laudoId={laudoId} />
     </div>
   );
 }

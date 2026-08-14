@@ -23,6 +23,8 @@ export interface ObservacaoItem {
    */
   criticidadeOrigem?: "ia" | "perito";
   recomendacao?: string;
+  /** Prazo escrito pelo perito; sobrepõe o padrão da criticidade. */
+  prazoIntervencao?: string;
   referenciaNBR?: string; // Só no plano Perito
   imagemUrl?: string;
   legenda?: string;
@@ -125,7 +127,16 @@ export interface LaudoDB {
   numeroLaudo?: string | null;
   respostasTemplate?: Record<string, unknown> | null;
   observacoes?: ObservacaoItem[] | null;
-  conteudoGerado?: { conclusao?: string } | null;
+  conteudoGerado?: {
+    conclusao?: string;
+    /** Ressalvas do perito; substituem o texto padrão por completo. */
+    limitacoes?: string;
+    /** Ids de constatações documentais que o perito removeu do laudo. */
+    constatacoesRemovidas?: string[];
+    artRrt?: string;
+    /** Registro de emissão — escrito só pelo backend, nunca pelo formulário. */
+    emissao?: { revisao: number; numeroExibido: string; layoutVersion: number };
+  } | null;
   criadoEm: string;
   atualizadoEm: string;
 }

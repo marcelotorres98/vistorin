@@ -15,7 +15,7 @@ import {
 import Image from "next/image";
 import type { Criticidade, ObservacaoItem, Plano, TipoLaudo } from "@/types/laudo";
 import { cn } from "@/lib/utils";
-import { CRITICIDADES, CRIT_INFO, EXTENSOES, SISTEMAS } from "@/lib/criticidade";
+import { CRITICIDADES, CRIT_INFO, EXTENSOES, PRAZO_PADRAO, SISTEMAS } from "@/lib/criticidade";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -346,6 +346,33 @@ export function ObservacaoCard({
               )}
             </div>
 
+            {/* Prazo de intervenção é juízo profissional, não tabela. O valor
+                por criticidade é ponto de partida, não decisão — por isso o
+                campo existe em todos os planos, como a criticidade. */}
+            <div className="space-y-1.5">
+              <Label className="text-xs">⏱️ Prazo de intervenção</Label>
+              <Input
+                value={observacao.prazoIntervencao ?? ""}
+                placeholder={
+                  observacao.criticidade
+                    ? `Padrão: ${PRAZO_PADRAO[observacao.criticidade]}`
+                    : "Defina a criticidade ou escreva o prazo"
+                }
+                onChange={(e) =>
+                  onUpdate(observacao.id, { prazoIntervencao: e.target.value || undefined })
+                }
+              />
+              <p className="text-xs text-ink-secondary">
+                {observacao.prazoIntervencao?.trim()
+                  ? "Prazo definido por você — substitui o padrão da criticidade."
+                  : observacao.criticidade
+                    ? `Em branco, o laudo usa "${PRAZO_PADRAO[observacao.criticidade]}".`
+                    : "Sem criticidade, o plano de prioridades registra “A definir”."}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
             <PlanoGate planoNecessario="PERITO" planoAtual={plano}>
               <div className="space-y-1.5">
                 <Label className="text-xs">📋 NBR aplicável</Label>

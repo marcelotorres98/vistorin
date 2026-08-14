@@ -26,6 +26,18 @@ export const CRIT_INFO: Record<Criticidade, { label: string; classe: string }> =
   critica: { label: "Crítica", classe: "bg-red-100 text-red-800" },
 };
 
+/**
+ * Prazos padrão por criticidade. Espelha os defaults de lib/criticidade.ts no
+ * backend — aqui só para exibir de onde vem o valor que o perito sobrescreve.
+ * Quem decide o prazo que vai ao laudo continua sendo o backend.
+ */
+export const PRAZO_PADRAO: Record<Criticidade, string> = {
+  baixa: "Próxima manutenção preventiva",
+  media: "90 dias",
+  alta: "30 dias",
+  critica: "Imediato",
+};
+
 /** Anomalia preenchida (ignora cards vazios que o perito não usou). */
 export function ehPreenchida(o: ObservacaoItem): boolean {
   return Boolean(o.texto?.trim() || o.textoEnriquecido?.trim());
