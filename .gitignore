@@ -43,3 +43,10 @@ coverage/
 
 # Diffs gerados para revisao (nao versionar)
 *.patch
+
+# Saidas de teste geradas localmente
+_plano_*.pdf
+_out_*.pdf
+_rev*.pdf
+_wm.png
+_t.txt
