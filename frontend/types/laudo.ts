@@ -26,6 +26,20 @@ export interface ObservacaoItem {
   referenciaNBR?: string; // Só no plano Perito
   imagemUrl?: string;
   legenda?: string;
+
+  /** Contexto estruturado informado pelo perito — entra no prompt da IA. */
+  ambiente?: string;
+  sistema?: string;
+  extensao?: string;
+
+  /** Perguntas da IA ao perito. Uso interno: nunca entra no PDF. */
+  informacoesFaltantes?: string[];
+  normasAplicaveis?: string[];
+  /** Metadados da geração, para diagnóstico e comparação de modelos. */
+  aiModelUsed?: string;
+  aiPromptVersion?: string;
+  /** Caiu para um modelo menor: o trecho merece revisão extra. */
+  qualidadeDegradada?: boolean;
 }
 
 export interface DadosGerais {

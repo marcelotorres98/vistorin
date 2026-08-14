@@ -1,11 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ImagePlus, Loader2, Sparkles, Trash2, Wand2, X } from "lucide-react";
+import { AlertTriangle, ImagePlus, Loader2, Sparkles, Trash2, Wand2, X } from "lucide-react";
 import Image from "next/image";
 import type { Criticidade, ObservacaoItem, Plano, TipoLaudo } from "@/types/laudo";
 import { cn } from "@/lib/utils";
-import { CRITICIDADES, CRIT_INFO } from "@/lib/criticidade";
+import { CRITICIDADES, CRIT_INFO, EXTENSOES, SISTEMAS } from "@/lib/criticidade";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -79,6 +79,50 @@ export function ObservacaoCard({
           placeholder="Ex: Fissura vertical de aproximadamente 1mm próxima à porta da sala, no canto superior do batente."
           onChange={(e) => onUpdate(observacao.id, { texto: e.target.value })}
         />
+      </div>
+
+      {/* Contexto estruturado — é o que mais melhora o texto da IA: sem
+          ambiente e sistema ela não sabe se o "muro" é de divisa ou de arrimo
+          e acaba escrevendo a alternativa dentro do laudo. */}
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="space-y-1.5">
+          <Label className="text-xs">Ambiente / local</Label>
+          <Input
+            value={observacao.ambiente ?? ""}
+            placeholder="Ex: Suíte 2, Fachada oeste"
+            onChange={(e) => onUpdate(observacao.id, { ambiente: e.target.value })}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label className="text-xs">Sistema</Label>
+          <select
+            value={observacao.sistema ?? ""}
+            onChange={(e) => onUpdate(observacao.id, { sistema: e.target.value || undefined })}
+            className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm"
+          >
+            <option value="">Selecione…</option>
+            {SISTEMAS.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="space-y-1.5">
+          <Label className="text-xs">Extensão (opcional)</Label>
+          <select
+            value={observacao.extensao ?? ""}
+            onChange={(e) => onUpdate(observacao.id, { extensao: e.target.value || undefined })}
+            className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm"
+          >
+            <option value="">—</option>
+            {EXTENSOES.map((x) => (
+              <option key={x} value={x}>
+                {x}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -158,6 +202,16 @@ export function ObservacaoCard({
             <Sparkles className="h-3.5 w-3.5" />
             Resultado técnico
           </p>
+
+          {/* Degradação nunca é silenciosa: o modelo principal falhou e o
+              texto veio de um modelo menor. */}
+          {observacao.qualidadeDegradada && (
+            <p className="flex items-start gap-1.5 rounded-sm border border-warning/40 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              Gerado por um modelo alternativo porque o principal falhou. Revise este trecho com
+              atenção extra.
+            </p>
+          )}
 
           <div className="space-y-1.5">
             <Label className="text-xs">📝 Texto enriquecido</Label>

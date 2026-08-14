@@ -1,0 +1,215 @@
+import { z } from "zod";
+import type { Plano } from "@prisma/client";
+import { chamarIA, type RespostaIA } from "./openrouter.js";
+import { CRITICIDADES } from "../lib/criticidade.js";
+import { cadeiaEnriquecimento, PROMPT_VERSION } from "../lib/modelosIA.js";
+
+/** Sistemas construtivos aceitos no campo estruturado `sistema`. */
+export const SISTEMAS = [
+  "Estrutura",
+  "Cobertura",
+  "Vedações verticais",
+  "Impermeabilização",
+  "Instalações hidráulicas",
+  "Instalações elétricas",
+  "Esquadrias",
+  "Fachadas e revestimentos",
+  "Piso",
+  "Garagem/subsolo",
+  "Outro",
+] as const;
+
+export const EXTENSOES = ["Pontual", "Localizada", "Generalizada"] as const;
+
+// --- schema da resposta ------------------------------------------------------
+
+export const respostaEnriquecimentoSchema = z.object({
+  constatacao: z.string().min(10),
+  diagnostico: z.string().min(5),
+  causa_provavel: z.string().min(5),
+  recomendacao: z.string().min(5),
+  criticidade_sugerida: z.enum(CRITICIDADES),
+  normas_aplicaveis: z.array(z.string()),
+  informacoes_faltantes: z.array(z.string()),
+});
+
+export type RespostaEnriquecimento = z.infer<typeof respostaEnriquecimentoSchema>;
+
+/** JSON Schema equivalente, para o structured output do provedor. */
+const JSON_SCHEMA = {
+  name: "enriquecimento_anomalia",
+  schema: {
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      constatacao: { type: "string" },
+      diagnostico: { type: "string" },
+      causa_provavel: { type: "string" },
+      recomendacao: { type: "string" },
+      criticidade_sugerida: { type: "string", enum: [...CRITICIDADES] },
+      normas_aplicaveis: { type: "array", items: { type: "string" } },
+      informacoes_faltantes: { type: "array", items: { type: "string" } },
+    },
+    required: [
+      "constatacao",
+      "diagnostico",
+      "causa_provavel",
+      "recomendacao",
+      "criticidade_sugerida",
+      "normas_aplicaveis",
+      "informacoes_faltantes",
+    ],
+  },
+};
+
+// --- prompt ------------------------------------------------------------------
+
+/**
+ * PREFIXO ESTÁVEL — vai como mensagem de sistema e precisa ser idêntico entre
+ * chamadas para o desconto de cache valer. NÃO interpole nada aqui: nem data,
+ * nem nome do perito, nem id, nem tipo de laudo. Qualquer variação quebra o
+ * cache em silêncio e multiplica o custo.
+ */
+export const PREFIXO_SISTEMA = `Você é um engenheiro civil sênior brasileiro, especialista em patologias das construções, inspeção predial e perícias de engenharia. Você redige trechos de laudos técnicos que serão assinados por um profissional habilitado e podem ser usados como prova em juízo.
+
+REGRAS DE REDAÇÃO (obrigatórias):
+1. Escreva em português do Brasil, em linguagem técnica, formal e impessoal.
+2. É PROIBIDO usar alternativas não resolvidas sobre o objeto inspecionado. Não escreva "muro de divisa ou de arrimo", "de forma pontual ou contínua", "conforme o caso", "se disponível", "se aplicável", "eventualmente", "possivelmente" — nem qualquer construção em que a alternativa mude a conclusão técnica.
+3. É PROIBIDO pedir ao leitor que determine um fato que deveria ser dado de entrada. Nunca escreva "é fundamental determinar se...", "deve-se verificar qual...".
+4. Quando faltar informação essencial: NÃO escreva a alternativa no texto. Redija apenas o que é possível afirmar com segurança e registre a lacuna como pergunta objetiva no campo informacoes_faltantes.
+5. Hipótese diagnóstica é permitida e esperada em causa_provavel — incerteza diagnóstica honesta não é hedge. A proibição é sobre ambiguidade factual a respeito do objeto inspecionado.
+6. Não invente medições, datas, percentuais ou resultados de ensaio que não estejam na entrada.
+7. Cite normas brasileiras em normas_aplicaveis apenas quando tiver certeza do número. Formato "NBR 9575". Prefira lista vazia a norma incerta.
+8. Todo dado informado na entrada (ambiente, sistema construtivo, extensão) é FATO verificado em campo pelo perito. Use-o como afirmação e NUNCA ofereça alternativa sobre ele. Se a extensão informada é "Generalizada", escreva "generalizada" — jamais "localizada ou generalizada". O mesmo vale para ambiente e sistema.
+
+CRITICIDADE (campo criticidade_sugerida) — é apenas SUGESTÃO; a decisão final é do perito:
+- baixa: manifestação de natureza estética, sem comprometimento funcional.
+- media: compromete a funcionalidade ou a durabilidade, sem risco à segurança.
+- alta: compromete a funcionalidade com risco potencial à segurança ou evolução previsível.
+- critica: risco iminente à segurança de pessoas ou à estabilidade da edificação.
+
+FORMATO:
+- constatacao: o que foi observado, reescrito com precisão técnica. Não repita o diagnóstico.
+- diagnostico: a manifestação patológica identificada e seu mecanismo.
+- causa_provavel: origem provável, admitindo hipótese quando for o caso.
+- recomendacao: prescrição objetiva de intervenção ou monitoramento.
+- informacoes_faltantes: perguntas curtas e objetivas ao perito. Lista vazia se nada faltar. Este campo NUNCA aparece no laudo — é uso interno.`;
+
+interface EntradaEnriquecimento {
+  texto: string;
+  tipoLaudo: string;
+  ambiente?: string;
+  sistema?: string;
+  extensao?: string;
+  /** Respostas do perito a perguntas anteriores de informacoes_faltantes. */
+  esclarecimentos?: string;
+}
+
+/** Parte variável do prompt. Campos ausentes (laudo antigo) são omitidos. */
+export function montarMensagemUsuario(e: EntradaEnriquecimento): string {
+  const linhas = [
+    `Tipo de laudo: ${e.tipoLaudo}`,
+    e.ambiente ? `Ambiente/local: ${e.ambiente}` : null,
+    e.sistema ? `Sistema construtivo: ${e.sistema}` : null,
+    e.extensao ? `Extensão: ${e.extensao}` : null,
+    "",
+    `Observação registrada em campo pelo perito:`,
+    `"""${e.texto}"""`,
+    e.esclarecimentos ? `\nEsclarecimentos do perito: ${e.esclarecimentos}` : null,
+  ].filter((l) => l !== null);
+
+  return linhas.join("\n");
+}
+
+// --- execução ----------------------------------------------------------------
+
+export class EnriquecimentoInvalidoError extends Error {
+  constructor(public readonly motivo: string) {
+    super(`Resposta de enriquecimento inválida: ${motivo}`);
+  }
+}
+
+export interface ResultadoEnriquecimento {
+  dados: RespostaEnriquecimento;
+  modelo: string;
+  promptVersion: string;
+  degradado: boolean;
+  custoUSD: number | null;
+  tokensEntrada: number;
+  tokensSaida: number;
+  tokensCache: number;
+}
+
+function parseResposta(r: RespostaIA): RespostaEnriquecimento {
+  let bruto: unknown;
+  try {
+    // Structured output já devolve JSON puro; o replace cobre modelos que
+    // ainda embrulham em cerca de código.
+    const limpo = r.conteudo.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "");
+    bruto = JSON.parse(limpo);
+  } catch {
+    throw new EnriquecimentoInvalidoError("não é JSON válido");
+  }
+
+  const parsed = respostaEnriquecimentoSchema.safeParse(bruto);
+  if (!parsed.success) {
+    throw new EnriquecimentoInvalidoError(
+      parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "),
+    );
+  }
+  return parsed.data;
+}
+
+/**
+ * Enriquece uma observação percorrendo a cadeia de modelos do plano.
+ *
+ * Falha (timeout, erro de rede ou resposta fora do schema) avança para o
+ * próximo modelo da cadeia — sempre igual ou melhor, exceto o último recurso
+ * do plano PERITO, que vem marcado como degradado.
+ */
+export async function enriquecerAnomalia(
+  entrada: EntradaEnriquecimento,
+  plano: Plano,
+): Promise<ResultadoEnriquecimento> {
+  const usuario = montarMensagemUsuario(entrada);
+  let ultimoErro: unknown;
+
+  for (const { modelo, degradado } of cadeiaEnriquecimento(plano)) {
+    try {
+      const r = await chamarIA({
+        sistema: PREFIXO_SISTEMA,
+        usuario,
+        modelo,
+        temperatura: 0.3,
+        maxTokens: 1500,
+        schemaJson: JSON_SCHEMA,
+      });
+      const dados = parseResposta(r);
+
+      console.log(
+        `[ia] enriquecimento modelo=${modelo} plano=${plano} in=${r.tokensEntrada} out=${r.tokensSaida} cache=${r.tokensCache} custo=${r.custoUSD?.toFixed(6) ?? "?"} ${r.duracaoMs}ms${degradado ? " DEGRADADO" : ""}`,
+      );
+
+      return {
+        dados,
+        modelo,
+        promptVersion: PROMPT_VERSION,
+        degradado,
+        custoUSD: r.custoUSD,
+        tokensEntrada: r.tokensEntrada,
+        tokensSaida: r.tokensSaida,
+        tokensCache: r.tokensCache,
+      };
+    } catch (err) {
+      ultimoErro = err;
+      console.error(
+        `[ia] falha no enriquecimento com ${modelo}:`,
+        err instanceof Error ? err.message : err,
+      );
+    }
+  }
+
+  throw ultimoErro instanceof Error
+    ? ultimoErro
+    : new EnriquecimentoInvalidoError("todas as tentativas falharam");
+}

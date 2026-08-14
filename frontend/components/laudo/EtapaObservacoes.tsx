@@ -116,6 +116,10 @@ export function EtapaObservacoes({
         observacaoId: id,
         texto: obs.texto,
         tipoLaudo: template.nome,
+        // Contexto estruturado: é o que evita o texto ambíguo no laudo.
+        ambiente: obs.ambiente || undefined,
+        sistema: obs.sistema || undefined,
+        extensao: obs.extensao || undefined,
       });
       onChange(observacoes.map((o) => (o.id === id ? { ...o, ...resultado } : o)));
       toast.success("Observação enriquecida.");

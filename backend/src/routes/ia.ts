@@ -4,90 +4,16 @@ import { Prisma, type Plano } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { comUsuario } from "../middleware/auth.js";
 import { exigeRecurso } from "../middleware/plano.js";
-import { normalizarCriticidade } from "../lib/criticidade.js";
 import { hashFonteConclusao } from "../lib/conclusao.js";
+import { gerarLegendaFoto, gerarConclusaoLaudo } from "../services/openrouter.js";
 import {
-  enriquecerObservacao,
-  gerarLegendaFoto,
-  gerarConclusaoLaudo,
-} from "../services/openrouter.js";
+  enriquecerAnomalia,
+  EnriquecimentoInvalidoError,
+  type ResultadoEnriquecimento,
+} from "../services/enriquecimento.js";
 
 export const iaRouter = Router();
 iaRouter.use(comUsuario);
-
-// --- helpers de parsing -----------------------------------------------------
-
-// Extrai o primeiro objeto JSON de uma resposta da IA (tolera ```json ... ```)
-function extrairJson(raw: string): Record<string, unknown> | null {
-  const limpo = raw.replace(/```json/gi, "").replace(/```/g, "").trim();
-  const ini = limpo.indexOf("{");
-  const fim = limpo.lastIndexOf("}");
-  if (ini === -1 || fim === -1 || fim < ini) return null;
-  try {
-    return JSON.parse(limpo.slice(ini, fim + 1));
-  } catch {
-    return null;
-  }
-}
-
-function limparNbr(valor: unknown): string | undefined {
-  if (typeof valor !== "string") return undefined;
-  const v = valor.trim();
-  if (!v || ["null", "n/a", "não aplicável", "nao aplicavel"].includes(v.toLowerCase()))
-    return undefined;
-  return v;
-}
-
-/** Erro de parsing — nunca grava saída não estruturada no laudo. */
-class RespostaInvalidaError extends Error {
-  constructor(motivo: string) {
-    super(`Resposta da IA fora do formato esperado: ${motivo}`);
-  }
-}
-
-/**
- * Monta o resultado conforme o plano.
- *
- * NÃO existe fallback para texto cru: gravar JSON malformado dentro de
- * `textoEnriquecido` levava conteúdo não estruturado para o PDF assinado.
- * Em caso de falha, lança — quem chama repete uma vez e, persistindo, devolve
- * erro ao usuário com o texto original do perito intacto.
- */
-function montarResultado(raw: string, plano: Plano): Record<string, unknown> {
-  if (plano === "GRATUITO") {
-    const texto = raw.trim();
-    // No plano gratuito a resposta é texto puro — mas ainda assim precisa ser
-    // texto, não um JSON vazado ou uma recusa do modelo.
-    if (!texto) throw new RespostaInvalidaError("texto vazio");
-    if (texto.startsWith("{") || texto.startsWith("```")) {
-      throw new RespostaInvalidaError("veio JSON onde se esperava texto");
-    }
-    return { textoEnriquecido: texto };
-  }
-
-  const json = extrairJson(raw);
-  if (!json) throw new RespostaInvalidaError("não foi possível ler o JSON");
-
-  const textoEnriquecido = typeof json.textoEnriquecido === "string" ? json.textoEnriquecido.trim() : "";
-  if (!textoEnriquecido) throw new RespostaInvalidaError("campo textoEnriquecido ausente");
-
-  const base = {
-    textoEnriquecido,
-    diagnostico: json.diagnostico ? String(json.diagnostico) : undefined,
-    recomendacao: json.recomendacao ? String(json.recomendacao) : undefined,
-  };
-
-  if (plano === "PROFISSIONAL") return base;
-
-  // PERITO — a criticidade vem marcada como sugestão até o perito confirmar.
-  const criticidade = normalizarCriticidade(json.criticidade);
-  return {
-    ...base,
-    causa: json.causa ? String(json.causa) : undefined,
-    ...(criticidade ? { criticidade, criticidadeOrigem: "ia" } : {}),
-    referenciaNBR: limparNbr(json.referenciaNBR),
-  };
-}
 
 // --- POST /api/ia/enriquecer ------------------------------------------------
 
@@ -96,7 +22,54 @@ const enriquecerSchema = z.object({
   observacaoId: z.string().min(1),
   texto: z.string().min(1, "Texto da observação é obrigatório"),
   tipoLaudo: z.string().min(1),
+  // Contexto estruturado (2.3) — ausente em laudos antigos.
+  ambiente: z.string().optional(),
+  sistema: z.string().optional(),
+  extensao: z.string().optional(),
+  esclarecimentos: z.string().optional(),
 });
+
+/**
+ * Converte a resposta estruturada da IA para o formato da observação,
+ * respeitando o que cada plano recebe. O campo de criticidade existe em todos
+ * os planos (é ato do perito); o que é pago é a SUGESTÃO automática.
+ */
+function mapearParaObservacao(
+  r: ResultadoEnriquecimento,
+  plano: Plano,
+): Record<string, unknown> {
+  const d = r.dados;
+  const meta = {
+    aiModelUsed: r.modelo,
+    aiPromptVersion: r.promptVersion,
+    ...(r.degradado ? { qualidadeDegradada: true } : {}),
+    // Uso interno: nunca vai para o PDF (ver validação da Fase 4).
+    informacoesFaltantes: d.informacoes_faltantes,
+  };
+
+  if (plano === "GRATUITO") {
+    return { textoEnriquecido: d.constatacao, ...meta };
+  }
+
+  const base = {
+    textoEnriquecido: d.constatacao,
+    diagnostico: d.diagnostico,
+    recomendacao: d.recomendacao,
+    ...meta,
+  };
+
+  if (plano === "PROFISSIONAL") return base;
+
+  // PERITO — recebe também causa, sugestão de criticidade e normas.
+  return {
+    ...base,
+    causa: d.causa_provavel,
+    criticidade: d.criticidade_sugerida,
+    criticidadeOrigem: "ia",
+    normasAplicaveis: d.normas_aplicaveis,
+    referenciaNBR: d.normas_aplicaveis.join(", ") || undefined,
+  };
+}
 
 iaRouter.post("/enriquecer", exigeRecurso("iaEnriquecimento"), async (req, res) => {
   const parse = enriquecerSchema.safeParse(req.body);
@@ -105,32 +78,26 @@ iaRouter.post("/enriquecer", exigeRecurso("iaEnriquecimento"), async (req, res) 
   }
 
   const usuario = req.usuario!;
-  const { laudoId, observacaoId, texto, tipoLaudo } = parse.data;
+  const { laudoId, observacaoId, texto, tipoLaudo, ambiente, sistema, extensao, esclarecimentos } =
+    parse.data;
 
   const laudo = await prisma.laudo.findFirst({
     where: { id: laudoId, usuarioId: usuario.id },
   });
   if (!laudo) return res.status(404).json({ erro: "Laudo não encontrado" });
 
-  // Uma retentativa em caso de resposta malformada. Se falhar de novo,
-  // devolvemos erro claro SEM gravar nada — o texto do perito fica intacto.
-  let resultado: Record<string, unknown> | null = null;
-  let ultimoErro: unknown;
-  for (let tentativa = 0; tentativa < 2 && !resultado; tentativa++) {
-    try {
-      const raw = await enriquecerObservacao(texto, usuario.plano, tipoLaudo);
-      resultado = montarResultado(raw, usuario.plano);
-    } catch (err) {
-      ultimoErro = err;
-      console.error(
-        `Falha ao enriquecer observação (tentativa ${tentativa + 1}/2):`,
-        err instanceof Error ? err.message : err,
-      );
-    }
-  }
-
-  if (!resultado) {
-    const formatoInvalido = ultimoErro instanceof RespostaInvalidaError;
+  // A cadeia de modelos já faz as retentativas (sempre para cima). Se todas
+  // falharem, devolvemos erro SEM gravar nada — o texto do perito fica intacto.
+  let resultado: Record<string, unknown>;
+  try {
+    const r = await enriquecerAnomalia(
+      { texto, tipoLaudo, ambiente, sistema, extensao, esclarecimentos },
+      usuario.plano,
+    );
+    resultado = mapearParaObservacao(r, usuario.plano);
+  } catch (err) {
+    const formatoInvalido = err instanceof EnriquecimentoInvalidoError;
+    console.error("Falha ao enriquecer observação:", err instanceof Error ? err.message : err);
     return res.status(502).json({
       erro: formatoInvalido
         ? "A IA devolveu uma resposta fora do formato esperado. Seu texto foi preservado — tente enriquecer novamente."
@@ -146,7 +113,15 @@ iaRouter.post("/enriquecer", exigeRecurso("iaEnriquecimento"), async (req, res) 
   const idx = observacoes.findIndex(
     (o) => o && typeof o === "object" && (o as Record<string, unknown>).id === observacaoId,
   );
-  const atualizada = { id: observacaoId, texto, ...resultado };
+  const atualizada = {
+    id: observacaoId,
+    texto,
+    // Contexto estruturado informado pelo perito é persistido junto.
+    ...(ambiente ? { ambiente } : {}),
+    ...(sistema ? { sistema } : {}),
+    ...(extensao ? { extensao } : {}),
+    ...resultado,
+  };
   if (idx >= 0) {
     observacoes[idx] = { ...(observacoes[idx] as object), ...atualizada };
   } else {

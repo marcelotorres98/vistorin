@@ -72,6 +72,12 @@ const observacaoSchema = z
     ambiente: z.string().optional(),
     sistema: z.string().optional(),
     extensao: z.string().optional(),
+    // Saída estruturada e metadados da geração (Fase 2.1/2.4)
+    normasAplicaveis: z.array(z.string()).optional(),
+    informacoesFaltantes: z.array(z.string()).optional(),
+    aiModelUsed: z.string().optional(),
+    aiPromptVersion: z.string().optional(),
+    qualidadeDegradada: z.boolean().optional(),
   })
   .passthrough();
 

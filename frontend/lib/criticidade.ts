@@ -2,6 +2,23 @@ import type { Criticidade, ObservacaoItem } from "@/types/laudo";
 
 export const CRITICIDADES: Criticidade[] = ["baixa", "media", "alta", "critica"];
 
+/** Sistemas construtivos — espelha SISTEMAS do backend (services/enriquecimento). */
+export const SISTEMAS = [
+  "Estrutura",
+  "Cobertura",
+  "Vedações verticais",
+  "Impermeabilização",
+  "Instalações hidráulicas",
+  "Instalações elétricas",
+  "Esquadrias",
+  "Fachadas e revestimentos",
+  "Piso",
+  "Garagem/subsolo",
+  "Outro",
+];
+
+export const EXTENSOES = ["Pontual", "Localizada", "Generalizada"];
+
 export const CRIT_INFO: Record<Criticidade, { label: string; classe: string }> = {
   baixa: { label: "Baixa", classe: "bg-emerald-100 text-emerald-800" },
   media: { label: "Média", classe: "bg-amber-100 text-amber-800" },
