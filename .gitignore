@@ -40,3 +40,6 @@ coverage/
 
 # Puppeteer browser cache (baixado no build)
 .cache/
+
+# Diffs gerados para revisao (nao versionar)
+*.patch
