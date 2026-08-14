@@ -1,0 +1,734 @@
+diff --git a/backend/prisma/migrations/20260811225939_add_conclusao_source_hash/migration.sql b/backend/prisma/migrations/20260811225939_add_conclusao_source_hash/migration.sql
+new file mode 100644
+index 0000000..f08f303
+--- /dev/null
++++ b/backend/prisma/migrations/20260811225939_add_conclusao_source_hash/migration.sql
+@@ -0,0 +1,2 @@
++-- AlterTable
++ALTER TABLE "Laudo" ADD COLUMN     "conclusaoSourceHash" TEXT;
+diff --git a/backend/prisma/schema.prisma b/backend/prisma/schema.prisma
+index bd40584..135f0ed 100644
+--- a/backend/prisma/schema.prisma
++++ b/backend/prisma/schema.prisma
+@@ -54,6 +54,11 @@ model Laudo {
+   conteudoGerado Json? // Estrutura completa do laudo
+   urlPdf         String?
+ 
++  // Hash das anomalias no momento em que a conclusão foi gerada. Se as
++  // anomalias mudarem depois, a conclusão fica desatualizada e o export é
++  // bloqueado. Nulo em laudos anteriores a esta regra (não são invalidados).
++  conclusaoSourceHash String?
++
+   criadoEm     DateTime @default(now())
+   atualizadoEm DateTime @updatedAt
+ 
+diff --git a/backend/src/lib/__tests__/criticidade.test.ts b/backend/src/lib/__tests__/criticidade.test.ts
+new file mode 100644
+index 0000000..0b15c37
+--- /dev/null
++++ b/backend/src/lib/__tests__/criticidade.test.ts
+@@ -0,0 +1,95 @@
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import {
++  grauRiscoGeral,
++  normalizarCriticidade,
++  ordenarPorGravidade,
++  prazoRecomendado,
++} from "../criticidade.js";
++
++// --- grauRiscoGeral: a maior criticidade presente ---------------------------
++
++test("grau de risco geral = maior criticidade presente", () => {
++  assert.equal(grauRiscoGeral([{ criticidade: "baixa" }]), "baixa");
++  assert.equal(grauRiscoGeral([{ criticidade: "media" }]), "media");
++  assert.equal(grauRiscoGeral([{ criticidade: "alta" }]), "alta");
++  assert.equal(grauRiscoGeral([{ criticidade: "critica" }]), "critica");
++});
++
++test("grau de risco geral escolhe a maior entre várias", () => {
++  assert.equal(
++    grauRiscoGeral([{ criticidade: "baixa" }, { criticidade: "alta" }, { criticidade: "media" }]),
++    "alta",
++  );
++  assert.equal(
++    grauRiscoGeral([{ criticidade: "critica" }, { criticidade: "baixa" }]),
++    "critica",
++  );
++  // O caso do IP-2026-002: três baixas não podem virar alta.
++  assert.equal(
++    grauRiscoGeral([{ criticidade: "baixa" }, { criticidade: "baixa" }, { criticidade: "baixa" }]),
++    "baixa",
++  );
++});
++
++test("grau de risco geral: caso vazio e não classificado retornam null", () => {
++  assert.equal(grauRiscoGeral([]), null);
++  assert.equal(grauRiscoGeral(null), null);
++  assert.equal(grauRiscoGeral(undefined), null);
++  assert.equal(grauRiscoGeral([{ criticidade: undefined }]), null);
++  assert.equal(grauRiscoGeral([{}]), null);
++});
++
++test("grau de risco geral ignora anomalias sem classificação, mas usa as demais", () => {
++  assert.equal(grauRiscoGeral([{}, { criticidade: "media" }, { criticidade: undefined }]), "media");
++});
++
++// --- normalização ------------------------------------------------------------
++
++test("normaliza variações vindas da IA", () => {
++  assert.equal(normalizarCriticidade("Média"), "media");
++  assert.equal(normalizarCriticidade("CRÍTICA"), "critica");
++  assert.equal(normalizarCriticidade(" alta "), "alta");
++  assert.equal(normalizarCriticidade("mínima"), undefined); // não existe no enum
++  assert.equal(normalizarCriticidade(""), undefined);
++  assert.equal(normalizarCriticidade(null), undefined);
++  assert.equal(normalizarCriticidade(3), undefined);
++});
++
++// --- ordenação de prioridades ------------------------------------------------
++
++test("ordena por gravidade decrescente, estável no empate", () => {
++  const obs = [
++    { id: "a", criticidade: "baixa" },
++    { id: "b", criticidade: "critica" },
++    { id: "c", criticidade: "media" },
++    { id: "d", criticidade: "critica" },
++  ];
++  assert.deepEqual(
++    ordenarPorGravidade(obs).map((o) => o.id),
++    ["b", "d", "c", "a"],
++  );
++});
++
++test("ordenação coloca não classificadas por último", () => {
++  const obs = [{ id: "x" }, { id: "y", criticidade: "baixa" }];
++  assert.deepEqual(
++    ordenarPorGravidade(obs).map((o) => o.id),
++    ["y", "x"],
++  );
++});
++
++// --- prazos ------------------------------------------------------------------
++
++test("prazo padrão por criticidade", () => {
++  assert.equal(prazoRecomendado("critica"), "Imediato");
++  assert.equal(prazoRecomendado("alta"), "30 dias");
++  assert.equal(prazoRecomendado("media"), "90 dias");
++  assert.equal(prazoRecomendado("baixa"), "Próxima manutenção preventiva");
++});
++
++test("prazo é sobrescrevível por variável de ambiente", () => {
++  process.env.PRAZO_ALTA = "15 dias";
++  assert.equal(prazoRecomendado("alta"), "15 dias");
++  delete process.env.PRAZO_ALTA;
++});
+diff --git a/backend/src/lib/__tests__/validacaoLaudo.test.ts b/backend/src/lib/__tests__/validacaoLaudo.test.ts
+new file mode 100644
+index 0000000..64df0e4
+--- /dev/null
++++ b/backend/src/lib/__tests__/validacaoLaudo.test.ts
+@@ -0,0 +1,160 @@
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { hashFonteConclusao, conclusaoEstaStale } from "../conclusao.js";
++import { validarParaExport, type LaudoValidavel } from "../validacaoLaudo.js";
++
++const obs = (over: Record<string, unknown> = {}) => ({
++  id: "o1",
++  texto: "fissura na alvenaria",
++  criticidade: "baixa",
++  criticidadeOrigem: "perito",
++  ...over,
++});
++
++const laudo = (over: Partial<LaudoValidavel> = {}): LaudoValidavel => ({
++  status: "RASCUNHO",
++  observacoes: [obs()],
++  conteudoGerado: null,
++  conclusaoSourceHash: null,
++  ...over,
++});
++
++const codigos = (l: LaudoValidavel, plano?: string) =>
++  validarParaExport(l, { plano }).map((p) => p.codigo);
++
++// --- staleness ---------------------------------------------------------------
++
++test("alterar a criticidade de uma anomalia invalida a conclusão", () => {
++  const antes = [obs({ criticidade: "baixa" })];
++  const hash = hashFonteConclusao(antes);
++  const depois = [obs({ criticidade: "alta" })];
++
++  assert.equal(
++    conclusaoEstaStale({ conclusao: "texto", hashArmazenado: hash, observacoes: antes }),
++    false,
++  );
++  assert.equal(
++    conclusaoEstaStale({ conclusao: "texto", hashArmazenado: hash, observacoes: depois }),
++    true,
++  );
++});
++
++test("incluir ou remover anomalia invalida a conclusão", () => {
++  const base = [obs({ id: "a" })];
++  const hash = hashFonteConclusao(base);
++  assert.equal(
++    conclusaoEstaStale({
++      conclusao: "t",
++      hashArmazenado: hash,
++      observacoes: [...base, obs({ id: "b" })],
++    }),
++    true,
++  );
++  assert.equal(
++    conclusaoEstaStale({ conclusao: "t", hashArmazenado: hash, observacoes: [] }),
++    true,
++  );
++});
++
++test("editar o texto da anomalia invalida a conclusão", () => {
++  const base = [obs({ textoEnriquecido: "texto original" })];
++  const hash = hashFonteConclusao(base);
++  assert.equal(
++    conclusaoEstaStale({
++      conclusao: "t",
++      hashArmazenado: hash,
++      observacoes: [obs({ textoEnriquecido: "texto revisado" })],
++    }),
++    true,
++  );
++});
++
++test("sem conclusão, ou sem hash (laudo antigo), não é stale", () => {
++  assert.equal(
++    conclusaoEstaStale({ conclusao: "", hashArmazenado: "abc", observacoes: [obs()] }),
++    false,
++  );
++  assert.equal(
++    conclusaoEstaStale({ conclusao: "t", hashArmazenado: null, observacoes: [obs()] }),
++    false,
++  );
++});
++
++// --- guard de export ---------------------------------------------------------
++
++test("export liberado quando tudo está consistente", () => {
++  assert.deepEqual(codigos(laudo()), []);
++});
++
++test("export bloqueado quando a conclusão está stale", () => {
++  const l = laudo({
++    conteudoGerado: { conclusao: "conclusão antiga" },
++    conclusaoSourceHash: hashFonteConclusao([obs({ criticidade: "alta" })]),
++  });
++  assert.deepEqual(codigos(l), ["CONCLUSAO_DESATUALIZADA"]);
++});
++
++test("export bloqueado quando anomalia está sem criticidade", () => {
++  const l = laudo({ observacoes: [obs({ criticidade: undefined })] });
++  const p = validarParaExport(l);
++  assert.deepEqual(p.map((x) => x.codigo), ["CRITICIDADE_AUSENTE"]);
++  assert.equal(p[0].anomalia, 1); // aponta qual anomalia
++});
++
++test("export bloqueado quando a criticidade da IA não foi confirmada", () => {
++  const l = laudo({ observacoes: [obs({ criticidadeOrigem: "ia" })] });
++  assert.deepEqual(codigos(l), ["CRITICIDADE_NAO_CONFIRMADA"]);
++});
++
++test("export bloqueado quando a conclusão classifica risco no texto", () => {
++  const observacoes = [obs()];
++  const l = laudo({
++    observacoes,
++    conteudoGerado: { conclusao: "A fissura apresenta criticidade alta e exige reparo." },
++    conclusaoSourceHash: hashFonteConclusao(observacoes),
++  });
++  assert.deepEqual(codigos(l), ["CONCLUSAO_CLASSIFICA_RISCO"]);
++});
++
++test("anomalia vazia não bloqueia o export", () => {
++  const l = laudo({ observacoes: [obs(), { id: "x", texto: "  " }] });
++  assert.deepEqual(codigos(l), []);
++});
++
++// --- carve-outs / retrocompatibilidade ---------------------------------------
++
++test("laudo já emitido (GERADO/FINALIZADO) não é revalidado", () => {
++  const quebrado = { observacoes: [obs({ criticidade: undefined })] };
++  assert.deepEqual(codigos(laudo({ ...quebrado, status: "GERADO" })), []);
++  assert.deepEqual(codigos(laudo({ ...quebrado, status: "FINALIZADO" })), []);
++  // ...mas em rascunho, bloqueia
++  assert.deepEqual(codigos(laudo({ ...quebrado, status: "RASCUNHO" })), ["CRITICIDADE_AUSENTE"]);
++});
++
++test("laudo antigo sem os campos novos: só cobra a criticidade", () => {
++  const antigo = laudo({
++    observacoes: [{ id: "a", texto: "trinca", criticidade: "media" }], // sem criticidadeOrigem
++    conteudoGerado: { conclusao: "conclusão gerada antes do versionamento" },
++    conclusaoSourceHash: null, // laudo anterior ao hash
++  });
++  assert.deepEqual(codigos(antigo), []);
++});
++
++test("guard vale para o plano GRATUITO (PDF real, apenas com marca d'água)", () => {
++  const l = laudo({ observacoes: [obs({ criticidade: undefined })] });
++  assert.deepEqual(codigos(l, "GRATUITO"), ["CRITICIDADE_AUSENTE"]);
++});
++
++test("cada problema aponta a anomalia correspondente", () => {
++  const l = laudo({
++    observacoes: [obs({ id: "a" }), obs({ id: "b", criticidade: undefined }), obs({ id: "c", criticidadeOrigem: "ia" })],
++  });
++  const p = validarParaExport(l);
++  assert.deepEqual(
++    p.map((x) => [x.codigo, x.anomalia]),
++    [
++      ["CRITICIDADE_AUSENTE", 2],
++      ["CRITICIDADE_NAO_CONFIRMADA", 3],
++    ],
++  );
++});
+diff --git a/backend/src/lib/conclusao.ts b/backend/src/lib/conclusao.ts
+new file mode 100644
+index 0000000..60628fb
+--- /dev/null
++++ b/backend/src/lib/conclusao.ts
+@@ -0,0 +1,60 @@
++import { createHash } from "node:crypto";
++import { normalizarCriticidade } from "./criticidade.js";
++
++/**
++ * Invalidação da conclusão.
++ *
++ * A conclusão é escrita a partir das anomalias. Se qualquer anomalia for
++ * incluída, removida, reclassificada ou reescrita, a conclusão deixa de
++ * corresponder ao laudo — e um laudo assinado que se contradiz é passivo
++ * jurídico. Guardamos um hash da fonte junto da conclusão e comparamos no
++ * export.
++ */
++
++interface ObsFonte {
++  id?: unknown;
++  texto?: unknown;
++  textoEnriquecido?: unknown;
++  criticidade?: unknown;
++}
++
++const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
++
++/**
++ * Hash sobre id + criticidade + texto de cada anomalia, na ordem em que
++ * aparecem. Reordenar altera o hash de propósito: a conclusão referencia
++ * anomalias por número, então a ordem é significativa.
++ */
++export function hashFonteConclusao(observacoes: ObsFonte[] | null | undefined): string {
++  const lista = Array.isArray(observacoes) ? observacoes : [];
++  const fonte = lista
++    .map((o) =>
++      [
++        str(o?.id),
++        normalizarCriticidade(o?.criticidade) ?? "",
++        str(o?.textoEnriquecido) || str(o?.texto),
++      ].join("|"),
++    )
++    .join("\n");
++
++  return createHash("sha256").update(fonte).digest("hex");
++}
++
++/**
++ * A conclusão está desatualizada?
++ *
++ * Retrocompatibilidade: laudos antigos têm conclusão mas não têm hash. Nesse
++ * caso NÃO tratamos como stale — não dá para saber se mudou, e bloquear
++ * retroativamente quebraria laudos legítimos já em uso. O hash passa a existir
++ * a partir da próxima geração de conclusão.
++ */
++export function conclusaoEstaStale(params: {
++  conclusao?: string | null;
++  hashArmazenado?: string | null;
++  observacoes: ObsFonte[] | null | undefined;
++}): boolean {
++  const { conclusao, hashArmazenado, observacoes } = params;
++  if (!conclusao?.trim()) return false; // sem conclusão não há o que invalidar
++  if (!hashArmazenado) return false; // laudo anterior ao versionamento
++  return hashArmazenado !== hashFonteConclusao(observacoes);
++}
+diff --git a/backend/src/lib/criticidade.ts b/backend/src/lib/criticidade.ts
+new file mode 100644
+index 0000000..2ed28be
+--- /dev/null
++++ b/backend/src/lib/criticidade.ts
+@@ -0,0 +1,91 @@
++/**
++ * Domínio da criticidade das anomalias.
++ *
++ * Tudo aqui é determinístico e testável: nenhuma IA participa da classificação
++ * de risco. A criticidade de cada anomalia é decisão do perito; o grau de risco
++ * geral é derivado dela por regra.
++ */
++
++export const CRITICIDADES = ["baixa", "media", "alta", "critica"] as const;
++export type Criticidade = (typeof CRITICIDADES)[number];
++
++/** Ordem de gravidade — usada para achar a máxima e ordenar prioridades. */
++const GRAVIDADE: Record<Criticidade, number> = {
++  baixa: 1,
++  media: 2,
++  alta: 3,
++  critica: 4,
++};
++
++export const ROTULO: Record<Criticidade, string> = {
++  baixa: "Baixa",
++  media: "Média",
++  alta: "Alta",
++  critica: "Crítica",
++};
++
++/**
++ * Prazos de intervenção por criticidade.
++ * [VALIDAR COM PERITO] — rascunho aprovado provisoriamente pelo produto.
++ * Configurável por env (PRAZO_CRITICA, PRAZO_ALTA, ...) para ajustar sem deploy.
++ */
++export function prazoRecomendado(c: Criticidade): string {
++  const padrao: Record<Criticidade, string> = {
++    critica: "Imediato",
++    alta: "30 dias",
++    media: "90 dias",
++    baixa: "Próxima manutenção preventiva",
++  };
++  return process.env[`PRAZO_${c.toUpperCase()}`] ?? padrao[c];
++}
++
++export function ehCriticidade(v: unknown): v is Criticidade {
++  return typeof v === "string" && (CRITICIDADES as readonly string[]).includes(v);
++}
++
++/** Normaliza variações da IA ("Média", "CRÍTICA", "critica ") para o enum. */
++export function normalizarCriticidade(valor: unknown): Criticidade | undefined {
++  if (typeof valor !== "string") return undefined;
++  const v = valor
++    .trim()
++    .toLowerCase()
++    .normalize("NFD")
++    .replace(/[̀-ͯ]/g, "");
++  return ehCriticidade(v) ? v : undefined;
++}
++
++interface ComCriticidade {
++  criticidade?: unknown;
++}
++
++/**
++ * Grau de risco geral da edificação = maior criticidade entre as anomalias.
++ *
++ * Retorna null quando não há anomalias ou nenhuma está classificada — nesse
++ * caso o campo não deve ser exibido (em vez de assumir um valor otimista).
++ */
++export function grauRiscoGeral(observacoes: ComCriticidade[] | null | undefined): Criticidade | null {
++  if (!Array.isArray(observacoes) || observacoes.length === 0) return null;
++
++  let maior: Criticidade | null = null;
++  for (const o of observacoes) {
++    const c = normalizarCriticidade(o?.criticidade);
++    if (!c) continue;
++    if (!maior || GRAVIDADE[c] > GRAVIDADE[maior]) maior = c;
++  }
++  return maior;
++}
++
++/** Ordena por gravidade decrescente; empate mantém a ordem original (estável). */
++export function ordenarPorGravidade<T extends ComCriticidade>(observacoes: T[]): T[] {
++  return observacoes
++    .map((o, i) => ({ o, i }))
++    .sort((a, b) => {
++      const ca = normalizarCriticidade(a.o?.criticidade);
++      const cb = normalizarCriticidade(b.o?.criticidade);
++      const ga = ca ? GRAVIDADE[ca] : 0;
++      const gb = cb ? GRAVIDADE[cb] : 0;
++      return gb - ga || a.i - b.i;
++    })
++    .map((x) => x.o);
++}
+diff --git a/backend/src/lib/validacaoLaudo.ts b/backend/src/lib/validacaoLaudo.ts
+new file mode 100644
+index 0000000..0b5da51
+--- /dev/null
++++ b/backend/src/lib/validacaoLaudo.ts
+@@ -0,0 +1,127 @@
++import { conclusaoEstaStale } from "./conclusao.js";
++import { normalizarCriticidade } from "./criticidade.js";
++
++/**
++ * Guard de consistência do export.
++ *
++ * Impede que saia um PDF assinado internamente contraditório. Cada problema
++ * aponta a anomalia ou o trecho exato — mensagem acionável, não erro genérico.
++ */
++
++export type CodigoProblema =
++  | "CONCLUSAO_DESATUALIZADA"
++  | "CRITICIDADE_AUSENTE"
++  | "CRITICIDADE_NAO_CONFIRMADA"
++  | "CONCLUSAO_CLASSIFICA_RISCO";
++
++export interface ProblemaValidacao {
++  codigo: CodigoProblema;
++  mensagem: string;
++  /** Índice (1-based) da anomalia, quando o problema é de uma delas. */
++  anomalia?: number;
++}
++
++export interface ObservacaoValidavel {
++  id?: unknown;
++  texto?: unknown;
++  textoEnriquecido?: unknown;
++  criticidade?: unknown;
++  criticidadeOrigem?: unknown;
++}
++
++export interface LaudoValidavel {
++  status: string;
++  observacoes: ObservacaoValidavel[] | null | undefined;
++  conteudoGerado?: { conclusao?: string } | null;
++  conclusaoSourceHash?: string | null;
++}
++
++/**
++ * Documento já emitido é histórico: não se reclassifica retroativamente, então
++ * o guard não roda nele. Vale para laudos que já foram gerados/finalizados
++ * antes desta regra existir.
++ */
++const STATUS_ISENTOS = new Set(["GERADO", "FINALIZADO"]);
++
++/**
++ * O plano GRATUITO baixa um PDF real (completo, com bloco de assinatura e
++ * CREA), apenas com marca d'água "RASCUNHO". Como o documento circula, o guard
++ * vale para ele também. Trocar para false transforma em aviso apenas no
++ * gratuito, sem tocar no resto.
++ */
++export const GUARD_ATIVO_NO_GRATUITO = true;
++
++/** Rede secundária: a defesa principal é o prompt não poder classificar risco. */
++const PADRAO_CLASSIFICACAO =
++  /criticidade\s+(baixa|m[ée]dia|alta|cr[íi]tica|m[íi]nima)|grau\s+de\s+risco\s+(baixo|m[ée]dio|alto)/gi;
++
++export function validarParaExport(
++  laudo: LaudoValidavel,
++  opts: { plano?: string } = {},
++): ProblemaValidacao[] {
++  // Carve-out: laudo já emitido não é revalidado.
++  if (STATUS_ISENTOS.has(laudo.status)) return [];
++  if (opts.plano === "GRATUITO" && !GUARD_ATIVO_NO_GRATUITO) return [];
++
++  const problemas: ProblemaValidacao[] = [];
++  const observacoes = Array.isArray(laudo.observacoes) ? laudo.observacoes : [];
++  const conclusao = laudo.conteudoGerado?.conclusao ?? "";
++
++  // 1) Conclusão desatualizada em relação às anomalias
++  if (
++    conclusaoEstaStale({
++      conclusao,
++      hashArmazenado: laudo.conclusaoSourceHash,
++      observacoes,
++    })
++  ) {
++    problemas.push({
++      codigo: "CONCLUSAO_DESATUALIZADA",
++      mensagem:
++        "As anomalias mudaram depois que a conclusão foi gerada. Gere a conclusão novamente antes de exportar.",
++    });
++  }
++
++  observacoes.forEach((o, i) => {
++    const numero = i + 1;
++    const temTexto = Boolean(
++      (typeof o?.texto === "string" && o.texto.trim()) ||
++        (typeof o?.textoEnriquecido === "string" && o.textoEnriquecido.trim()),
++    );
++    if (!temTexto) return; // anomalia vazia não conta
++
++    // 2) Anomalia sem classificação de risco
++    if (!normalizarCriticidade(o?.criticidade)) {
++      problemas.push({
++        codigo: "CRITICIDADE_AUSENTE",
++        anomalia: numero,
++        mensagem: `Anomalia ${numero}: defina a criticidade antes de exportar.`,
++      });
++      return;
++    }
++
++    // 3) Classificação sugerida pela IA que o perito nunca confirmou
++    if (o?.criticidadeOrigem === "ia") {
++      problemas.push({
++        codigo: "CRITICIDADE_NAO_CONFIRMADA",
++        anomalia: numero,
++        mensagem: `Anomalia ${numero}: a criticidade foi sugerida pela IA e ainda não foi confirmada por você.`,
++      });
++    }
++  });
++
++  // 4) Rede secundária — a conclusão não pode classificar risco em texto
++  if (conclusao) {
++    const achados = [...new Set(conclusao.match(PADRAO_CLASSIFICACAO) ?? [])];
++    if (achados.length) {
++      problemas.push({
++        codigo: "CONCLUSAO_CLASSIFICA_RISCO",
++        mensagem: `A conclusão classifica risco no texto (${achados
++          .slice(0, 3)
++          .join(", ")}). A classificação deve constar apenas nas fichas de anomalia. Gere a conclusão novamente.`,
++      });
++    }
++  }
++
++  return problemas;
++}
+diff --git a/backend/src/routes/pdf.ts b/backend/src/routes/pdf.ts
+index e76c798..eca2e8a 100644
+--- a/backend/src/routes/pdf.ts
++++ b/backend/src/routes/pdf.ts
+@@ -1,15 +1,28 @@
+ import { Router } from "express";
+ import { z } from "zod";
++import type { Prisma } from "@prisma/client";
+ import { prisma } from "../lib/prisma.js";
+ import { comUsuario } from "../middleware/auth.js";
+ import { exigeRecurso } from "../middleware/plano.js";
+ import { gerarPDF, type LaudoCompleto } from "../services/pdf.js";
+ import { gerarDOCX } from "../services/docx.js";
++import { validarParaExport, type LaudoValidavel } from "../lib/validacaoLaudo.js";
++import { dadosParaRender, emissaoDe, registrarEmissao } from "../lib/emissao.js";
+ 
+ export const pdfRouter = Router();
+ pdfRouter.use(comUsuario);
+ 
+-const gerarSchema = z.object({ laudoId: z.string().min(1) });
++const gerarSchema = z.object({
++  laudoId: z.string().min(1),
++  /**
++   * Reemitir um laudo já emitido. Exige ação explícita e cria uma REVISÃO com
++   * número próprio — nunca sobrescreve o documento anterior sob a mesma
++   * identificação.
++   */
++  revisar: z.boolean().optional(),
++});
++
++const EMITIDOS = new Set(["GERADO", "FINALIZADO"]);
+ 
+ // POST /api/pdf/gerar — gera e devolve o PDF do laudo
+ pdfRouter.post("/gerar", async (req, res) => {
+@@ -23,17 +36,73 @@ pdfRouter.post("/gerar", async (req, res) => {
+   });
+   if (!laudo) return res.status(404).json({ erro: "Laudo não encontrado" });
+ 
++  const jaEmitido = EMITIDOS.has(laudo.status);
++  const emissaoAtual = emissaoDe(laudo.conteudoGerado);
++
++  // Laudo já emitido: o download serve o documento congelado, não uma
++  // regeração a partir dos dados vivos. Editar depois de emitir não altera o
++  // que já circulou.
++  if (jaEmitido && !parse.data.revisar) {
++    try {
++      const congelado = dadosParaRender(
++        laudo as unknown as Record<string, unknown>,
++        true,
++      ) as unknown as LaudoCompleto;
++      const pdf = await gerarPDF(congelado, usuario.plano);
++      const numero = emissaoAtual?.numeroExibido || laudo.numeroLaudo || "laudo";
++      res.setHeader("Content-Type", "application/pdf");
++      res.setHeader("Content-Disposition", `attachment; filename="${numero}.pdf"`);
++      res.setHeader("X-Laudo-Revisao", String(emissaoAtual?.revisao ?? 1));
++      return res.send(pdf);
++    } catch (err) {
++      console.error("Erro ao servir PDF emitido:", err);
++      return res.status(500).json({ erro: "Falha ao gerar o PDF" });
++    }
++  }
++
++  // Guard de consistência: nenhum PDF assinado sai internamente contraditório.
++  const problemas = validarParaExport(laudo as unknown as LaudoValidavel, {
++    plano: usuario.plano,
++  });
++  if (problemas.length) {
++    return res.status(422).json({
++      erro: "O laudo precisa de ajustes antes de ser exportado.",
++      problemas,
++    });
++  }
++
+   try {
+-    const pdf = await gerarPDF(laudo as unknown as LaudoCompleto, usuario.plano);
++    // Congela o que está sendo emitido ANTES de renderizar, para que o
++    // documento e o snapshot descrevam exatamente os mesmos dados.
++    const emissao = registrarEmissao(
++      laudo as unknown as Record<string, unknown>,
++      emissaoAtual?.revisao ?? 0,
++    );
++    const conteudoGerado = {
++      ...((laudo.conteudoGerado as object) ?? {}),
++      emissao,
++    };
++
++    const pdf = await gerarPDF(
++      { ...laudo, conteudoGerado } as unknown as LaudoCompleto,
++      usuario.plano,
++    );
+ 
+     await prisma.laudo.update({
+       where: { id: laudo.id },
+-      data: { status: "GERADO" },
++      // Prisma tipa Json como InputJsonValue; o objeto é serializável.
++      data: {
++        status: "GERADO",
++        conteudoGerado: conteudoGerado as unknown as Prisma.InputJsonObject,
++      },
+     });
+ 
+-    const nomeArquivo = `${laudo.numeroLaudo || "laudo"}.pdf`;
+     res.setHeader("Content-Type", "application/pdf");
+-    res.setHeader("Content-Disposition", `attachment; filename="${nomeArquivo}"`);
++    res.setHeader(
++      "Content-Disposition",
++      `attachment; filename="${emissao.numeroExibido || "laudo"}.pdf"`,
++    );
++    res.setHeader("X-Laudo-Revisao", String(emissao.revisao));
+     res.send(pdf);
+   } catch (err) {
+     console.error("Erro ao gerar PDF:", err);
+@@ -53,9 +122,32 @@ pdfRouter.post("/gerar-docx", exigeRecurso("exportacaoDOCX"), async (req, res) =
+   });
+   if (!laudo) return res.status(404).json({ erro: "Laudo não encontrado" });
+ 
++  // Mesma regra do PDF: laudo emitido exporta o snapshot congelado. O DOCX é
++  // editável, mas não pode divergir do documento que saiu sob aquele número.
++  const jaEmitido = EMITIDOS.has(laudo.status);
++  const emissaoAtual = emissaoDe(laudo.conteudoGerado);
++
++  if (!jaEmitido) {
++    const problemas = validarParaExport(laudo as unknown as LaudoValidavel, {
++      plano: usuario.plano,
++    });
++    if (problemas.length) {
++      return res.status(422).json({
++        erro: "O laudo precisa de ajustes antes de ser exportado.",
++        problemas,
++      });
++    }
++  }
++
+   try {
+-    const docx = await gerarDOCX(laudo as unknown as LaudoCompleto, usuario.plano);
+-    const nomeArquivo = `${laudo.numeroLaudo || "laudo"}.docx`;
++    const fonte = jaEmitido
++      ? (dadosParaRender(laudo as unknown as Record<string, unknown>, true) as unknown as LaudoCompleto)
++      : (laudo as unknown as LaudoCompleto);
++    const docx = await gerarDOCX(fonte, usuario.plano);
++    const numero = jaEmitido
++      ? emissaoAtual?.numeroExibido || laudo.numeroLaudo
++      : laudo.numeroLaudo;
++    const nomeArquivo = `${numero || "laudo"}.docx`;
+     res.setHeader(
+       "Content-Type",
+       "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
