@@ -148,7 +148,7 @@ export function EtapaDados({ dados, onChange, plano, mapa, onMapaChange }: Props
           {temMapa && mapa.latitude != null && (
             <div className="mt-3 space-y-2">
               {previewUrl && (
-                <div className="relative h-[200px] w-full overflow-hidden rounded-md border border-border">
+                <div className="relative h-[200px] w-full overflow-hidden rounded-md border border-fio">
                   <Image
                     src={previewUrl}
                     alt="Mapa do endereço"

@@ -336,10 +336,10 @@ export function EtapaObservacoes({
         )}
       </div>
 
-      <div className="rounded-md border border-border bg-navy-50 p-5">
+      <div className="rounded-md border border-fio bg-superficie p-5">
         <div className="mb-3">
-          <h3 className="font-display font-semibold text-navy-900">Conclusão do laudo</h3>
-          <p className="text-sm text-ink-secondary">
+          <h3 className="font-display font-semibold text-tinta">Conclusão do laudo</h3>
+          <p className="text-sm text-cinza-700">
             Gerada com base em todas as observações registradas.
           </p>
         </div>

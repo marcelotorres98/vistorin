@@ -9,7 +9,7 @@ export const metadata = {
 function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
     <div className="mt-5">
-      <h3 className="border-b border-slate-300 pb-1 font-sans text-[13px] font-semibold text-navy-900">
+      <h3 className="border-b border-slate-300 pb-1 font-sans text-[13px] font-semibold text-tinta">
         {titulo}
       </h3>
       <div className="mt-2 text-[13px] leading-relaxed text-slate-800">{children}</div>
@@ -19,10 +19,10 @@ function Secao({ titulo, children }: { titulo: string; children: React.ReactNode
 
 export default function ExemploPage() {
   return (
-    <div className="min-h-screen bg-navy-100">
-      <header className="border-b border-border bg-white">
+    <div className="min-h-screen bg-superficie">
+      <header className="border-b border-fio bg-white">
         <div className="container flex h-14 items-center justify-between">
-          <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-ink-secondary hover:text-navy-900">
+          <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-cinza-700 hover:text-tinta">
             <ArrowLeft className="h-4 w-4" />
             Voltar para o início
           </Link>
@@ -33,25 +33,25 @@ export default function ExemploPage() {
       </header>
 
       <main className="container max-w-3xl py-10">
-        <h1 className="font-display text-2xl font-semibold text-navy-900">
+        <h1 className="font-display text-[32px] font-semibold tracking-[-0.02em] text-tinta">
           Exemplo de laudo gerado pelo Vistorin
         </h1>
-        <p className="mt-1 text-ink-secondary">Vistoria Cautelar — dados fictícios para demonstração.</p>
+        <p className="mt-1 text-cinza-700">Vistoria Cautelar — dados fictícios para demonstração.</p>
 
         {/* Documento (fac-símile do PDF) */}
         <div
-          className="mx-auto mt-6 rounded-md border border-slate-300 bg-white p-8 shadow-card"
+          className="mx-auto mt-6 rounded-md border border-slate-300 bg-white p-8 "
           style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}
         >
           <div className="flex items-start justify-between border-b-[3px] border-navy-900 pb-3">
-            <div className="font-sans text-lg font-bold text-navy-900">
+            <div className="font-sans text-lg font-bold text-tinta">
               Vistorin
               <span className="block text-[8px] font-normal tracking-wider text-accent">
                 LAUDO TÉCNICO DE ENGENHARIA
               </span>
             </div>
             <div className="text-right">
-              <div className="font-tech text-sm font-bold text-navy-900">LAUDO Nº VC-2026-001</div>
+              <div className="font-tech text-sm font-bold text-tinta">LAUDO Nº VC-2026-001</div>
               <div className="text-[11px] text-slate-600">Vistoria Cautelar</div>
             </div>
           </div>
@@ -106,17 +106,17 @@ export default function ExemploPage() {
 
           <Secao titulo="6. Constatações">
             <div className="rounded border border-slate-200 p-3.5">
-              <div className="font-sans text-[12px] font-bold text-navy-900">Observação 1</div>
+              <div className="font-sans text-[12px] font-bold text-tinta">Observação 1</div>
               <p className="mt-1.5 text-justify">
                 Constatou-se fissura vertical de aproximadamente 1&nbsp;mm na alvenaria da fachada
                 frontal, próxima ao vão da janela, acompanhada de discreto descolamento do reboco.
               </p>
               <p className="mt-2">
-                <span className="font-bold text-navy-900">Diagnóstico:</span> manifestação patológica
+                <span className="font-bold text-tinta">Diagnóstico:</span> manifestação patológica
                 de origem provável em movimentação térmica do revestimento.
               </p>
               <p className="mt-1.5">
-                <span className="font-bold text-navy-900">Recomendação:</span> tratamento da fissura
+                <span className="font-bold text-tinta">Recomendação:</span> tratamento da fissura
                 com selante flexível e monitoramento por fissurômetro.
               </p>
               <span className="mt-2 inline-block rounded bg-[#FEF9C3] px-2 py-0.5 font-sans text-[10px] font-bold text-[#854D0E]">
@@ -141,8 +141,8 @@ export default function ExemploPage() {
 
         {/* CTA */}
         <div className="mt-8 rounded-md border border-accent/30 bg-accent/5 p-6 text-center">
-          <p className="font-display text-lg font-semibold text-navy-900">Gostou? Faça o seu.</p>
-          <p className="mt-1 text-sm text-ink-secondary">
+          <p className="font-display text-[21px] font-semibold text-tinta">Gostou? Faça o seu.</p>
+          <p className="mt-1 text-sm text-cinza-700">
             Crie sua conta grátis e gere laudos técnicos profissionais em minutos.
           </p>
           <Link

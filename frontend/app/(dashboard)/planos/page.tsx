@@ -140,7 +140,7 @@ export default function PlanosPage() {
   function acao(cardId: Plano) {
     if (!plano) return null;
     if (cardId === plano) {
-      return <span className="text-sm font-medium text-ink-secondary">Plano atual</span>;
+      return <span className="text-sm font-medium text-cinza-700">Plano atual</span>;
     }
     const sobe = RANK[cardId] > RANK[plano];
     if (cardId === "GRATUITO") {
@@ -174,8 +174,8 @@ export default function PlanosPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-10">
       <div>
-        <h1 className="font-display text-2xl font-semibold text-navy-900">Escolha seu plano</h1>
-        <p className="text-ink-secondary">Comece grátis. Faça upgrade quando precisar.</p>
+        <h1 className="font-display text-[32px] font-semibold tracking-[-0.02em] text-tinta">Escolha seu plano</h1>
+        <p className="text-cinza-700">Comece grátis. Faça upgrade quando precisar.</p>
       </div>
 
       {/* Cards */}
@@ -185,7 +185,7 @@ export default function PlanosPage() {
             key={p.id}
             className={cn(
               "relative flex flex-col rounded-md border bg-white p-6",
-              p.destaque ? "border-accent shadow-elevated ring-1 ring-accent" : "border-border shadow-card",
+              p.destaque ? "border-accent  ring-1 ring-accent" : "border-fio ",
             )}
           >
             {p.destaque && (
@@ -193,12 +193,12 @@ export default function PlanosPage() {
                 Mais popular
               </span>
             )}
-            <h3 className="font-display font-semibold text-navy-900">{p.nome}</h3>
-            <p className="mt-3 font-tech text-3xl font-medium text-navy-900">
+            <h3 className="font-display font-semibold text-tinta">{p.nome}</h3>
+            <p className="mt-3 font-tech text-3xl font-medium text-tinta">
               {p.preco}
-              <span className="text-base text-ink-muted">{p.periodo}</span>
+              <span className="text-base text-cinza-600">{p.periodo}</span>
             </p>
-            <ul className="mt-5 flex-1 space-y-2.5 text-sm text-ink-secondary">
+            <ul className="mt-5 flex-1 space-y-2.5 text-sm text-cinza-700">
               {p.recursos.map((r) => (
                 <li key={r} className="flex items-start gap-2">
                   <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" />
@@ -213,29 +213,29 @@ export default function PlanosPage() {
 
       {/* Comparativo */}
       <div>
-        <h2 className="font-display text-lg font-semibold text-navy-900">Comparativo completo</h2>
-        <div className="mt-4 overflow-x-auto rounded-md border border-border bg-white">
+        <h2 className="font-display text-[21px] font-semibold text-tinta">Comparativo completo</h2>
+        <div className="mt-4 overflow-x-auto border border-fio bg-white">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-border bg-navy-50 text-left">
-                <th className="p-3 font-medium text-ink-secondary">Recurso</th>
-                <th className="p-3 text-center font-medium text-ink-secondary">Gratuito</th>
+              <tr className="border-b border-fio bg-superficie text-left">
+                <th className="p-3 font-medium text-cinza-700">Recurso</th>
+                <th className="p-3 text-center font-medium text-cinza-700">Gratuito</th>
                 <th className="p-3 text-center font-medium text-accent">Profissional</th>
                 <th className="p-3 text-center font-medium text-critical">Perito</th>
               </tr>
             </thead>
             <tbody>
               {COMPARATIVO.map((row) => (
-                <tr key={row.feature} className="border-b border-border last:border-0">
+                <tr key={row.feature} className="border-b border-fio last:border-0">
                   <td className="p-3 text-ink">{row.feature}</td>
                   {row.valores.map((v, i) => (
                     <td key={i} className="p-3 text-center">
                       {v === "sim" ? (
                         <Check className="mx-auto h-4 w-4 text-success" />
                       ) : v === "nao" ? (
-                        <Minus className="mx-auto h-4 w-4 text-ink-muted" />
+                        <Minus className="mx-auto h-4 w-4 text-cinza-600" />
                       ) : (
-                        <span className="font-tech text-ink-secondary">{v}</span>
+                        <span className="font-tech text-cinza-700">{v}</span>
                       )}
                     </td>
                   ))}
@@ -248,18 +248,18 @@ export default function PlanosPage() {
 
       {/* FAQ */}
       <div>
-        <h2 className="font-display text-lg font-semibold text-navy-900">Dúvidas frequentes</h2>
+        <h2 className="font-display text-[21px] font-semibold text-tinta">Dúvidas frequentes</h2>
         <div className="mt-4 space-y-4">
           {FAQ.map((f) => (
-            <div key={f.p} className="rounded-md border border-border bg-white p-4">
-              <p className="font-medium text-navy-900">{f.p}</p>
-              <p className="mt-1 text-sm text-ink-secondary">{f.r}</p>
+            <div key={f.p} className="border border-fio bg-white p-4">
+              <p className="font-medium text-tinta">{f.p}</p>
+              <p className="mt-1 text-sm text-cinza-700">{f.r}</p>
             </div>
           ))}
         </div>
       </div>
 
-      <p className="border-t border-border pt-6 text-xs leading-relaxed text-ink-muted">
+      <p className="border-t border-fio pt-6 text-xs leading-relaxed text-cinza-600">
         O Vistorin é uma ferramenta de apoio à elaboração de laudos técnicos. O conteúdo, a análise
         e a responsabilidade técnica pelo documento são integralmente do profissional habilitado que
         o assina.

@@ -1,48 +1,44 @@
 import Link from "next/link";
+import { LockupVistorin, MarcaVistorin } from "./Marca";
 
-export function LogoVistorin({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden>
-      <rect x="4" y="3" width="16" height="18" rx="2" stroke="currentColor" strokeWidth="1.5" />
-      <path
-        d="M9 3.5h6V6a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V3.5z"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-      <path
-        d="m8.5 13 2.2 2.2L15.5 11"
-        stroke="#2563EB"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
+/**
+ * Cabeçalho e rodapé das páginas públicas (blog, exemplo, termos,
+ * privacidade). Mesmo campo escuro e mesma nav da landing — quem chega pelo
+ * blog vê a mesma marca de quem chega pela home.
+ */
 export function PublicoHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-white/90 backdrop-blur">
-      <div className="container flex h-14 items-center justify-between">
-        <Link href="/" className="flex items-center gap-2 font-display text-lg font-semibold text-navy-900">
-          <LogoVistorin className="h-6 w-6 text-navy-900" />
-          Vistorin
+    <header className="border-b border-papel/[0.16] bg-aco-900">
+      <div className="mx-auto flex max-w-[1280px] items-center gap-6 px-6 py-[22px] lg:px-gutter-landing">
+        <Link href="/" aria-label="Vistorin" className="mr-auto flex min-h-11 items-center">
+          <LockupVistorin tom="claro" />
         </Link>
-        <nav className="flex items-center gap-2 text-sm">
-          <Link href="/blog" className="rounded-sm px-3 py-2 font-medium text-ink-secondary hover:text-navy-900">
+        <nav className="hidden items-center gap-[30px] md:flex">
+          <Link href="/#tipos" className="text-[14px] text-aco-200 hover:text-papel">
+            Tipos de laudo
+          </Link>
+          <Link href="/#planos" className="text-[14px] text-aco-200 hover:text-papel">
+            Planos
+          </Link>
+          <Link href="/blog" className="text-[14px] text-aco-200 hover:text-papel">
             Blog
           </Link>
-          <Link href="/sign-in" className="rounded-sm px-3 py-2 font-medium text-ink-secondary hover:text-navy-900">
+          <Link href="/sign-in" className="text-[14px] text-aco-200 hover:text-papel">
             Entrar
           </Link>
           <Link
             href="/sign-up"
-            className="rounded-sm bg-navy-900 px-4 py-2 font-medium text-white hover:bg-navy-800"
+            className="bg-papel px-[18px] py-2 font-display text-[14px] font-semibold tracking-[0.04em] text-aco-900 hover:bg-aco-100"
           >
             Criar conta
           </Link>
         </nav>
+        <Link
+          href="/sign-up"
+          className="flex min-h-11 items-center bg-papel px-4 font-display text-[14px] font-semibold text-aco-900 md:hidden"
+        >
+          Criar conta
+        </Link>
       </div>
     </header>
   );
@@ -50,29 +46,32 @@ export function PublicoHeader() {
 
 export function PublicoFooter() {
   return (
-    <footer className="mt-16 bg-navy-950 text-navy-100">
-      <div className="container py-10">
-        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-          <span className="flex items-center gap-2 font-display font-semibold text-white">
-            <LogoVistorin className="h-5 w-5 text-white" />
-            Vistorin
+    <footer className="mt-20 bg-aco-900">
+      <div className="mx-auto max-w-[1280px] px-6 pb-10 pt-11 lg:px-gutter-landing">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-papel/[0.16] pb-6">
+          <span className="flex items-center gap-2.5">
+            <MarcaVistorin tom="claro" largura={27} />
+            <span className="font-display text-[19px] font-semibold tracking-[0.08em] text-papel">
+              VISTORIN
+            </span>
           </span>
-          <span className="font-tech text-xs text-navy-100/60">
-            © 2026 Vistorin ·{" "}
-            <Link href="/blog" className="hover:text-white">
+          <nav className="flex flex-wrap items-center gap-[22px] font-display text-[13px] uppercase tracking-[0.1em]">
+            <Link href="/blog" className="flex min-h-11 items-center text-aco-200 hover:text-papel">
               Blog
-            </Link>{" "}
-            ·{" "}
-            <Link href="/termos" className="hover:text-white">
+            </Link>
+            <Link href="/termos" className="flex min-h-11 items-center text-aco-200 hover:text-papel">
               Termos
-            </Link>{" "}
-            ·{" "}
-            <Link href="/privacidade" className="hover:text-white">
+            </Link>
+            <Link
+              href="/privacidade"
+              className="flex min-h-11 items-center text-aco-200 hover:text-papel"
+            >
               Privacidade
             </Link>
-          </span>
+            <span className="text-papel/45">© 2026 Vistorin</span>
+          </nav>
         </div>
-        <p className="mt-6 max-w-3xl border-t border-white/10 pt-6 text-xs leading-relaxed text-navy-100/60">
+        <p className="mt-[22px] max-w-[76ch] text-[14px] leading-[1.65] text-aco-200">
           O Vistorin é uma ferramenta de apoio à elaboração de laudos técnicos. O conteúdo, a
           análise e a responsabilidade técnica pelo documento são integralmente do profissional
           habilitado que o assina.

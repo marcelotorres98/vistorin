@@ -101,7 +101,7 @@ export default function ConfiguracoesPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <h1 className="font-display text-2xl font-semibold text-navy-900">Configurações</h1>
+      <h1 className="font-display text-[32px] font-semibold tracking-[-0.02em] text-tinta">Configurações</h1>
 
       {/* Perfil profissional */}
       <Card>
@@ -164,9 +164,9 @@ export default function ConfiguracoesPage() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-sm text-ink-secondary">
+          <p className="text-sm text-cinza-700">
             Uso do mês:{" "}
-            <span className="font-tech text-navy-900">
+            <span className="font-tech text-tinta">
               {usados} de {limite == null ? "∞" : limite}
             </span>{" "}
             laudos
@@ -184,9 +184,9 @@ export default function ConfiguracoesPage() {
           ) : (
             <div className="space-y-3">
               {perfil?.planoValidoAte && (
-                <p className="text-sm text-ink-secondary">
+                <p className="text-sm text-cinza-700">
                   Próxima cobrança:{" "}
-                  <span className="font-tech text-navy-900">
+                  <span className="font-tech text-tinta">
                     {new Date(perfil.planoValidoAte).toLocaleDateString("pt-BR")}
                   </span>
                 </p>
@@ -238,11 +238,11 @@ function ImagemUpload({
     <div className="space-y-2">
       <Label>{titulo}</Label>
       <div className="flex items-center gap-4">
-        <div className="flex h-20 w-32 items-center justify-center overflow-hidden rounded-sm border border-dashed border-border-strong bg-navy-50">
+        <div className="flex h-20 w-32 items-center justify-center overflow-hidden rounded-sm border border-dashed border-fio-strong bg-superficie">
           {url ? (
             <Image src={url} alt={titulo} width={128} height={80} className="h-full w-full object-contain" />
           ) : (
-            <ImagePlus className="h-6 w-6 text-ink-muted" />
+            <ImagePlus className="h-6 w-6 text-cinza-600" />
           )}
         </div>
         <div className="flex flex-col gap-2">
@@ -262,14 +262,14 @@ function ImagemUpload({
             {url ? "Alterar" : "Enviar imagem"}
           </Button>
           {url && (
-            <Button variant="ghost" size="sm" onClick={onRemover} className="text-ink-secondary">
+            <Button variant="ghost" size="sm" onClick={onRemover} className="text-cinza-700">
               <Trash2 className="h-4 w-4" />
               Remover
             </Button>
           )}
         </div>
       </div>
-      <p className="text-xs text-ink-muted">{ajuda}</p>
+      <p className="text-xs text-cinza-600">{ajuda}</p>
     </div>
   );
 }

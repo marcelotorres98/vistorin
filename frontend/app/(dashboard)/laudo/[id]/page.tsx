@@ -86,7 +86,7 @@ export default function LaudoViewPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <Link
         href="/dashboard"
-        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-navy"
+        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-aco-900"
       >
         <ChevronLeft className="h-4 w-4" />
         Voltar
@@ -96,7 +96,7 @@ export default function LaudoViewPage() {
         <div className="flex items-center gap-3">
           <span className="text-3xl">{template?.icone}</span>
           <div>
-            <h1 className="font-display text-2xl font-semibold text-navy">
+            <h1 className="font-display text-[32px] font-semibold tracking-[-0.02em] text-aco-900">
               {template?.nome ?? laudo.tipo}
             </h1>
             {laudo.numeroLaudo && (
@@ -226,8 +226,8 @@ export default function LaudoViewPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             {laudo.observacoes.map((obs, i) => (
-              <div key={obs.id} className="space-y-2 rounded-md border border-border p-4">
-                <p className="text-sm font-medium text-navy">Observação #{i + 1}</p>
+              <div key={obs.id} className="space-y-2 rounded-md border border-fio p-4">
+                <p className="text-sm font-medium text-aco-900">Observação #{i + 1}</p>
                 <Info label="Registro" valor={obs.textoEnriquecido || obs.texto} />
                 {obs.diagnostico && <Info label="Diagnóstico" valor={obs.diagnostico} />}
                 {obs.recomendacao && <Info label="Recomendação" valor={obs.recomendacao} />}

@@ -104,18 +104,18 @@ export function ObservacaoCard({
   }
 
   return (
-    <div className="space-y-4 rounded-md border border-border border-l-[3px] border-l-accent bg-white p-5 shadow-card">
+    <div className="space-y-4 rounded-md border border-fio border-l-[3px] border-l-accent bg-white p-5 ">
       {/* Cabeçalho identifica a anomalia: número + sistema + ambiente, com a
           criticidade visível em vez de enterrada no rodapé do bloco. */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <h3 className="font-display font-semibold text-navy-900">
+          <h3 className="font-display font-semibold text-tinta">
             Anomalia {String(index + 1).padStart(2, "0")}
             {observacao.titulo?.trim() && (
               <span className="font-normal"> — {observacao.titulo.trim()}</span>
             )}
             {contexto && (
-              <span className="block text-xs font-normal text-ink-secondary">{contexto}</span>
+              <span className="block text-xs font-normal text-cinza-700">{contexto}</span>
             )}
           </h3>
           {info && (
@@ -145,7 +145,7 @@ export function ObservacaoCard({
           placeholder="Ex: Eflorescência no muro externo"
           onChange={(e) => onUpdate(observacao.id, { titulo: e.target.value || undefined })}
         />
-        <p className="text-xs text-ink-secondary">
+        <p className="text-xs text-cinza-700">
           Aparece no cabeçalho da ficha e no Quadro-Resumo do laudo.
         </p>
       </div>
@@ -163,9 +163,9 @@ export function ObservacaoCard({
           ambiente e sistema ela não sabe se o "muro" é de divisa ou de arrimo
           e acaba escrevendo a alternativa dentro do laudo. Discreto porque é
           contexto, não a identificação da anomalia. */}
-      <div className="grid gap-2 rounded-md bg-navy-50/60 p-3 sm:grid-cols-3">
+      <div className="grid gap-2 rounded-md bg-superficie/60 p-3 sm:grid-cols-3">
         <div className="space-y-1">
-          <Label className="text-[11px] font-normal text-ink-secondary">Ambiente / local</Label>
+          <Label className="text-[11px] font-normal text-cinza-700">Ambiente / local</Label>
           <Input
             className="h-8 text-sm"
             value={observacao.ambiente ?? ""}
@@ -174,7 +174,7 @@ export function ObservacaoCard({
           />
         </div>
         <div className="space-y-1">
-          <Label className="text-[11px] font-normal text-ink-secondary">Sistema</Label>
+          <Label className="text-[11px] font-normal text-cinza-700">Sistema</Label>
           <select
             value={observacao.sistema ?? ""}
             onChange={(e) => onUpdate(observacao.id, { sistema: e.target.value || undefined })}
@@ -189,7 +189,7 @@ export function ObservacaoCard({
           </select>
         </div>
         <div className="space-y-1">
-          <Label className="text-[11px] font-normal text-ink-secondary">Extensão</Label>
+          <Label className="text-[11px] font-normal text-cinza-700">Extensão</Label>
           <select
             value={observacao.extensao ?? ""}
             onChange={(e) => onUpdate(observacao.id, { extensao: e.target.value || undefined })}
@@ -243,7 +243,7 @@ export function ObservacaoCard({
         <button
           type="button"
           onClick={() => setEscritaManual(true)}
-          className="text-xs text-ink-secondary underline underline-offset-2 hover:text-navy-900"
+          className="text-xs text-cinza-700 underline underline-offset-2 hover:text-tinta"
         >
           escrever manualmente
         </button>
@@ -252,7 +252,7 @@ export function ObservacaoCard({
       {/* Fotos: a principal e as adicionais, cada uma com sua legenda. */}
       {fotos.map((foto, k) => (
         <div key={`${foto.url}-${k}`} className="flex gap-4">
-          <div className="relative h-[120px] w-[120px] shrink-0 overflow-hidden rounded-md border border-border">
+          <div className="relative h-[120px] w-[120px] shrink-0 overflow-hidden rounded-md border border-fio">
             <Image
               src={foto.url}
               alt={`Foto ${k + 1} da anomalia ${index + 1}`}
@@ -300,7 +300,7 @@ export function ObservacaoCard({
       ))}
 
       {temResultado && (
-        <div className="space-y-4 rounded-md border border-border border-l-[3px] border-l-success bg-navy-50 p-4">
+        <div className="space-y-4 rounded-md border border-fio border-l-[3px] border-l-success bg-superficie p-4">
           <p className="flex items-center gap-1.5 font-tech text-xs font-semibold uppercase tracking-wider text-success">
             <Sparkles className="h-3.5 w-3.5" />
             Resultado técnico
@@ -393,7 +393,7 @@ export function ObservacaoCard({
               {/* O critério da norma fica à vista na hora de classificar — é o
                   que separa marcar um grau de fundamentar um grau. */}
               {observacao.criticidade && CRIT_INFO[observacao.criticidade] && (
-                <p className="text-xs text-ink-secondary">
+                <p className="text-xs text-cinza-700">
                   {CRIT_INFO[observacao.criticidade].criterio}{" "}
                   <span className="whitespace-nowrap text-ink-tertiary">
                     (patamar {CRIT_INFO[observacao.criticidade].patamar} — NBR 16747)
@@ -426,7 +426,7 @@ export function ObservacaoCard({
                   onUpdate(observacao.id, { prazoIntervencao: e.target.value || undefined })
                 }
               />
-              <p className="text-xs text-ink-secondary">
+              <p className="text-xs text-cinza-700">
                 {observacao.prazoIntervencao?.trim()
                   ? "Prazo definido por você — substitui o padrão da criticidade."
                   : observacao.criticidade
@@ -445,13 +445,13 @@ export function ObservacaoCard({
       {/* Pendências: perguntas que a IA levantou em vez de escrever alternativa
           no texto. Não é erro nem alarme — e nunca entra no PDF. */}
       {pendencias.length > 0 && (
-        <div className="space-y-3 rounded-md border border-border border-l-[3px] border-l-accent bg-navy-50 p-4">
+        <div className="space-y-3 rounded-md border border-fio border-l-[3px] border-l-accent bg-superficie p-4">
           <div>
-            <p className="flex items-center gap-1.5 text-sm font-medium text-navy-900">
+            <p className="flex items-center gap-1.5 text-sm font-medium text-tinta">
               <HelpCircle className="h-4 w-4 text-accent" />
               Para deixar este trecho mais preciso, responda:
             </p>
-            <ul className="mt-2 space-y-1 text-sm text-ink-secondary">
+            <ul className="mt-2 space-y-1 text-sm text-cinza-700">
               {pendencias.map((p, i) => (
                 <li key={i}>• {p}</li>
               ))}

@@ -1,28 +1,61 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { templates } from "@/lib/templates";
+import type { TipoLaudo } from "@/types/laudo";
+import { Blueprint } from "@/components/ui/blueprint";
 import { IconeLaudo } from "./IconesLaudo";
+
+/** Sigla e norma exibidas no card de cada tipo. */
+const FICHA: Record<TipoLaudo, { sigla: string; norma: string }> = {
+  "laudo-constatacao": { sigla: "LC", norma: "NBR 13752" },
+  "vistoria-cautelar": { sigla: "VC", norma: "IBAPE" },
+  "inspecao-predial": { sigla: "IP", norma: "NBR 16747" },
+  "entrega-imovel": { sigla: "EI", norma: "NBR 13752" },
+  "relatorio-fotografico": { sigla: "RF", norma: "—" },
+  "laudo-patologias": { sigla: "LP", norma: "NBR 9575 · 6118" },
+};
 
 export function SeletorTipo() {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {templates.map((t) => (
-        <Link
-          key={t.tipo}
-          href={`/novo-laudo/${t.tipo}`}
-          className="group flex flex-col rounded-md border border-border bg-white p-6 shadow-card transition-all hover:border-accent hover:shadow-elevated"
-        >
-          <div className="flex h-11 w-11 items-center justify-center rounded-sm bg-navy-50 text-accent transition-colors group-hover:bg-accent group-hover:text-white">
-            <IconeLaudo tipo={t.tipo} className="h-6 w-6" />
-          </div>
-          <h3 className="mt-4 font-display font-semibold text-navy-900">{t.nome}</h3>
-          <p className="mt-2 flex-1 text-sm leading-relaxed text-ink-secondary">{t.descricao}</p>
-          <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-accent opacity-0 transition-opacity group-hover:opacity-100">
-            Iniciar laudo
-            <ArrowRight className="h-4 w-4" />
-          </span>
-        </Link>
-      ))}
+    <div className="grid gap-[22px] sm:grid-cols-2 lg:grid-cols-3">
+      {templates.map((t) => {
+        const f = FICHA[t.tipo];
+        return (
+          <Blueprint
+            key={t.tipo}
+            as="article"
+            faixa
+            className="group flex flex-col bg-white transition-colors hover:border-l-aco-900 hover:bg-superficie"
+          >
+            <div className="flex flex-1 flex-col px-6 pb-6 pt-5">
+              <div className="flex items-start justify-between gap-3">
+                <span className="flex h-11 w-11 items-center justify-center bg-aco-900">
+                  <IconeLaudo tipo={t.tipo} className="h-[22px] w-[22px] text-papel" />
+                </span>
+                <span className="font-display text-[13px] font-semibold tracking-[0.12em] text-cinza-600">
+                  {f.sigla}
+                </span>
+              </div>
+              <h3 className="mt-4 font-display text-[23px] font-semibold leading-[1.15] text-tinta">
+                {t.nome}
+              </h3>
+              <p className="mt-2 flex-1 text-[14px] leading-[1.55] text-cinza-700">{t.descricao}</p>
+            </div>
+
+            <div className="flex items-center justify-between border-t border-fio px-6 py-3.5">
+              <span className="font-display text-[11px] uppercase tracking-[0.14em] text-cinza-600">
+                {f.norma}
+              </span>
+              {/* O card inteiro é o alvo; o link cobre a área toda. */}
+              <Link
+                href={`/novo-laudo/${t.tipo}`}
+                className="font-display text-[11px] uppercase tracking-[0.14em] text-aco after:absolute after:inset-0 after:content-[''] hover:text-aco-900"
+              >
+                Elaborar →
+              </Link>
+            </div>
+          </Blueprint>
+        );
+      })}
     </div>
   );
 }

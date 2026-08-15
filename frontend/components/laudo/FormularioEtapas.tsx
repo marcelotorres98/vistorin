@@ -9,7 +9,7 @@ import { TIPO_PARA_ENUM } from "@/lib/templates";
 import { useApi } from "@/lib/useApi";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Blueprint } from "@/components/ui/blueprint";
 import { EtapaDados, type DadosGeraisForm, type MapaForm } from "./EtapaDados";
 import { EtapaEspecifica } from "./EtapaEspecifica";
 import { EtapaObservacoes } from "./EtapaObservacoes";
@@ -213,14 +213,16 @@ export function FormularioEtapas({
     <div className="space-y-6">
       <Passos passoAtual={passo} />
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <IconeLaudo tipo={template.tipo} className="h-5 w-5 text-accent" />
+      <Blueprint className="bg-white">
+        <div className="flex items-center gap-3 border-b border-fio px-5 py-4 sm:px-7">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center bg-aco-900">
+            <IconeLaudo tipo={template.tipo} className="h-5 w-5 text-papel" />
+          </span>
+          <h2 className="font-display text-[21px] font-semibold leading-none text-tinta">
             {template.nome}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
+          </h2>
+        </div>
+        <div className="px-5 py-6 sm:px-7 sm:py-7">
           {passo === 0 && (
             <EtapaDados
               dados={dados}
@@ -247,10 +249,11 @@ export function FormularioEtapas({
               onChange={setObservacoes}
             />
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </Blueprint>
 
-      <div className="flex items-center justify-between">
+      {/* Rodapé de ações sobre fio grosso, com o aviso de salvamento no meio. */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-fio-forte pt-5">
         <Button
           variant="outline"
           onClick={() => setPasso((p) => Math.max(p - 1, 0))}
@@ -259,13 +262,17 @@ export function FormularioEtapas({
           Voltar
         </Button>
 
-        <div className="flex gap-2">
-          <Button variant="ghost" onClick={salvarRascunho} disabled={salvando}>
+        <span className="hidden text-[13px] text-cinza-600 sm:block">
+          Rascunho salvo automaticamente
+        </span>
+
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={salvarRascunho} disabled={salvando}>
             Salvar rascunho
           </Button>
           {passo < 2 && (
             <Button variant="accent" onClick={avancar} disabled={salvando}>
-              Próximo
+              {passo === 0 ? "Próximo — campos específicos" : "Próximo — observações"}
             </Button>
           )}
           {passo === 2 && (
@@ -279,45 +286,77 @@ export function FormularioEtapas({
   );
 }
 
+/**
+ * Stepper em régua de três células — não bolinhas ligadas por linha.
+ *
+ * A célula ativa é um campo escuro com o numeral em quadrado contornado; as
+ * concluídas trazem a marca de conferência em verde; as futuras ficam em papel.
+ * No celular vira uma célula só ("Etapa 2 de 3") com barra de progresso: três
+ * células de 44px não cabem em 375px sem virar sopa de letrinhas.
+ */
 function Passos({ passoAtual }: { passoAtual: number }) {
   return (
-    <ol className="flex items-center">
-      {PASSOS.map((label, i) => {
-        const concluido = i < passoAtual;
-        const ativo = i === passoAtual;
-        return (
-          <li key={label} className="flex flex-1 items-center last:flex-none">
-            <div className="flex items-center gap-2">
+    <>
+      <ol className="hidden border border-fio sm:grid sm:grid-cols-3">
+        {PASSOS.map((label, i) => {
+          const concluido = i < passoAtual;
+          const ativo = i === passoAtual;
+          return (
+            <li
+              key={label}
+              aria-current={ativo ? "step" : undefined}
+              className={cn(
+                "flex items-center gap-3 border-fio px-4 py-3.5 [&:not(:first-child)]:border-l",
+                ativo ? "bg-aco-900" : "bg-papel",
+              )}
+            >
               <span
                 className={cn(
-                  "flex h-8 w-8 shrink-0 items-center justify-center rounded-full border font-tech text-sm font-medium",
-                  concluido && "border-success bg-success text-white",
-                  ativo && "border-accent bg-accent text-white",
-                  !concluido && !ativo && "border-border text-ink-muted",
+                  "flex h-[30px] w-[30px] shrink-0 items-center justify-center border font-display text-[14px] font-semibold",
+                  concluido && "border-estado-gerado bg-estado-gerado text-papel",
+                  ativo && "border-aco-300 text-papel",
+                  !concluido && !ativo && "border-fio text-cinza-600",
                 )}
               >
-                {concluido ? <Check className="h-4 w-4" /> : i + 1}
+                {concluido ? <Check className="h-4 w-4" strokeWidth={2.5} /> : i + 1}
               </span>
-              <span
-                className={cn(
-                  "hidden text-sm sm:inline",
-                  ativo ? "font-medium text-navy-900" : "text-ink-secondary",
-                )}
-              >
-                {label}
+              <span className="min-w-0">
+                <span
+                  className={cn(
+                    "block font-display text-[11px] uppercase leading-none tracking-[0.16em]",
+                    concluido ? "text-estado-gerado" : ativo ? "text-aco-300" : "text-cinza-600",
+                  )}
+                >
+                  {concluido ? "Concluída" : `Etapa ${i + 1} de ${PASSOS.length}`}
+                </span>
+                <span
+                  className={cn(
+                    "mt-1 block truncate font-display text-[19px] font-semibold leading-[1.2]",
+                    ativo ? "text-papel" : "text-tinta",
+                  )}
+                >
+                  {label}
+                </span>
               </span>
-            </div>
-            {i < PASSOS.length - 1 && (
-              <div
-                className={cn(
-                  "mx-3 h-px flex-1",
-                  i < passoAtual ? "bg-success" : "bg-border",
-                )}
-              />
-            )}
-          </li>
-        );
-      })}
-    </ol>
+            </li>
+          );
+        })}
+      </ol>
+
+      <div className="border border-fio bg-aco-900 px-4 py-3.5 sm:hidden">
+        <p className="font-display text-[11px] uppercase leading-none tracking-[0.16em] text-aco-300">
+          Etapa {passoAtual + 1} de {PASSOS.length}
+        </p>
+        <p className="mt-1.5 font-display text-[19px] font-semibold leading-none text-papel">
+          {PASSOS[passoAtual]}
+        </p>
+        <div className="mt-3 h-1 bg-papel/20">
+          <div
+            className="h-full bg-aco"
+            style={{ width: `${((passoAtual + 1) / PASSOS.length) * 100}%` }}
+          />
+        </div>
+      </div>
+    </>
   );
 }

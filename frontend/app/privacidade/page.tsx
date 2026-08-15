@@ -7,19 +7,19 @@ export default function PrivacidadePage() {
   return (
     <div className="min-h-screen bg-white">
       <div className="container max-w-2xl py-12">
-        <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-ink-secondary hover:text-navy-900">
+        <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-cinza-700 hover:text-tinta">
           <ArrowLeft className="h-4 w-4" />
           Voltar para o início
         </Link>
 
-        <h1 className="mt-6 font-display text-2xl font-semibold text-navy-900">
+        <h1 className="mt-6 font-display text-[32px] font-semibold tracking-[-0.02em] text-tinta">
           Política de Privacidade
         </h1>
-        <p className="mt-1 text-sm text-ink-muted">Última atualização: junho de 2026</p>
+        <p className="mt-1 text-sm text-cinza-600">Última atualização: junho de 2026</p>
 
         <div className="mt-8 space-y-6 text-[15px] leading-relaxed text-ink">
           <section>
-            <h2 className="font-display font-semibold text-navy-900">1. Dados coletados</h2>
+            <h2 className="font-display font-semibold text-tinta">1. Dados coletados</h2>
             <p className="mt-2">
               Coletamos os dados necessários à prestação do serviço: nome, e-mail, registro
               profissional (CREA/CAU), o conteúdo dos laudos elaborados e as fotos enviadas para as
@@ -28,7 +28,7 @@ export default function PrivacidadePage() {
           </section>
 
           <section>
-            <h2 className="font-display font-semibold text-navy-900">2. Uso dos dados</h2>
+            <h2 className="font-display font-semibold text-tinta">2. Uso dos dados</h2>
             <p className="mt-2">
               Os dados são utilizados exclusivamente para a prestação do serviço — geração e
               armazenamento dos seus laudos. Não compartilhamos seus dados com terceiros para fins de
@@ -37,7 +37,7 @@ export default function PrivacidadePage() {
           </section>
 
           <section>
-            <h2 className="font-display font-semibold text-navy-900">3. Armazenamento</h2>
+            <h2 className="font-display font-semibold text-tinta">3. Armazenamento</h2>
             <p className="mt-2">
               Os dados dos laudos são armazenados em banco de dados gerenciado (Supabase) e as imagens
               em serviço de mídia (Cloudinary). A autenticação é gerida pelo Clerk. O processamento de
@@ -47,7 +47,7 @@ export default function PrivacidadePage() {
           </section>
 
           <section>
-            <h2 className="font-display font-semibold text-navy-900">4. Seus direitos</h2>
+            <h2 className="font-display font-semibold text-tinta">4. Seus direitos</h2>
             <p className="mt-2">
               Você pode acessar, corrigir e solicitar a exclusão dos seus dados a qualquer momento.
               Para exclusão da conta e dos dados associados, entre em contato pelo e-mail de suporte.
@@ -55,7 +55,7 @@ export default function PrivacidadePage() {
           </section>
         </div>
 
-        <p className="mt-10 border-t border-border pt-6 text-sm text-ink-secondary">
+        <p className="mt-10 border-t border-fio pt-6 text-sm text-cinza-700">
           Veja também nossos{" "}
           <Link href="/termos" className="text-accent underline">
             Termos de Uso

@@ -58,7 +58,7 @@ export default async function ArtigoPage({ params }: { params: { slug: string } 
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-navy-100">
+    <div className="flex min-h-screen flex-col bg-papel">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -69,20 +69,20 @@ export default async function ArtigoPage({ params }: { params: { slug: string } 
         <div className="mx-auto max-w-3xl">
           <Link
             href="/blog"
-            className="inline-flex items-center gap-1 text-sm text-ink-secondary hover:text-navy-900"
+            className="inline-flex min-h-11 items-center gap-1 font-display text-[13px] uppercase tracking-[0.12em] text-aco hover:text-aco-700"
           >
             <ChevronLeft className="h-4 w-4" />
             Voltar para o blog
           </Link>
 
-          <article className="mt-6 rounded-md border border-border bg-white p-8 shadow-card sm:p-10">
-            <span className="font-tech text-[11px] uppercase tracking-wider text-accent">
+          <article className="blueprint mt-6 bg-white p-8 sm:p-10">
+            <span className="kicker text-aco-700">
               {rotuloCategoria(post.categoria)}
             </span>
-            <h1 className="mt-2 font-display text-3xl font-semibold leading-tight text-navy-900">
+            <h1 className="mt-3 font-display text-[36px] font-semibold leading-[1.08] tracking-[-0.02em] text-tinta lg:text-[44px]">
               {post.titulo}
             </h1>
-            <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-muted">
+            <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-cinza-600">
               <span className="flex items-center gap-1.5">
                 <Clock className="h-3.5 w-3.5" />
                 {post.tempoLeituraMin} min de leitura
@@ -96,17 +96,17 @@ export default async function ArtigoPage({ params }: { params: { slug: string } 
                 remarkPlugins={[remarkGfm]}
                 components={{
                   h2: ({ children }) => (
-                    <h2 className="mt-8 border-b border-border pb-2 font-display text-xl font-semibold text-navy-900">
+                    <h2 className="fio-secao mt-10 pb-2 font-display text-[26px] font-semibold tracking-[-0.01em] text-tinta">
                       {children}
                     </h2>
                   ),
                   h3: ({ children }) => (
-                    <h3 className="mt-6 font-display text-lg font-semibold text-navy-900">
+                    <h3 className="mt-7 font-display text-[21px] font-semibold text-tinta">
                       {children}
                     </h3>
                   ),
                   h4: ({ children }) => (
-                    <h4 className="mt-5 font-display font-semibold text-navy-900">{children}</h4>
+                    <h4 className="mt-5 font-display text-[19px] font-semibold text-tinta">{children}</h4>
                   ),
                   p: ({ children }) => <p className="mt-4 text-justify">{children}</p>,
                   ul: ({ children }) => (
@@ -117,15 +117,15 @@ export default async function ArtigoPage({ params }: { params: { slug: string } 
                   ),
                   li: ({ children }) => <li className="leading-relaxed">{children}</li>,
                   strong: ({ children }) => (
-                    <strong className="font-semibold text-navy-900">{children}</strong>
+                    <strong className="font-semibold text-tinta">{children}</strong>
                   ),
                   a: ({ href, children }) => (
-                    <a href={href} className="text-accent underline underline-offset-2">
+                    <a href={href} className="text-aco underline underline-offset-2 hover:text-aco-700">
                       {children}
                     </a>
                   ),
                   blockquote: ({ children }) => (
-                    <blockquote className="mt-4 border-l-[3px] border-accent bg-navy-50 py-2 pl-4 italic">
+                    <blockquote className="mt-4 border-l-2 border-aco bg-superficie py-3 pl-4 text-cinza-800">
                       {children}
                     </blockquote>
                   ),
@@ -135,17 +135,17 @@ export default async function ArtigoPage({ params }: { params: { slug: string } 
                     </div>
                   ),
                   th: ({ children }) => (
-                    <th className="border border-border bg-navy-50 p-2 text-left font-semibold text-navy-900">
+                    <th className="border border-fio bg-superficie p-2.5 text-left font-display text-[12px] uppercase tracking-[0.12em] text-cinza-600">
                       {children}
                     </th>
                   ),
-                  td: ({ children }) => <td className="border border-border p-2">{children}</td>,
+                  td: ({ children }) => <td className="border border-fio p-2.5">{children}</td>,
                   code: ({ children }) => (
-                    <code className="rounded-sm bg-navy-50 px-1.5 py-0.5 font-tech text-[13px]">
+                    <code className="bg-superficie px-1.5 py-0.5 font-tech text-[13px]">
                       {children}
                     </code>
                   ),
-                  hr: () => <hr className="my-8 border-border" />,
+                  hr: () => <hr className="my-9 border-fio" />,
                 }}
               >
                 {post.conteudoMarkdown}
@@ -153,8 +153,8 @@ export default async function ArtigoPage({ params }: { params: { slug: string } 
             </div>
 
             {/* Disclaimer obrigatório — conteúdo gerado por IA */}
-            <aside className="mt-10 flex gap-3 rounded-md border border-border bg-navy-50 p-4 text-sm text-ink-secondary">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-ink-muted" />
+            <aside className="mt-10 flex gap-3 border-l-2 border-aco bg-superficie p-4 text-[14px] text-cinza-800">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-aco" />
               <p>
                 Este conteúdo foi produzido com apoio de inteligência artificial e tem finalidade
                 informativa. Ele não substitui a orientação de um profissional habilitado nem a
@@ -165,10 +165,10 @@ export default async function ArtigoPage({ params }: { params: { slug: string } 
 
           {/* CTA */}
           <div className="mt-8 rounded-md border border-accent/30 bg-accent/5 p-8 text-center">
-            <p className="font-display text-xl font-semibold text-navy-900">
+            <p className="font-display text-[26px] font-semibold text-tinta">
               Crie laudos técnicos em até 15 minutos
             </p>
-            <p className="mt-2 text-sm text-ink-secondary">
+            <p className="mt-2 text-[15px] text-cinza-700">
               Estruture a vistoria, registre as observações e exporte um PDF pronto para assinar.
             </p>
             <Link
@@ -182,18 +182,18 @@ export default async function ArtigoPage({ params }: { params: { slug: string } 
 
           {outros.length > 0 && (
             <section className="mt-12">
-              <h2 className="font-display text-lg font-semibold text-navy-900">Leia também</h2>
+              <h2 className="font-display text-[26px] font-semibold text-tinta">Leia também</h2>
               <div className="mt-4 grid gap-4 sm:grid-cols-3">
                 {outros.map((o) => (
                   <Link
                     key={o.slug}
                     href={`/blog/${o.slug}`}
-                    className="rounded-md border border-border bg-white p-4 shadow-card transition-shadow hover:shadow-elevated"
+                    className="blueprint border-l-4 border-l-aco bg-white p-4 transition-colors hover:border-l-aco-900 hover:bg-superficie"
                   >
-                    <span className="font-tech text-[10px] uppercase tracking-wider text-accent">
+                    <span className="kicker text-aco-700">
                       {rotuloCategoria(o.categoria)}
                     </span>
-                    <p className="mt-1.5 font-medium leading-snug text-navy-900">{o.titulo}</p>
+                    <p className="mt-2 font-display text-[19px] font-semibold leading-[1.15] text-tinta">{o.titulo}</p>
                   </Link>
                 ))}
               </div>

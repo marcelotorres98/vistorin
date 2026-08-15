@@ -109,7 +109,7 @@ export function EncerramentoLaudo({ laudoId }: Props) {
 
   if (!laudoId) {
     return (
-      <div className="rounded-md border border-border bg-navy-50 p-5 text-sm text-ink-secondary">
+      <div className="rounded-md border border-fio bg-superficie p-5 text-sm text-cinza-700">
         Salve o rascunho para editar as seções de encerramento do laudo.
       </div>
     );
@@ -117,7 +117,7 @@ export function EncerramentoLaudo({ laudoId }: Props) {
 
   if (carregando) {
     return (
-      <div className="flex items-center gap-2 rounded-md border border-border bg-navy-50 p-5 text-sm text-ink-secondary">
+      <div className="flex items-center gap-2 rounded-md border border-fio bg-superficie p-5 text-sm text-cinza-700">
         <Loader2 className="h-4 w-4 animate-spin" />
         Carregando seções de encerramento…
       </div>
@@ -127,11 +127,11 @@ export function EncerramentoLaudo({ laudoId }: Props) {
   return (
     <div className="space-y-4">
       {/* --- ART / RRT --- */}
-      <div className="rounded-md border border-border bg-navy-50 p-5">
-        <Label htmlFor="artRrt" className="font-display font-semibold text-navy-900">
+      <div className="rounded-md border border-fio bg-superficie p-5">
+        <Label htmlFor="artRrt" className="font-display font-semibold text-tinta">
           ART / RRT
         </Label>
-        <p className="mb-2 text-sm text-ink-secondary">
+        <p className="mb-2 text-sm text-cinza-700">
           Número da Anotação ou Registro de Responsabilidade Técnica deste laudo. Aparece no bloco
           de assinatura.
         </p>
@@ -148,9 +148,9 @@ export function EncerramentoLaudo({ laudoId }: Props) {
 
       {/* --- Constatações documentais --- */}
       {dados && dados.constatacoes.length > 0 && (
-        <div className="rounded-md border border-border bg-navy-50 p-5">
-          <h3 className="font-display font-semibold text-navy-900">Constatações documentais</h3>
-          <p className="mb-3 text-sm text-ink-secondary">
+        <div className="rounded-md border border-fio bg-superficie p-5">
+          <h3 className="font-display font-semibold text-tinta">Constatações documentais</h3>
+          <p className="mb-3 text-sm text-cinza-700">
             Geradas a partir das respostas da Etapa 2. Remova as que não se aplicam — elas saem do
             laudo, e você pode restaurá-las.
           </p>
@@ -161,7 +161,7 @@ export function EncerramentoLaudo({ laudoId }: Props) {
                 <li
                   key={c.id}
                   className={`rounded-md border p-3 text-sm transition ${
-                    fora ? "border-dashed border-border bg-white/40 opacity-55" : "border-border bg-white"
+                    fora ? "border-dashed border-fio bg-white/40 opacity-55" : "border-fio bg-white"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -169,12 +169,12 @@ export function EncerramentoLaudo({ laudoId }: Props) {
                       <p className={fora ? "line-through" : ""}>{c.texto}</p>
                       <div className="mt-1 flex flex-wrap gap-1.5">
                         {c.natureza === "nao_apurado" && (
-                          <span className="rounded-full border border-dashed border-border px-2 py-0.5 text-[11px] italic text-ink-secondary">
+                          <span className="rounded-full border border-dashed border-fio px-2 py-0.5 text-[11px] italic text-cinza-700">
                             Não apurado
                           </span>
                         )}
                         {c.norma && (
-                          <span className="rounded-full border border-border bg-navy-50 px-2 py-0.5 text-[11px] text-navy-900">
+                          <span className="rounded-full border border-fio bg-superficie px-2 py-0.5 text-[11px] text-tinta">
                             {c.norma}
                           </span>
                         )}
@@ -199,20 +199,20 @@ export function EncerramentoLaudo({ laudoId }: Props) {
       )}
 
       {/* --- Limitações e ressalvas --- */}
-      <div className="rounded-md border border-border bg-navy-50 p-5">
-        <h3 className="font-display font-semibold text-navy-900">Limitações e ressalvas</h3>
-        <p className="mb-3 text-sm text-ink-secondary">
+      <div className="rounded-md border border-fio bg-superficie p-5">
+        <h3 className="font-display font-semibold text-tinta">Limitações e ressalvas</h3>
+        <p className="mb-3 text-sm text-cinza-700">
           {limitacoes.trim()
             ? "Seu texto substitui o padrão por completo. Uma ressalva por linha."
             : "Sem texto próprio, o laudo usa o padrão abaixo. Acrescente o que for específico desta vistoria — é o que de fato protege quem assina."}
         </p>
 
         {!limitacoes.trim() && dados && (
-          <div className="mb-3 rounded-md border border-border bg-white p-3">
-            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-ink-secondary">
+          <div className="mb-3 border border-fio bg-white p-3">
+            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-cinza-700">
               Texto padrão que irá para o laudo
             </p>
-            <ul className="list-disc space-y-1 pl-4 text-sm text-ink-secondary">
+            <ul className="list-disc space-y-1 pl-4 text-sm text-cinza-700">
               {dados.limitacoesPadrao.map((i, n) => (
                 <li key={n}>{i}</li>
               ))}
@@ -230,7 +230,7 @@ export function EncerramentoLaudo({ laudoId }: Props) {
           <ul className="mb-2 space-y-2">
             {itens.map((item, i) => (
               <li key={i} className="flex items-start gap-2">
-                <span className="mt-2.5 w-5 shrink-0 text-right text-xs tabular-nums text-ink-secondary">
+                <span className="mt-2.5 w-5 shrink-0 text-right text-xs tabular-nums text-cinza-700">
                   {i + 1}.
                 </span>
                 <AutoTextarea

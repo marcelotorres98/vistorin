@@ -121,14 +121,14 @@ export default function PreviewPage() {
     <div className="mx-auto max-w-2xl space-y-6">
       <Link
         href={`/laudo/${id}`}
-        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-navy"
+        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-aco-900"
       >
         <ChevronLeft className="h-4 w-4" />
         Voltar ao laudo
       </Link>
 
       <div>
-        <h1 className="font-display text-2xl font-semibold text-navy">Gerar PDF</h1>
+        <h1 className="font-display text-[32px] font-semibold tracking-[-0.02em] text-aco-900">Gerar PDF</h1>
         <p className="text-muted-foreground">Revise o resumo antes de gerar o documento final.</p>
       </div>
 
@@ -166,10 +166,10 @@ export default function PreviewPage() {
           className={`rounded-md border p-4 ${
             laudo.emitido.divergeDoAtual
               ? "border-amber-300 bg-amber-50"
-              : "border-border bg-navy-50"
+              : "border-fio bg-superficie"
           }`}
         >
-          <p className="flex items-center gap-2 font-medium text-navy-900">
+          <p className="flex items-center gap-2 font-medium text-tinta">
             <FileCheck2 className="h-4 w-4 shrink-0" />
             Laudo emitido em{" "}
             {new Date(laudo.emitido.emitidoEm).toLocaleDateString("pt-BR")} como{" "}
@@ -194,7 +194,7 @@ export default function PreviewPage() {
               </Button>
             </>
           ) : (
-            <p className="mt-1 text-sm text-ink-secondary">
+            <p className="mt-1 text-sm text-cinza-700">
               O download entrega exatamente o documento emitido.
             </p>
           )}
@@ -253,10 +253,10 @@ export default function PreviewPage() {
                 className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-amber-200 bg-white px-3 py-2 text-sm"
               >
                 <span className="min-w-0 flex-1">
-                  <span className="font-medium text-navy-900">
+                  <span className="font-medium text-tinta">
                     Anomalia {observacoes.indexOf(o) + 1}
                   </span>{" "}
-                  <span className="text-ink-secondary">
+                  <span className="text-cinza-700">
                     — {(o.textoEnriquecido || o.texto || "").slice(0, 55)}…
                   </span>
                 </span>
@@ -353,7 +353,7 @@ export default function PreviewPage() {
 
 function Linha({ k, v }: { k: string; v: string }) {
   return (
-    <div className="flex justify-between gap-4 border-b border-border pb-2 last:border-0">
+    <div className="flex justify-between gap-4 border-b border-fio pb-2 last:border-0">
       <span className="text-muted-foreground">{k}</span>
       <span className="font-medium text-foreground">{v}</span>
     </div>

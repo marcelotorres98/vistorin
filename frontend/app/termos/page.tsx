@@ -7,17 +7,17 @@ export default function TermosPage() {
   return (
     <div className="min-h-screen bg-white">
       <div className="container max-w-2xl py-12">
-        <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-ink-secondary hover:text-navy-900">
+        <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-cinza-700 hover:text-tinta">
           <ArrowLeft className="h-4 w-4" />
           Voltar para o início
         </Link>
 
-        <h1 className="mt-6 font-display text-2xl font-semibold text-navy-900">Termos de Uso</h1>
-        <p className="mt-1 text-sm text-ink-muted">Última atualização: junho de 2026</p>
+        <h1 className="mt-6 font-display text-[32px] font-semibold tracking-[-0.02em] text-tinta">Termos de Uso</h1>
+        <p className="mt-1 text-sm text-cinza-600">Última atualização: junho de 2026</p>
 
         <div className="mt-8 space-y-6 text-[15px] leading-relaxed text-ink">
           <section>
-            <h2 className="font-display font-semibold text-navy-900">1. Sobre o serviço</h2>
+            <h2 className="font-display font-semibold text-tinta">1. Sobre o serviço</h2>
             <p className="mt-2">
               O Vistorin é uma ferramenta de apoio técnico à elaboração de laudos de engenharia. A
               plataforma organiza o processo de vistoria, eleva a linguagem técnica das observações e
@@ -26,7 +26,7 @@ export default function TermosPage() {
           </section>
 
           <section>
-            <h2 className="font-display font-semibold text-navy-900">2. Responsabilidade técnica</h2>
+            <h2 className="font-display font-semibold text-tinta">2. Responsabilidade técnica</h2>
             <p className="mt-2">
               O conteúdo, a análise técnica e a responsabilidade pelo laudo são integralmente do
               profissional habilitado que o assina. O Vistorin não substitui o julgamento técnico do
@@ -36,7 +36,7 @@ export default function TermosPage() {
           </section>
 
           <section>
-            <h2 className="font-display font-semibold text-navy-900">3. Planos e cancelamento</h2>
+            <h2 className="font-display font-semibold text-tinta">3. Planos e cancelamento</h2>
             <p className="mt-2">
               O plano Gratuito permite até 2 laudos por mês. Os planos Profissional e Perito são
               assinaturas mensais recorrentes, sem fidelidade. O cancelamento pode ser feito a
@@ -47,7 +47,7 @@ export default function TermosPage() {
           </section>
 
           <section>
-            <h2 className="font-display font-semibold text-navy-900">4. Limitação de responsabilidade</h2>
+            <h2 className="font-display font-semibold text-tinta">4. Limitação de responsabilidade</h2>
             <p className="mt-2">
               O Vistorin é fornecido &quot;como está&quot;. Não nos responsabilizamos por decisões
               tomadas com base nos documentos gerados, nem por eventuais imprecisões no conteúdo
@@ -57,7 +57,7 @@ export default function TermosPage() {
           </section>
         </div>
 
-        <p className="mt-10 border-t border-border pt-6 text-sm text-ink-secondary">
+        <p className="mt-10 border-t border-fio pt-6 text-sm text-cinza-700">
           Veja também nossa{" "}
           <Link href="/privacidade" className="text-accent underline">
             Política de Privacidade
