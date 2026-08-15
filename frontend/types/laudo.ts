@@ -145,6 +145,17 @@ export interface LaudoDB {
   } | null;
   criadoEm: string;
   atualizadoEm: string;
+  /**
+   * Presente quando o laudo já foi emitido. O download serve o documento
+   * congelado; `divergeDoAtual` diz se o perito editou depois disso.
+   * Campo derivado pelo backend, não persistido.
+   */
+  emitido?: {
+    revisao: number;
+    emitidoEm: string;
+    numeroExibido: string;
+    divergeDoAtual: boolean;
+  } | null;
 }
 
 export interface Template {

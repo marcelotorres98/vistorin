@@ -155,16 +155,41 @@ function dataPorExtenso(d: Date): string {
   });
 }
 
+const UFS = new Set([
+  "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG",
+  "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO",
+]);
+
 /**
- * Extrai "Cidade - UF" do endereço para o local de emissão.
- * Sem um campo dedicado de cidade, usa o último trecho reconhecível; se não
- * encontrar, devolve "Local" em vez de inventar cidade.
+ * "Cidade - UF" para o local de emissão, extraído do endereço da vistoria.
+ *
+ * A versão anterior procurava o primeiro trecho com duas maiúsculas e devolvia
+ * só ele — em "Brasília - DF, 70336-000, Brasil" isso dava "DF", a UF sozinha,
+ * e o laudo terminava com um "DF," solto acima da assinatura.
+ *
+ * Agora localiza a UF e usa o trecho ANTERIOR como cidade. Sem UF reconhecível
+ * não se inventa cidade: devolve string vazia e o bloco de data sai sem local.
  */
 export function cidadeDoEndereco(endereco: string): string {
-  const partes = endereco.split(/,|-(?=\s)/).map((p) => p.trim()).filter(Boolean);
-  const comUf = partes.reverse().find((p) => /\b[A-Z]{2}\b/.test(p) && !/^\d/.test(p));
-  if (comUf) return comUf.replace(/\d{5}-?\d{3}/, "").replace(/,\s*Brasil/i, "").trim();
-  return "Local";
+  const partes = endereco
+    .split(/[,\n]|\s-\s|\s\/\s/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  const iUf = partes.findIndex((p) => UFS.has(p.toUpperCase()));
+  if (iUf > 0) {
+    const cidade = partes[iUf - 1]
+      .replace(/\d{5}-?\d{3}/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (cidade && !/^\d+$/.test(cidade)) return `${cidade} - ${partes[iUf].toUpperCase()}`;
+  }
+
+  // "Brasília/DF" sem espaços ao redor da barra.
+  const colado = endereco.match(/([A-Za-zÀ-ú][A-Za-zÀ-ú\s.']{2,})\/([A-Z]{2})\b/);
+  if (colado && UFS.has(colado[2])) return `${colado[1].trim()} - ${colado[2]}`;
+
+  return "";
 }
 
 async function mapaBase64(lat: number, lng: number): Promise<string | null> {
@@ -458,7 +483,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   const tabelaPrioridades = prioridades.length
     ? `<p class="texto">A ordenação abaixo decorre da criticidade atribuída a cada anomalia. Os prazos são recomendações técnicas, contadas a partir da emissão deste laudo.</p>
        <table class="tabela-prioridades">
-        <thead><tr><th>Ordem</th><th>Ficha</th><th>Anomalia</th><th>Sistema</th><th>Grau de risco</th><th>Prazo recomendado</th><th>Patamar NBR</th></tr></thead>
+        <thead><tr><th>Ordem</th><th>Ficha</th><th>Anomalia</th><th>Sistema</th><th>Grau de risco</th><th>Prazo recomendado</th></tr></thead>
         <tbody>${prioridades
           .map((p) => {
             const info = p.criticidade ? CRIT[p.criticidade] : null;
@@ -467,7 +492,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
               <td class="num">${String(p.numero).padStart(2, "0")}</td>
               <td>${esc(p.resumo)}</td>
               <td>${esc(p.sistema)}</td>
-              <td>${info ? `<span class="chip-crit criticidade-${p.criticidade}">${info.label}</span>` : esc(p.criticidadeRotulo)}</td><td class="num">${p.criticidade ? PATAMAR_NBR[p.criticidade] + "º" : "—"}</td>
+              <td>${info ? `<span class="chip-crit criticidade-${p.criticidade}">${info.label}</span>` : esc(p.criticidadeRotulo)}</td>
               <td>${esc(p.prazo)}</td>
             </tr>`;
           })
@@ -738,7 +763,11 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   <div class="assinatura">
     ${
       FLAG_PDF_V2
-        ? `<div class="local-data">${esc(cidadeDoEndereco(laudo.endereco))}, ${dataPorExtenso(new Date())}.</div>`
+        ? `<div class="local-data">${
+            cidadeDoEndereco(laudo.endereco)
+              ? `${esc(cidadeDoEndereco(laudo.endereco))}, `
+              : ""
+          }${dataPorExtenso(new Date())}.</div>`
         : ""
     }
     ${laudo.usuario.carimboUrl ? `<img class="carimbo" src="${esc(laudo.usuario.carimboUrl)}" alt="Carimbo" />` : ""}

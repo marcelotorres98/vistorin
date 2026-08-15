@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { ClipboardList, Loader2, Plus } from "lucide-react";
+import { ClipboardList, Loader2, Plus, RefreshCw, WifiOff } from "lucide-react";
 import type { LaudoDB, Plano } from "@/types/laudo";
 import { ENUM_PARA_TIPO, getTemplate } from "@/lib/templates";
 import { aoReconectar } from "@/lib/api";
@@ -32,7 +32,6 @@ export function ListaLaudos() {
   useEffect(() => aoReconectar(setReconectando), []);
 
   useEffect(() => {
-    console.log("[dashboard] API_URL =", process.env.NEXT_PUBLIC_API_URL);
     api
       .get<LaudoDB[]>("/api/laudos")
       .then(setLaudos)
@@ -69,12 +68,10 @@ export function ListaLaudos() {
   if (laudos === null) {
     return (
       <div className="space-y-4">
-        {reconectando && (
-          <p className="flex items-center gap-2 text-sm text-ink-secondary">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            Conectando ao servidor…
-          </p>
-        )}
+        <p className="flex items-center gap-2 text-sm text-ink-secondary">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {reconectando ? "Conectando com o servidor…" : "Carregando laudos…"}
+        </p>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {[0, 1, 2].map((i) => (
           <div key={i} className="animate-pulse space-y-3 rounded-md border border-border bg-white p-5 shadow-card">
@@ -91,10 +88,22 @@ export function ListaLaudos() {
   }
 
   if (erro) {
+    // Mensagem para quem usa o produto, não para quem o desenvolve: "verifique
+    // se o backend está rodando" não é acionável para o perito.
     return (
-      <p className="text-ink-secondary">
-        Não foi possível carregar os laudos. Verifique se o backend está rodando.
-      </p>
+      <div className="flex flex-col items-center gap-3 rounded-md border border-dashed border-border-strong bg-white py-16 text-center">
+        <WifiOff className="h-10 w-10 text-ink-muted" strokeWidth={1.25} />
+        <div>
+          <p className="font-display font-semibold text-navy-900">Conectando com o servidor</p>
+          <p className="mt-1 max-w-sm text-sm text-ink-secondary">
+            Não conseguimos carregar seus laudos agora. Recarregue a página em alguns instantes.
+          </p>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
+          <RefreshCw className="h-4 w-4" />
+          Recarregar
+        </Button>
+      </div>
     );
   }
 

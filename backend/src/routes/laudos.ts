@@ -8,6 +8,7 @@ import { CRITICIDADES, prazoRecomendado } from "../lib/criticidade.js";
 import { constatacoesDocumentais } from "../lib/constatacoesDocumentais.js";
 import { limitacoesPadrao } from "../lib/limitacoes.js";
 import { mesclarConteudoGerado } from "../lib/conteudoGerado.js";
+import { emissaoDe, hashSnapshot, montarSnapshot } from "../lib/emissao.js";
 
 export const laudosRouter = Router();
 laudosRouter.use(comUsuario);
@@ -189,7 +190,25 @@ laudosRouter.get("/:id", async (req, res) => {
     where: { id: req.params.id, usuarioId: req.usuario!.id },
   });
   if (!laudo) return res.status(404).json({ erro: "Laudo não encontrado" });
-  res.json(laudo);
+
+  /**
+   * Laudo emitido serve o snapshot congelado, não os dados vivos. Sem dizer
+   * isso na tela, o perito edita, baixa de novo e recebe o documento antigo
+   * sem entender por quê. `divergeDoAtual` compara o hash do snapshot com o
+   * dos dados de agora.
+   */
+  const e = emissaoDe(laudo.conteudoGerado);
+  const emitido = e
+    ? {
+        revisao: e.revisao,
+        emitidoEm: e.emitidoEm,
+        numeroExibido: e.numeroExibido,
+        divergeDoAtual:
+          e.hash !== hashSnapshot(montarSnapshot(laudo as unknown as Record<string, unknown>)),
+      }
+    : null;
+
+  res.json({ ...laudo, emitido });
 });
 
 /**

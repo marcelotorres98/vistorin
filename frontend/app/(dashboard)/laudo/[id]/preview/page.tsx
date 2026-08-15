@@ -4,7 +4,15 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { toast } from "sonner";
-import { AlertTriangle, Check, ChevronLeft, Download, FileText, Loader2 } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  ChevronLeft,
+  Download,
+  FileCheck2,
+  FileText,
+  Loader2,
+} from "lucide-react";
 import type { LaudoDB, Plano } from "@/types/laudo";
 import { ENUM_PARA_TIPO, getTemplate } from "@/lib/templates";
 import {
@@ -60,7 +68,7 @@ export default function PreviewPage() {
     }
   }
 
-  async function gerar() {
+  async function gerar(revisar = false) {
     if (!laudo?.observacoes?.length) {
       toast.error("Adicione pelo menos uma observação antes de gerar o PDF.");
       return;
@@ -68,11 +76,17 @@ export default function PreviewPage() {
     setGerando(true);
     setProblemas([]);
     try {
-      const blob = await api.postBlob("/api/pdf/gerar", { laudoId: id });
+      const blob = await api.postBlob("/api/pdf/gerar", { laudoId: id, revisar });
       const url = URL.createObjectURL(blob);
       setPdfUrl(url);
       baixar(url);
-      toast.success("PDF gerado.");
+      if (revisar) {
+        // A revisão muda o número do documento; recarrega para refletir.
+        api.get<LaudoDB>(`/api/laudos/${id}`).then(setLaudo).catch(() => {});
+        toast.success("Revisão emitida.");
+      } else {
+        toast.success("PDF gerado.");
+      }
     } catch (err) {
       // 422 = guard de consistência: mostra o que precisa ser corrigido.
       const lista = problemasDoErro(err);
@@ -144,6 +158,48 @@ export default function PreviewPage() {
           )}
         </CardContent>
       </Card>
+
+      {/* Laudo já emitido: o download entrega o documento congelado. Sem este
+          aviso, o perito edita, baixa de novo e recebe o antigo sem entender. */}
+      {laudo.emitido && (
+        <div
+          className={`rounded-md border p-4 ${
+            laudo.emitido.divergeDoAtual
+              ? "border-amber-300 bg-amber-50"
+              : "border-border bg-navy-50"
+          }`}
+        >
+          <p className="flex items-center gap-2 font-medium text-navy-900">
+            <FileCheck2 className="h-4 w-4 shrink-0" />
+            Laudo emitido em{" "}
+            {new Date(laudo.emitido.emitidoEm).toLocaleDateString("pt-BR")} como{" "}
+            {laudo.emitido.numeroExibido}
+          </p>
+          {laudo.emitido.divergeDoAtual ? (
+            <>
+              <p className="mt-1 text-sm text-amber-900/90">
+                Você alterou o laudo depois de emitir. O download continua entregando o documento
+                emitido — é ele que está com o cliente. Para incorporar as alterações, emita uma
+                revisão: ela recebe número próprio e a versão anterior fica preservada.
+              </p>
+              <Button
+                variant="accent"
+                size="sm"
+                className="mt-3"
+                onClick={() => gerar(true)}
+                disabled={gerando || bloqueado}
+              >
+                {gerando ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileCheck2 className="h-4 w-4" />}
+                Emitir revisão {laudo.emitido.revisao + 1}
+              </Button>
+            </>
+          ) : (
+            <p className="mt-1 text-sm text-ink-secondary">
+              O download entrega exatamente o documento emitido.
+            </p>
+          )}
+        </div>
+      )}
 
       {/* Anomalias sem classificação — bloqueiam o export */}
       {faltandoCriticidade.length > 0 && (
@@ -259,7 +315,7 @@ export default function PreviewPage() {
         <Button
           variant="accent"
           size="lg"
-          onClick={gerar}
+          onClick={() => gerar(false)}
           disabled={gerando || bloqueado}
           title={bloqueado ? "Resolva as pendências de classificação acima" : undefined}
           className="flex-1"

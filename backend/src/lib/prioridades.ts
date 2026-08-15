@@ -17,6 +17,8 @@ import {
  */
 
 export interface AnomaliaPrioridade {
+  /** Título escrito pelo perito. Identifica a anomalia nas tabelas. */
+  titulo?: string;
   texto?: string;
   textoEnriquecido?: string;
   criticidade?: unknown;
@@ -40,7 +42,17 @@ export interface ItemPrioridade {
 
 const RESUMO_MAX = 90;
 
+/**
+ * Identificação da anomalia na tabela.
+ *
+ * O título do perito vence e sai inteiro — foi escrito para identificar, e
+ * cortá-lo seria desfigurar o que ele redigiu. Sem título, cai no resumo da
+ * descrição, que aí sim precisa de corte.
+ */
 function resumir(o: AnomaliaPrioridade): string {
+  const nome = o.titulo?.trim().replace(/\s+/g, " ");
+  if (nome) return nome;
+
   const t = (o.textoEnriquecido || o.texto || "").trim().replace(/\s+/g, " ");
   if (t.length <= RESUMO_MAX) return t;
   // Corta na última palavra inteira para não truncar no meio de um termo.
