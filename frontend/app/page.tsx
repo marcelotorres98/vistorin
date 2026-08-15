@@ -1,44 +1,56 @@
 import Link from "next/link";
-import { ArrowRight, Check, FileSignature, ScrollText, ShieldCheck } from "lucide-react";
 import { templates } from "@/lib/templates";
 import { IconeLaudo } from "@/components/laudo/IconesLaudo";
+import { LockupVistorin, MarcaVistorin } from "@/components/shared/Marca";
+import { Blueprint } from "@/components/ui/blueprint";
 
-function Logo({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden>
-      <rect x="4" y="3" width="16" height="18" rx="2" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M9 3.5h6V6a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V3.5z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-      <path d="m8.5 13 2.2 2.2L15.5 11" stroke="#2563EB" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-const COMPARACAO = [
-  { antes: "3 horas formatando no Word", depois: "20 minutos no Vistorin" },
-  { antes: "Layout diferente a cada laudo", depois: "Estrutura padronizada" },
-  { antes: "Texto impreciso ou informal", depois: "Linguagem técnica correta" },
-  { antes: "Foto sem legenda técnica", depois: "Legenda gerada e editável" },
-  { antes: "Esquece campo importante", depois: "Checklist por tipo de laudo" },
-];
+/**
+ * Landing — direção 1B / campo de aço.
+ *
+ * Conteúdo conferido contra o produto real antes de publicar. Onde a
+ * referência de design descrevia recursos que o Vistorin não tem mais, o texto
+ * daqui segue o produto, não o protótipo — ver comentários nos pontos
+ * afetados. Uma landing que promete o que o documento não entrega custa mais
+ * caro do que uma landing feia.
+ */
 
 const PASSOS = [
   {
     n: "01",
     t: "Preencha os dados da vistoria",
-    d: "Cliente, endereço (com mapa), data e informações técnicas específicas do tipo de laudo.",
+    d: "Cliente, endereço com mapa, data e as informações técnicas específicas do tipo de laudo.",
   },
   {
     n: "02",
     t: "Registre suas observações em campo",
-    d: "Descreva o que você observou. O Vistorin eleva a linguagem técnica e sugere diagnóstico e recomendação — você revisa e aprova cada item.",
+    d: "Descreva o que observou. O Vistorin eleva a linguagem técnica e sugere diagnóstico e recomendação — você revisa e aprova cada item.",
   },
   {
     n: "03",
-    t: "Baixe o PDF e assine",
-    d: "Documento estruturado, com anexo fotográfico, mapa de localização e espaço para sua assinatura e carimbo profissional.",
+    t: "Classifique e baixe o PDF",
+    d: "Você atribui o grau de risco de cada anomalia. O documento sai estruturado, com mapa de localização e espaço para assinatura e carimbo.",
   },
 ];
 
+const RESPONSABILIDADE = [
+  { t: "Assinatura do profissional", d: "O documento é assinado com o seu nome." },
+  { t: "Registro CREA/CAU", d: "Seu registro consta em todas as páginas." },
+  { t: "Compatível com ART", d: "Pronto para acompanhar a sua ART." },
+  { t: "Revisão item por item", d: "Nada entra no laudo sem sua aprovação." },
+];
+
+/**
+ * Recursos por plano.
+ *
+ * Corrigido em relação à referência de design, que listava no Perito
+ * "Classificação de criticidade" e "Referência normativa (NBR)":
+ *  - a classificação de risco está disponível em TODOS os planos desde que
+ *    deixou de ser sugerida pela IA — é ato do responsável técnico, não
+ *    recurso pago;
+ *  - o campo de norma por anomalia foi retirado do formulário e do documento.
+ * O que de fato distingue o Perito hoje é causa provável, DOCX e o modelo de
+ * linguagem premium.
+ */
 const PLANOS = [
   {
     nome: "Gratuito",
@@ -47,6 +59,7 @@ const PLANOS = [
     destaque: false,
     recursos: ["2 laudos por mês", "Linguagem técnica assistida", "PDF com marca d'água"],
     cta: "Começar grátis",
+    href: "/sign-up",
   },
   {
     nome: "Profissional",
@@ -57,9 +70,11 @@ const PLANOS = [
       "Laudos ilimitados",
       "Diagnóstico e recomendação assistidos",
       "Mapa de localização no PDF",
+      "Logo e carimbo no documento",
       "PDF sem marca d'água",
     ],
     cta: "Assinar Profissional",
+    href: "/planos",
   },
   {
     nome: "Perito",
@@ -68,18 +83,36 @@ const PLANOS = [
     destaque: false,
     recursos: [
       "Tudo do Profissional",
-      "Classificação de criticidade",
-      "Referência normativa (NBR)",
+      "Causa provável de cada anomalia",
+      "Modelo de linguagem premium",
       "Exportação em DOCX",
     ],
     cta: "Assinar Perito",
+    href: "/planos",
   },
 ];
 
-const RESPONSABILIDADE = [
-  { icon: FileSignature, t: "Assinatura do profissional", d: "O documento é assinado com seu nome." },
-  { icon: ScrollText, t: "Registro CREA/CAU no documento", d: "Seu registro consta no laudo." },
-  { icon: ShieldCheck, t: "Compatível com emissão de ART", d: "Pronto para acompanhar sua ART." },
+const FAQ = [
+  {
+    q: "O laudo é gerado por inteligência artificial?",
+    a: "Não. Você descreve o que observou em campo; a ferramenta eleva a redação técnica e organiza o documento. A classificação do grau de risco é sempre sua — a assistência automática não classifica risco. Cada item é revisado e aprovado por você antes de entrar no laudo.",
+  },
+  {
+    q: "De quem é a responsabilidade técnica pelo documento?",
+    a: "Integralmente sua. O laudo é assinado com o seu nome e o seu registro CREA/CAU, e pode ser acompanhado da ART correspondente.",
+  },
+  {
+    q: "Os modelos seguem normas técnicas?",
+    a: "Sim. Cada tipo de laudo segue a estrutura e as normas aplicáveis ao seu escopo — a inspeção predial, por exemplo, segue a ABNT NBR 16747:2020 e a Norma de Inspeção Predial Nacional do IBAPE, de onde vêm o nível de inspeção e o grau de risco.",
+  },
+  {
+    q: "Funciona no celular, em campo?",
+    a: "Sim. O registro de observações e fotos foi feito para ser usado durante a vistoria, direto do navegador do celular.",
+  },
+  {
+    q: "Posso usar em um escritório com vários engenheiros?",
+    a: "Sim. Cada profissional assina com o seu próprio registro, mantendo o padrão de documento do escritório.",
+  },
 ];
 
 const jsonLd = {
@@ -108,259 +141,387 @@ const jsonLd = {
     },
     {
       "@type": "FAQPage",
-      mainEntity: [
-        {
-          "@type": "Question",
-          name: "O laudo gerado tem validade jurídica?",
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: "Sim. O laudo é um documento técnico assinado pelo profissional habilitado. O Vistorin estrutura o documento — a responsabilidade técnica e a assinatura são do engenheiro ou arquiteto que o emite.",
-          },
-        },
-        {
-          "@type": "Question",
-          name: "Preciso de ART para usar o Vistorin?",
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: "A ART é obrigação do profissional, independente da ferramenta. O Vistorin não emite ART, mas o documento gerado é compatível com a emissão de ART junto ao CREA.",
-          },
-        },
-        {
-          "@type": "Question",
-          name: "Posso cancelar quando quiser?",
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: "Sim. Sem multa ou fidelidade. Cancele a qualquer momento pelo portal de assinatura nas Configurações.",
-          },
-        },
-      ],
+      mainEntity: FAQ.map((f) => ({
+        "@type": "Question",
+        name: f.q,
+        acceptedAnswer: { "@type": "Answer", text: f.a },
+      })),
     },
   ],
 };
 
+const NAV = [
+  { href: "#tipos", label: "Tipos de laudo" },
+  { href: "#planos", label: "Planos" },
+  { href: "/blog", label: "Blog" },
+  { href: "/sign-in", label: "Entrar" },
+];
+
 export default function LandingPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-navy-100">
+    <div className="flex min-h-screen flex-col bg-papel">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      {/* HEADER */}
-      <header className="sticky top-0 z-40 border-b border-border bg-white/90 backdrop-blur">
-        <div className="container flex h-14 items-center justify-between">
-          <span className="flex items-center gap-2 font-display text-lg font-semibold text-navy-900">
-            <Logo className="h-6 w-6 text-navy-900" />
-            Vistorin
-          </span>
-          <nav className="flex items-center gap-2 text-sm">
-            <Link href="/blog" className="rounded-sm px-3 py-2 font-medium text-ink-secondary hover:text-navy-900">
-              Blog
-            </Link>
-            <Link href="/sign-in" className="rounded-sm px-3 py-2 font-medium text-ink-secondary hover:text-navy-900">
-              Entrar
-            </Link>
-            <Link href="/sign-up" className="rounded-sm bg-navy-900 px-4 py-2 font-medium text-white hover:bg-navy-800">
+
+      {/* ── 1. Header ────────────────────────────────────────────────── */}
+      <header className="border-b border-papel/[0.16] bg-aco-900">
+        <div className="mx-auto flex max-w-[1280px] items-center gap-6 px-6 py-[22px] lg:px-gutter-landing">
+          <Link href="/" aria-label="Vistorin" className="mr-auto flex min-h-11 items-center">
+            <LockupVistorin tom="claro" />
+          </Link>
+          <nav className="hidden items-center gap-[30px] md:flex">
+            {NAV.map((l) => (
+              <Link key={l.href} href={l.href} className="text-[14px] text-aco-200 hover:text-papel">
+                {l.label}
+              </Link>
+            ))}
+            <Link
+              href="/sign-up"
+              className="bg-papel px-[18px] py-2 font-display text-[14px] font-semibold tracking-[0.04em] text-aco-900 hover:bg-aco-100"
+            >
               Criar conta
             </Link>
           </nav>
+          <Link
+            href="/sign-up"
+            className="flex min-h-11 items-center bg-papel px-4 font-display text-[14px] font-semibold text-aco-900 md:hidden"
+          >
+            Criar conta
+          </Link>
         </div>
       </header>
 
-      {/* HERO */}
-      <section className="relative overflow-hidden bg-navy-950 text-white">
-        <div className="absolute inset-0 bg-grid-tecnico [background-size:32px_32px]" aria-hidden />
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent to-navy-950/80" aria-hidden />
-        <div className="container relative py-24 sm:py-32">
-          <p className="font-tech text-xs uppercase tracking-[0.22em] text-accent">
-            Para engenheiros civis, arquitetos e peritos
+      {/* ── 2. Hero ──────────────────────────────────────────────────── */}
+      <section className="bg-aco-900">
+        <div className="mx-auto grid max-w-[1280px] items-center gap-12 px-6 pb-16 pt-14 lg:grid-cols-[1fr_.86fr] lg:gap-16 lg:px-gutter-landing lg:pb-24 lg:pt-[88px]">
+          <div>
+            <p className="mb-[26px] flex items-center gap-3 font-display text-[12px] uppercase leading-none tracking-[0.2em] text-aco-300">
+              <span aria-hidden className="h-px w-[26px] bg-aco-300" />
+              Engenheiros civis · escritórios de engenharia
+            </p>
+            <h1 className="font-display text-[44px] font-semibold leading-[0.95] tracking-[-0.025em] text-papel sm:text-[56px] lg:text-[80px]">
+              Da vistoria ao
+              <br />
+              laudo assinado
+              <br />
+              em 15 minutos.
+            </h1>
+            <p className="mt-6 max-w-[42ch] text-[16px] leading-[1.6] text-aco-200 lg:text-[18px]">
+              Estrutura técnica, linguagem correta e um PDF pronto para assinar — com registro
+              fotográfico nas fichas, mapa de localização e o seu registro CREA/CAU no documento.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link
+                href="/sign-up"
+                className="bg-papel px-7 py-3.5 font-display text-[15px] font-semibold tracking-[0.04em] text-aco-900 hover:bg-aco-100"
+              >
+                Criar conta grátis
+              </Link>
+              <Link
+                href="/exemplo"
+                className="border border-papel/40 px-7 py-3.5 font-display text-[15px] font-semibold tracking-[0.04em] text-papel hover:bg-papel/10"
+              >
+                Ver exemplo de laudo
+              </Link>
+            </div>
+
+            {/* Régua de especificação */}
+            <dl className="mt-[26px] flex flex-wrap gap-9 border-t border-papel/20 pt-[26px]">
+              {[
+                ["Norma", "NBR 16747"],
+                ["Registro", "CREA / CAU"],
+                ["Saída", "PDF e DOCX"],
+              ].map(([r, v]) => (
+                <div key={r}>
+                  <dt className="font-display text-[11px] uppercase leading-none tracking-[0.16em] text-aco-300">
+                    {r}
+                  </dt>
+                  <dd className="mt-2 font-display text-[19px] font-semibold text-papel">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          <PecaDocumento />
+        </div>
+      </section>
+
+      {/* ── 3. Responsabilidade técnica ──────────────────────────────── */}
+      <section className="mx-auto grid max-w-[1280px] items-start gap-12 px-6 py-16 lg:grid-cols-2 lg:gap-16 lg:px-gutter-landing lg:py-[84px]">
+        <div>
+          <p className="kicker mb-4 text-aco-700">Responsabilidade técnica</p>
+          <h2 className="font-display text-[36px] font-semibold tracking-[-0.02em] text-tinta lg:text-[48px]">
+            A ferramenta estrutura.
+            <br />
+            Você assina.
+          </h2>
+          <p className="mt-6 max-w-[46ch] text-[16px] leading-[1.65] text-cinza-800">
+            O Vistorin não emite laudos automáticos. Ele organiza o processo de vistoria, eleva a
+            linguagem técnica das suas observações e monta o documento no formato correto.
           </p>
-          <h1 className="mt-5 max-w-3xl font-display text-4xl font-bold leading-tight sm:text-6xl">
-            Crie laudos técnicos profissionais em até 15 minutos.
-          </h1>
-          <p className="mt-6 max-w-2xl text-lg text-navy-100">
-            Estruture suas vistorias, registre observações e exporte PDFs prontos para assinar —
-            com sua assinatura, seu CREA e sua responsabilidade técnica.
+          <p className="mt-4 max-w-[46ch] text-[16px] leading-[1.65] text-cinza-800">
+            O conteúdo, a análise técnica e a responsabilidade pelo laudo são integralmente seus —
+            como deve ser.
           </p>
-          <div className="mt-9 flex flex-wrap gap-3">
+        </div>
+        <div className="grid gap-5 sm:grid-cols-2">
+          {RESPONSABILIDADE.map((r) => (
+            <Blueprint key={r.t} cantos="todos" className="bg-transparent px-5 py-[22px]">
+              <h3 className="font-display text-[19px] font-semibold text-tinta">{r.t}</h3>
+              <p className="mt-1.5 text-[14px] text-cinza-700">{r.d}</p>
+            </Blueprint>
+          ))}
+        </div>
+      </section>
+
+      {/* ── 4. Tipos de laudo ────────────────────────────────────────── */}
+      <section id="tipos" className="mx-auto max-w-[1280px] px-6 pb-16 lg:px-gutter-landing lg:pb-[84px]">
+        <div className="fio-secao mb-8 flex flex-wrap items-end justify-between gap-4 pb-[18px]">
+          <h2 className="font-display text-[36px] font-semibold tracking-[-0.02em] text-tinta lg:text-[48px]">
+            Seis tipos de laudo
+          </h2>
+          <p className="max-w-[36ch] text-[15px] text-cinza-700 lg:text-right">
+            Cada modelo segue a estrutura técnica e as normas aplicáveis ao seu escopo.
+          </p>
+        </div>
+        <div className="grid gap-[22px] sm:grid-cols-2 lg:grid-cols-3">
+          {templates.map((t) => (
+            <Blueprint key={t.tipo} cantos="todos" className="flex flex-col gap-3 px-6 py-[26px]">
+              <span className="flex h-10 w-10 items-center justify-center border border-aco font-display text-[13px] font-semibold tracking-[0.06em] text-aco-700">
+                {SIGLA[t.tipo] ?? "—"}
+              </span>
+              <h3 className="font-display text-[23px] font-semibold leading-[1.15] text-tinta">
+                {t.nome}
+              </h3>
+              <p className="text-[14px] leading-[1.55] text-cinza-700">{t.descricao}</p>
+            </Blueprint>
+          ))}
+        </div>
+      </section>
+
+      {/* ── 5. Como funciona ─────────────────────────────────────────── */}
+      <section className="bg-aco-900">
+        <div className="mx-auto max-w-[1280px] px-6 py-16 lg:px-gutter-landing lg:py-[84px]">
+          <h2 className="mb-10 font-display text-[36px] font-semibold tracking-[-0.02em] text-papel lg:text-[48px]">
+            Como funciona
+          </h2>
+          <div className="grid gap-10 lg:grid-cols-3 lg:gap-0">
+            {PASSOS.map((p, i) => (
+              <div
+                key={p.n}
+                className={[
+                  "lg:px-11",
+                  i === 0 && "lg:pl-0",
+                  i === 2 && "lg:pr-0",
+                  i > 0 && "lg:border-l lg:border-papel/[0.22]",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+              >
+                <p className="font-display text-[56px] font-semibold leading-none text-aco-300">
+                  {p.n}
+                </p>
+                <h3 className="mt-3 font-display text-[25px] font-semibold text-papel">{p.t}</h3>
+                <p className="mt-2.5 text-[15px] leading-[1.6] text-aco-200">{p.d}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── 6. Documento emitido ─────────────────────────────────────── */}
+      <section className="mx-auto grid max-w-[1280px] items-start gap-12 px-6 py-16 lg:grid-cols-[.9fr_1.1fr] lg:gap-14 lg:px-gutter-landing lg:py-[84px]">
+        <div>
+          <p className="kicker mb-4 text-aco-700">Exemplo de laudo</p>
+          <h2 className="font-display text-[36px] font-semibold tracking-[-0.02em] text-tinta lg:text-[48px]">
+            O documento que sai daqui
+          </h2>
+          {/*
+            A referência descrevia "seis páginas … nível de vistoria e grau de
+            risco … e anexo fotográfico". Duas coisas mudaram no produto: a
+            seção virou duas (contextualização normativa e classificação de
+            grau de risco) e o anexo fotográfico foi removido — as fotos ficam
+            na ficha da anomalia. O texto abaixo descreve o documento atual.
+          */}
+          <p className="mt-6 max-w-[52ch] text-[16px] leading-[1.65] text-cinza-800">
+            Estrutura fixa e numerada: introdução, objetivo e metodologia; a contextualização
+            normativa com o nível de inspeção adotado; os critérios de grau de risco; caracterização
+            da edificação; o quadro-resumo; uma ficha por anomalia, com foto e legenda; o plano de
+            prioridades; conclusão; e as limitações e ressalvas.
+          </p>
+          <Link
+            href="/exemplo"
+            className="mt-7 inline-flex border border-aco bg-aco px-7 py-3.5 font-display text-[15px] font-semibold tracking-[0.04em] text-papel hover:bg-aco-600"
+          >
+            Ver exemplo de laudo
+          </Link>
+        </div>
+        <FiguraDocumento />
+      </section>
+
+      {/* ── 7. Planos ────────────────────────────────────────────────── */}
+      <section id="planos" className="bg-superficie">
+        <div className="mx-auto max-w-[1280px] px-6 py-16 lg:px-gutter-landing lg:py-[84px]">
+          <div className="fio-secao mb-8 flex flex-wrap items-end justify-between gap-4 pb-[18px]">
+            <h2 className="font-display text-[36px] font-semibold tracking-[-0.02em] text-tinta lg:text-[48px]">
+              Planos
+            </h2>
+            <p className="max-w-[36ch] text-[15px] text-cinza-700 lg:text-right">
+              Comece grátis. Faça upgrade quando precisar.
+            </p>
+          </div>
+          <div className="grid gap-[22px] lg:grid-cols-3">
+            {PLANOS.map((p) =>
+              p.destaque ? (
+                <div key={p.nome} className="flex flex-col gap-[18px] bg-aco-900 px-[26px] py-7">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="font-display text-[12px] uppercase leading-none tracking-[0.18em] text-aco-300">
+                      {p.nome}
+                    </p>
+                    <span className="border border-papel/50 px-2.5 py-1 font-display text-[11px] uppercase tracking-[0.14em] text-papel">
+                      Mais popular
+                    </span>
+                  </div>
+                  <p className="font-display text-[48px] font-semibold leading-[1.1] text-papel">
+                    {p.preco}
+                    <span className="ml-1 text-[16px] font-normal text-aco-300">{p.periodo}</span>
+                  </p>
+                  <ul className="flex-1 space-y-2.5 text-[15px] text-aco-200">
+                    {p.recursos.map((r) => (
+                      <li key={r} className="flex gap-2.5">
+                        <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 bg-aco-300" />
+                        {r}
+                      </li>
+                    ))}
+                  </ul>
+                  <Link
+                    href={p.href}
+                    className="mt-2 block bg-papel px-5 py-3 text-center font-display text-[15px] font-semibold tracking-[0.04em] text-aco-900 hover:bg-aco-100"
+                  >
+                    {p.cta}
+                  </Link>
+                </div>
+              ) : (
+                <Blueprint
+                  key={p.nome}
+                  cantos="todos"
+                  className="flex flex-col gap-[18px] bg-papel px-[26px] py-7"
+                >
+                  <p className="font-display text-[12px] uppercase leading-none tracking-[0.18em] text-aco-700">
+                    {p.nome}
+                  </p>
+                  <p className="font-display text-[48px] font-semibold leading-[1.1] text-tinta">
+                    {p.preco}
+                    <span className="ml-1 text-[16px] font-normal text-cinza-600">{p.periodo}</span>
+                  </p>
+                  <ul className="flex-1 space-y-2.5 text-[15px] text-cinza-800">
+                    {p.recursos.map((r) => (
+                      <li key={r} className="flex gap-2.5">
+                        <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 bg-aco" />
+                        {r}
+                      </li>
+                    ))}
+                  </ul>
+                  <Link
+                    href={p.href}
+                    className="mt-2 block border border-fio px-5 py-3 text-center font-display text-[15px] font-semibold tracking-[0.04em] text-tinta hover:bg-tinta/[0.07]"
+                  >
+                    {p.cta}
+                  </Link>
+                </Blueprint>
+              ),
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* ── 8. FAQ ───────────────────────────────────────────────────── */}
+      <section className="mx-auto grid max-w-[1280px] gap-12 px-6 py-16 lg:grid-cols-[.7fr_1.3fr] lg:gap-14 lg:px-gutter-landing lg:py-[84px]">
+        <h2 className="font-display text-[36px] font-semibold tracking-[-0.02em] text-tinta lg:text-[48px]">
+          Perguntas
+          <br className="hidden lg:block" /> frequentes
+        </h2>
+        <div>
+          {FAQ.map((f, i) => (
+            <details
+              key={f.q}
+              className={`group py-5 ${i < FAQ.length - 1 ? "border-b border-fio" : ""}`}
+            >
+              {/* min-h-11 = 44px: alvo de toque mínimo em campo. */}
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4">
+                <span className="font-display text-[19px] font-semibold text-tinta lg:text-[21px]">
+                  {f.q}
+                </span>
+                <span
+                  aria-hidden
+                  className="shrink-0 text-[20px] leading-none text-aco transition-transform duration-200 group-open:rotate-45"
+                >
+                  +
+                </span>
+              </summary>
+              <p className="mt-3 max-w-[70ch] text-[15px] leading-[1.65] text-cinza-700">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      {/* ── 9. CTA final ─────────────────────────────────────────────── */}
+      <div className="mx-auto w-full max-w-[1280px] px-6 pb-16 lg:px-gutter-landing lg:pb-[84px]">
+        <Blueprint
+          cantos="todos"
+          className="flex flex-wrap items-end justify-between gap-8 px-8 py-12 lg:px-12 lg:py-14"
+        >
+          <div>
+            <p className="kicker mb-4 text-aco-700">Comece pelo plano gratuito</p>
+            <h2 className="font-display text-[36px] font-semibold tracking-[-0.02em] text-tinta lg:text-[52px]">
+              Seu próximo laudo
+              <br />
+              pode sair hoje.
+            </h2>
+          </div>
+          <div className="flex flex-wrap gap-3">
             <Link
               href="/sign-up"
-              className="inline-flex items-center gap-2 rounded-sm bg-accent px-6 py-3 font-medium text-white hover:bg-accent-hover"
+              className="border border-aco bg-aco px-7 py-3.5 font-display text-[15px] font-semibold tracking-[0.04em] text-papel hover:bg-aco-600"
             >
               Criar conta grátis
-              <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               href="/exemplo"
-              className="inline-flex items-center gap-2 rounded-sm border border-white/30 px-6 py-3 font-medium text-white hover:bg-white/10"
+              className="border border-fio px-7 py-3.5 font-display text-[15px] font-semibold tracking-[0.04em] text-tinta hover:bg-tinta/[0.07]"
             >
-              Ver exemplo de laudo
+              Ver exemplo
             </Link>
           </div>
-          <div className="mt-14 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-white/10 pt-6 font-tech text-xs uppercase tracking-wider text-navy-100/70">
-            <span>◈ Conforme normas ABNT</span>
-            <span>◉ Registro CREA/CAU</span>
-            <span>▣ PDF profissional</span>
-          </div>
-        </div>
-      </section>
+        </Blueprint>
+      </div>
 
-      {/* RESPONSABILIDADE */}
-      <section className="border-b border-border bg-white">
-        <div className="container py-16">
-          <div className="grid gap-10 md:grid-cols-2">
-            <div>
-              <h2 className="font-display text-2xl font-semibold text-navy-900">
-                A ferramenta estrutura. Você assina.
-              </h2>
-              <p className="mt-4 text-ink-secondary">
-                O Vistorin não gera laudos automáticos. Ele organiza o processo de vistoria, eleva a
-                linguagem técnica das suas observações e monta o documento no formato correto.
-              </p>
-              <p className="mt-4 text-ink-secondary">
-                O conteúdo, a análise técnica e a responsabilidade pelo laudo são integralmente seus
-                — como deve ser. O documento é assinado com seu nome, seu CREA e, se aplicável,
-                acompanhado de ART.
-              </p>
-            </div>
-            <div className="flex flex-col justify-center gap-4">
-              {RESPONSABILIDADE.map(({ icon: Icon, t, d }) => (
-                <div key={t} className="flex items-start gap-3 border-l-[3px] border-accent bg-navy-50 p-4">
-                  <Icon className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
-                  <div>
-                    <p className="font-medium text-navy-900">{t}</p>
-                    <p className="text-sm text-ink-secondary">{d}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ANTES / DEPOIS */}
-      <section className="border-b border-border bg-navy-100">
-        <div className="container py-16">
-          <div className="overflow-hidden rounded-md border border-border bg-white">
-            <div className="grid grid-cols-2 border-b border-border font-tech text-xs uppercase tracking-wider">
-              <div className="bg-navy-50 p-4 text-ink-muted">Antes</div>
-              <div className="border-l-[3px] border-accent bg-white p-4 text-accent">Depois</div>
-            </div>
-            {COMPARACAO.map((c) => (
-              <div key={c.antes} className="grid grid-cols-2 border-b border-border last:border-0">
-                <div className="p-4 text-sm text-ink-secondary">{c.antes}</div>
-                <div className="border-l-[3px] border-accent/30 p-4 text-sm font-medium text-navy-900">
-                  {c.depois}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 6 TIPOS */}
-      <section id="tipos" className="border-b border-border bg-white">
-        <div className="container py-16">
-          <h2 className="font-display text-2xl font-semibold text-navy-900">
-            Seis tipos de laudo, prontos para usar
-          </h2>
-          <p className="mt-2 text-ink-secondary">Cada modelo segue a estrutura técnica e as normas aplicáveis.</p>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {templates.map((t) => (
-              <div key={t.tipo} className="rounded-md border border-border bg-white p-6 shadow-card transition-shadow hover:shadow-elevated">
-                <IconeLaudo tipo={t.tipo} className="h-8 w-8 text-accent" />
-                <h3 className="mt-4 font-display font-semibold text-navy-900">{t.nome}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-ink-secondary">{t.descricao}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* COMO FUNCIONA */}
-      <section className="border-b border-border bg-navy-100">
-        <div className="container py-16">
-          <h2 className="font-display text-2xl font-semibold text-navy-900">Como funciona</h2>
-          <div className="mt-8 grid gap-8 md:grid-cols-3">
-            {PASSOS.map((p) => (
-              <div key={p.n} className="border-l-[3px] border-accent bg-white p-5 shadow-card">
-                <span className="font-tech text-2xl font-medium text-accent">{p.n}</span>
-                <h3 className="mt-2 font-display font-semibold text-navy-900">{p.t}</h3>
-                <p className="mt-2 text-sm text-ink-secondary">{p.d}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* PLANOS */}
-      <section id="planos" className="border-b border-border bg-white">
-        <div className="container py-16">
-          <h2 className="font-display text-2xl font-semibold text-navy-900">Planos</h2>
-          <p className="mt-2 text-ink-secondary">Comece grátis. Faça upgrade quando precisar.</p>
-          <div className="mt-8 grid gap-5 md:grid-cols-3">
-            {PLANOS.map((p) => (
-              <div
-                key={p.nome}
-                className={`relative flex flex-col rounded-md border bg-white p-6 ${
-                  p.destaque ? "border-accent shadow-elevated ring-1 ring-accent" : "border-border shadow-card"
-                }`}
-              >
-                {p.destaque && (
-                  <span className="absolute -top-3 left-6 rounded-sm bg-accent px-2 py-0.5 font-tech text-[10px] uppercase tracking-wider text-white">
-                    Mais popular
-                  </span>
-                )}
-                <h3 className="font-display font-semibold text-navy-900">{p.nome}</h3>
-                <p className="mt-3 font-tech text-3xl font-medium text-navy-900">
-                  {p.preco}
-                  <span className="text-base text-ink-muted">{p.periodo}</span>
-                </p>
-                <ul className="mt-5 flex-1 space-y-2.5 text-sm text-ink-secondary">
-                  {p.recursos.map((r) => (
-                    <li key={r} className="flex items-start gap-2">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" />
-                      {r}
-                    </li>
-                  ))}
-                </ul>
-                <Link
-                  href="/sign-up"
-                  className={`mt-6 inline-flex items-center justify-center rounded-sm px-4 py-2.5 font-medium ${
-                    p.destaque ? "bg-accent text-white hover:bg-accent-hover" : "border border-border text-navy-900 hover:bg-navy-50"
-                  }`}
-                >
-                  {p.cta}
-                </Link>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* FOOTER + DISCLAIMER */}
-      <footer className="bg-navy-950 text-navy-100">
-        <div className="container py-10">
-          <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-            <span className="flex items-center gap-2 font-display font-semibold text-white">
-              <Logo className="h-5 w-5 text-white" />
-              Vistorin
+      {/* ── 10. Rodapé ───────────────────────────────────────────────── */}
+      <footer className="mt-auto bg-aco-900">
+        <div className="mx-auto max-w-[1280px] px-6 pb-10 pt-11 lg:px-gutter-landing">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-papel/[0.16] pb-6">
+            <span className="flex items-center gap-2.5">
+              <MarcaVistorin tom="claro" largura={27} />
+              <span className="font-display text-[19px] font-semibold tracking-[0.08em] text-papel">
+                VISTORIN
+              </span>
             </span>
-            <span className="font-tech text-xs text-navy-100/60">
-              © 2026 Vistorin ·{" "}
-              <Link href="/blog" className="hover:text-white">
+            <nav className="flex flex-wrap items-center gap-[22px] font-display text-[13px] uppercase tracking-[0.1em]">
+              <Link href="/blog" className="flex min-h-11 items-center text-aco-200 hover:text-papel">
                 Blog
-              </Link>{" "}
-              ·{" "}
-              <Link href="/termos" className="hover:text-white">
+              </Link>
+              <Link href="/termos" className="flex min-h-11 items-center text-aco-200 hover:text-papel">
                 Termos
-              </Link>{" "}
-              ·{" "}
-              <Link href="/privacidade" className="hover:text-white">
+              </Link>
+              <Link href="/privacidade" className="flex min-h-11 items-center text-aco-200 hover:text-papel">
                 Privacidade
               </Link>
-            </span>
+              <span className="text-papel/45">© 2026 Vistorin</span>
+            </nav>
           </div>
-          <p className="mt-6 max-w-3xl border-t border-white/10 pt-6 text-xs leading-relaxed text-navy-100/60">
+          <p className="mt-[22px] max-w-[76ch] text-[14px] leading-[1.65] text-aco-200">
             O Vistorin é uma ferramenta de apoio à elaboração de laudos técnicos. O conteúdo, a
             análise e a responsabilidade técnica pelo documento são integralmente do profissional
             habilitado que o assina.
@@ -368,5 +529,123 @@ export default function LandingPage() {
         </div>
       </footer>
     </div>
+  );
+}
+
+/** Siglas dos seis tipos, na ordem do handoff. */
+const SIGLA: Record<string, string> = {
+  "laudo-constatacao": "LC",
+  "vistoria-cautelar": "VC",
+  "inspecao-predial": "IP",
+  "entrega-imovel": "EI",
+  "relatorio-fotografico": "RF",
+  "laudo-patologias": "LP",
+};
+
+/**
+ * Peça de documento do hero — a imagem-chave da página.
+ *
+ * O conteúdo é fictício e existe para mostrar a ANATOMIA do laudo. Segue o
+ * vocabulário atual do produto: "Anomalia 02" na ficha, grau de risco na
+ * escala do IBAPE (Crítico/Médio/Mínimo) e sem etiqueta de norma por anomalia,
+ * que saiu do documento. A referência trazia "Grau 1 — Baixo", "Observação 2"
+ * e uma etiqueta "NBR 9575" — os três descrevem o laudo antigo.
+ */
+function PecaDocumento() {
+  return (
+    <Blueprint
+      as="figure"
+      cantos="todos"
+      tom="escuro"
+      className="m-0 bg-white text-tinta shadow-documento"
+    >
+      <div className="flex items-start justify-between gap-4 border-b border-fio px-[26px] pb-[18px] pt-6">
+        <div>
+          <p className="font-display text-[21px] font-semibold tracking-[0.05em] text-aco-900">
+            LAUDO Nº IP-2026-002
+          </p>
+          <p className="mt-1 text-[12px] text-cinza-700">Inspeção Predial · NBR 16747:2020</p>
+        </div>
+        <span className="shrink-0 border border-aco px-2.5 py-1 font-display text-[11px] uppercase tracking-[0.12em] text-aco">
+          Nível 2
+        </span>
+      </div>
+
+      <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-[7px] border-b border-fio px-[26px] py-5 text-[12.5px]">
+        {[
+          ["Cliente", "João Gabriel"],
+          ["Endereço", "Rua das Palmeiras, 7859"],
+          ["Data", "03/07/2026"],
+          ["Responsável", "Eng. Carlos Ribeiro · CREA 12345/D-DF"],
+        ].map(([k, v]) => (
+          <div key={k} className="contents">
+            <dt className="font-display text-[11px] uppercase tracking-[0.14em] text-cinza-600">
+              {k}
+            </dt>
+            <dd className="text-tinta">{v}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="border-b border-fio px-[26px] py-5">
+        <p className="font-display text-[11px] uppercase tracking-[0.16em] text-aco-700">
+          10. Constatações — Anomalia 02
+        </p>
+        <p className="mt-3 text-[12.5px] leading-[1.6] text-tinta">
+          Constatação de eflorescências na superfície externa do revestimento da fachada,
+          concentradas no perímetro da edificação.
+        </p>
+        <p className="mt-2.5 text-[12.5px] leading-[1.6] text-tinta">
+          <strong className="font-bold">Causa provável:</strong> migração de umidade através da
+          alvenaria carregando sais solúveis — falha de impermeabilização na base da parede ou
+          drenagem inadequada do terreno.
+        </p>
+        <span className="mt-3.5 inline-flex items-center gap-1.5 bg-estado-rascunho/[0.08] px-2.5 py-1 font-display text-[11px] uppercase tracking-[0.12em] text-estado-rascunho">
+          <span aria-hidden className="h-1.5 w-1.5 bg-current" />
+          Grau de risco: Médio
+        </span>
+      </div>
+
+      <div className="grid grid-cols-2 items-end gap-6 px-[26px] py-6">
+        <div>
+          <span aria-hidden className="block border-t border-tinta" />
+          <p className="mt-1.5 text-[11px] text-cinza-700">Assinatura do responsável técnico</p>
+        </div>
+        <div className="text-right text-[12.5px]">
+          <p className="font-medium text-tinta">Eng. Carlos Ribeiro</p>
+          <p className="text-cinza-700">CREA 12345/D-DF</p>
+        </div>
+      </div>
+    </Blueprint>
+  );
+}
+
+/**
+ * Espaço da figura do anexo. Sem fotografia por decisão de produto — em vez de
+ * uma imagem genérica de banco, fica a moldura com a marcação de enquadramento,
+ * que é honesta sobre o que é: um lugar reservado.
+ */
+function FiguraDocumento() {
+  return (
+    <figure className="m-0">
+      <Blueprint cantos="todos" className="relative h-[320px] overflow-hidden bg-superficie">
+        <div
+          aria-hidden
+          className="absolute inset-0 opacity-[0.5]"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, rgba(89,128,166,.18) 1px, transparent 1px), linear-gradient(to bottom, rgba(89,128,166,.18) 1px, transparent 1px)",
+            backgroundSize: "28px 28px",
+          }}
+        />
+        <div className="relative flex h-full flex-col items-center justify-center gap-3 text-center">
+          <IconeLaudo tipo="relatorio-fotografico" className="h-9 w-9 text-aco" />
+          <p className="kicker text-aco-700">Registro fotográfico da vistoria</p>
+        </div>
+      </Blueprint>
+      <figcaption className="mt-3 text-[12px] text-cinza-600">
+        Figura 2 — Eflorescências no revestimento da fachada. Legenda gerada e editável.
+      </figcaption>
+    </figure>
   );
 }

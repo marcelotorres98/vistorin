@@ -43,10 +43,16 @@ const PLANOS: {
     nome: "Perito",
     preco: "R$99",
     periodo: "/mês",
+    /*
+     * "Classificação de criticidade" e "Referência normativa (NBR)" saíram:
+     * a classificação de risco vale em TODOS os planos desde que deixou de ser
+     * sugerida pela IA — é ato do responsável técnico, não recurso pago — e o
+     * campo de norma por anomalia foi retirado do formulário e do documento.
+     */
     recursos: [
       "Tudo do Profissional",
-      "Classificação de criticidade",
-      "Referência normativa (NBR)",
+      "Causa provável de cada anomalia",
+      "Modelo de linguagem premium",
       "Exportação em DOCX",
     ],
   },
@@ -58,8 +64,9 @@ const COMPARATIVO: { feature: string; valores: [string, string, string] }[] = [
   { feature: "Enriquecimento de texto com IA", valores: ["sim", "sim", "sim"] },
   { feature: "Diagnóstico por IA", valores: ["nao", "sim", "sim"] },
   { feature: "Recomendação por IA", valores: ["nao", "sim", "sim"] },
-  { feature: "Classificação de criticidade", valores: ["nao", "nao", "sim"] },
-  { feature: "Referência normativa (NBR)", valores: ["nao", "nao", "sim"] },
+  // A classificação é do responsável técnico e vale em todos os planos.
+  { feature: "Classificação de grau de risco", valores: ["sim", "sim", "sim"] },
+  { feature: "Causa provável da anomalia", valores: ["nao", "nao", "sim"] },
   { feature: "Mapa de localização no PDF", valores: ["nao", "sim", "sim"] },
   { feature: "PDF sem marca d'água", valores: ["nao", "sim", "sim"] },
   { feature: "Exportação DOCX", valores: ["nao", "nao", "sim"] },
