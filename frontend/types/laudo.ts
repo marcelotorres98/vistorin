@@ -13,6 +13,8 @@ export type Plano = "GRATUITO" | "PROFISSIONAL" | "PERITO";
 
 export interface ObservacaoItem {
   id: string;
+  /** Título escrito pelo perito. Nunca gerado por IA. */
+  titulo?: string;
   texto: string; // O que o engenheiro escreveu
   textoEnriquecido?: string;
   diagnostico?: string;
@@ -27,8 +29,11 @@ export interface ObservacaoItem {
   /** Prazo escrito pelo perito; sobrepõe o padrão da criticidade. */
   prazoIntervencao?: string;
   referenciaNBR?: string; // Só no plano Perito
+  /** Foto principal. Campo antigo, mantido para laudos já gravados. */
   imagemUrl?: string;
   legenda?: string;
+  /** Fotos adicionais, na ordem em que aparecem no laudo. */
+  imagens?: { url: string; legenda?: string }[];
 
   /** Contexto estruturado informado pelo perito — entra no prompt da IA. */
   ambiente?: string;

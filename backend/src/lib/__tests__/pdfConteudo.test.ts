@@ -65,19 +65,79 @@ test("ficha usa 'Anomalia NN' — mesmo vocabulário da conclusão", () => {
   assert.ok(!html.includes("Observação 1"), "vocabulário antigo ainda presente");
 });
 
-test("título da ficha inclui sistema e ambiente quando informados", () => {
+test("o título da ficha é o que o perito escreveu", () => {
   const html = montarHTML(
-    laudoBase([anomalia({ sistema: "Cobertura", ambiente: "Suíte 2" })]),
+    laudoBase([anomalia({ titulo: "Eflorescência no muro externo" })]),
     "PERITO",
     null,
   );
-  assert.ok(html.includes("Anomalia 01 — Cobertura · Suíte 2"));
+  assert.ok(html.includes("Anomalia 01 — Eflorescência no muro externo"));
 });
 
-test("laudo antigo (sem sistema/ambiente) mantém o título simples", () => {
+test("sistema e ambiente viram contexto secundário, não o título", () => {
+  const html = montarHTML(
+    laudoBase([anomalia({ titulo: "Trinca na alvenaria", sistema: "Cobertura", ambiente: "Suíte 2" })]),
+    "PERITO",
+    null,
+  );
+  assert.ok(html.includes("Anomalia 01 — Trinca na alvenaria"));
+  assert.match(html, /class="ficha-contexto">Cobertura · Suíte 2</);
+  // O contexto não pode disputar o título.
+  assert.ok(!html.includes("Anomalia 01 — Cobertura"));
+});
+
+test("sem título do perito, a ficha fica só com o número", () => {
   const html = montarHTML(laudoBase([anomalia()]), "PERITO", null);
   assert.ok(html.includes("Anomalia 01"));
   assert.ok(!html.includes("Anomalia 01 —"));
+});
+
+test("o quadro-resumo usa o título do perito quando existe", () => {
+  const html = montarHTML(
+    laudoBase([anomalia({ titulo: "Eflorescência no muro externo" })]),
+    "PERITO",
+    null,
+  );
+  const linhas = [...html.matchAll(/<tr>\s*<td class="num">01<\/td>\s*<td>([^<]+)</g)].map((m) =>
+    m[1].trim(),
+  );
+  assert.ok(linhas.includes("Eflorescência no muro externo"), `linhas: ${linhas.join(" | ")}`);
+});
+
+// --- múltiplas fotos por anomalia --------------------------------------------
+
+test("fotos adicionais entram na ficha, numeradas em sequência", () => {
+  const html = montarHTML(
+    laudoBase([
+      anomalia({
+        imagemUrl: "https://x/1.jpg",
+        legenda: "Vista geral",
+        imagens: [{ url: "https://x/2.jpg", legenda: "Detalhe" }],
+      }),
+      anomalia({ id: "a2", imagemUrl: "https://x/3.jpg" }),
+    ]),
+    "PERITO",
+    null,
+  );
+  const figuras = [...html.matchAll(/Figura (\d+) — ([^<]+)</g)].map((m) => `${m[1]}:${m[2].trim()}`);
+  assert.deepEqual(figuras, ["1:Vista geral", "2:Detalhe", "3:Registro fotográfico"]);
+});
+
+test("anexo fotográfico não se repete ao final", () => {
+  const html = montarHTML(laudoBase([anomalia({ imagemUrl: "https://x/1.jpg" })]), "PERITO", null);
+  assert.ok(!html.includes("Anexo Fotográfico"));
+});
+
+// --- NBR removida do documento -----------------------------------------------
+
+test("a ficha não imprime mais chips de norma", () => {
+  const html = montarHTML(
+    laudoBase([anomalia({ normasAplicaveis: ["NBR 15575"], referenciaNBR: "NBR 9575" })]),
+    "PERITO",
+    null,
+  );
+  assert.ok(!html.includes("NBR 15575"));
+  assert.ok(!html.includes("NBR 9575"));
 });
 
 // --- grau de risco unificado -------------------------------------------------

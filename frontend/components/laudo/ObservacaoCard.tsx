@@ -37,9 +37,10 @@ export interface ObservacaoCardProps {
   onUpdate: (id: string, dados: Partial<ObservacaoItem>) => void;
   onRemove: (id: string) => void;
   onEnriquecer: (id: string, esclarecimentos?: string) => Promise<void>;
-  onUploadFoto: (id: string, file: File) => Promise<void>;
-  onGerarLegenda: (id: string) => Promise<void>;
-  onRemoverFoto: (id: string) => void;
+  onUploadFoto: (id: string, files: File[]) => Promise<void>;
+  /** `indiceFoto` diz qual legenda gerar quando há mais de uma foto. */
+  onGerarLegenda: (id: string, indiceFoto: number) => Promise<void>;
+  onRemoverFoto: (id: string, indiceFoto: number) => void;
 }
 
 
@@ -67,9 +68,27 @@ export function ObservacaoCard({
   // seriam 32 caixas em branco na tela.
   const temResultado = Boolean(observacao.textoEnriquecido) || escritaManual;
 
-  const contexto = [observacao.sistema, observacao.ambiente].filter(Boolean).join(", ");
+  const contexto = [observacao.sistema, observacao.ambiente].filter(Boolean).join(" · ");
   // Tolerante à escala anterior: laudo antigo não pode quebrar a tela.
   const info = infoCriticidade(observacao.criticidade);
+
+  // Lista unificada de fotos: a principal (campo antigo) mais as adicionais.
+  // Manter `imagemUrl` preserva os laudos gravados antes das múltiplas fotos.
+  const fotos = [
+    ...(observacao.imagemUrl
+      ? [{ url: observacao.imagemUrl, legenda: observacao.legenda }]
+      : []),
+    ...(observacao.imagens ?? []),
+  ];
+
+  function atualizarLegenda(indice: number, legenda: string) {
+    if (indice === 0 && observacao.imagemUrl) return onUpdate(observacao.id, { legenda });
+    const extras = [...(observacao.imagens ?? [])];
+    const k = observacao.imagemUrl ? indice - 1 : indice;
+    extras[k] = { ...extras[k], legenda };
+    onUpdate(observacao.id, { imagens: extras });
+  }
+
   const pendencias = observacao.informacoesFaltantes ?? [];
 
   async function executar(
@@ -92,7 +111,12 @@ export function ObservacaoCard({
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <h3 className="font-display font-semibold text-navy-900">
             Anomalia {String(index + 1).padStart(2, "0")}
-            {contexto && <span className="font-normal text-ink-secondary"> — {contexto}</span>}
+            {observacao.titulo?.trim() && (
+              <span className="font-normal"> — {observacao.titulo.trim()}</span>
+            )}
+            {contexto && (
+              <span className="block text-xs font-normal text-ink-secondary">{contexto}</span>
+            )}
           </h3>
           {info && (
             <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", info.classe)}>
@@ -111,6 +135,21 @@ export function ObservacaoCard({
         </Button>
       </div>
 
+      {/* Título escrito pelo perito — vai para a ficha e para o quadro-resumo
+          do laudo. Nunca gerado por IA. */}
+      <div className="space-y-2">
+        <Label htmlFor={`titulo-${observacao.id}`}>Título da anomalia</Label>
+        <Input
+          id={`titulo-${observacao.id}`}
+          value={observacao.titulo ?? ""}
+          placeholder="Ex: Eflorescência no muro externo"
+          onChange={(e) => onUpdate(observacao.id, { titulo: e.target.value || undefined })}
+        />
+        <p className="text-xs text-ink-secondary">
+          Aparece no cabeçalho da ficha e no Quadro-Resumo do laudo.
+        </p>
+      </div>
+
       <div className="space-y-2">
         <Label>O que foi observado?</Label>
         <AutoTextarea
@@ -122,22 +161,24 @@ export function ObservacaoCard({
 
       {/* Contexto estruturado — é o que mais melhora o texto da IA: sem
           ambiente e sistema ela não sabe se o "muro" é de divisa ou de arrimo
-          e acaba escrevendo a alternativa dentro do laudo. */}
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="space-y-1.5">
-          <Label className="text-xs">Ambiente / local</Label>
+          e acaba escrevendo a alternativa dentro do laudo. Discreto porque é
+          contexto, não a identificação da anomalia. */}
+      <div className="grid gap-2 rounded-md bg-navy-50/60 p-3 sm:grid-cols-3">
+        <div className="space-y-1">
+          <Label className="text-[11px] font-normal text-ink-secondary">Ambiente / local</Label>
           <Input
+            className="h-8 text-sm"
             value={observacao.ambiente ?? ""}
             placeholder="Ex: Suíte 2, Fachada oeste"
             onChange={(e) => onUpdate(observacao.id, { ambiente: e.target.value })}
           />
         </div>
-        <div className="space-y-1.5">
-          <Label className="text-xs">Sistema</Label>
+        <div className="space-y-1">
+          <Label className="text-[11px] font-normal text-ink-secondary">Sistema</Label>
           <select
             value={observacao.sistema ?? ""}
             onChange={(e) => onUpdate(observacao.id, { sistema: e.target.value || undefined })}
-            className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm"
+            className="h-8 w-full rounded-md border border-input bg-background px-2 text-sm"
           >
             <option value="">Selecione…</option>
             {SISTEMAS.map((s) => (
@@ -147,12 +188,12 @@ export function ObservacaoCard({
             ))}
           </select>
         </div>
-        <div className="space-y-1.5">
-          <Label className="text-xs">Extensão (opcional)</Label>
+        <div className="space-y-1">
+          <Label className="text-[11px] font-normal text-ink-secondary">Extensão</Label>
           <select
             value={observacao.extensao ?? ""}
             onChange={(e) => onUpdate(observacao.id, { extensao: e.target.value || undefined })}
-            className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm"
+            className="h-8 w-full rounded-md border border-input bg-background px-2 text-sm"
           >
             <option value="">—</option>
             {EXTENSOES.map((x) => (
@@ -169,10 +210,11 @@ export function ObservacaoCard({
           ref={fileRef}
           type="file"
           accept="image/*"
+          multiple
           className="hidden"
           onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) executar(() => onUploadFoto(observacao.id, file), setEnviandoFoto);
+            const files = Array.from(e.target.files ?? []);
+            if (files.length) executar(() => onUploadFoto(observacao.id, files), setEnviandoFoto);
             e.target.value = "";
           }}
         />
@@ -183,7 +225,7 @@ export function ObservacaoCard({
           disabled={enviandoFoto}
         >
           {enviandoFoto ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
-          {enviandoFoto ? "Enviando..." : "Adicionar foto"}
+          {enviandoFoto ? "Enviando..." : fotos.length ? "Adicionar mais fotos" : "Adicionar foto"}
         </Button>
         <Button
           variant="accent"
@@ -207,19 +249,20 @@ export function ObservacaoCard({
         </button>
       )}
 
-      {observacao.imagemUrl && (
-        <div className="flex gap-4">
+      {/* Fotos: a principal e as adicionais, cada uma com sua legenda. */}
+      {fotos.map((foto, k) => (
+        <div key={`${foto.url}-${k}`} className="flex gap-4">
           <div className="relative h-[120px] w-[120px] shrink-0 overflow-hidden rounded-md border border-border">
             <Image
-              src={observacao.imagemUrl}
-              alt={`Foto da observação ${index + 1}`}
+              src={foto.url}
+              alt={`Foto ${k + 1} da anomalia ${index + 1}`}
               fill
               sizes="120px"
               className="object-cover"
             />
             <button
               type="button"
-              onClick={() => onRemoverFoto(observacao.id)}
+              onClick={() => onRemoverFoto(observacao.id, k)}
               title="Remover foto"
               className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
             >
@@ -227,24 +270,34 @@ export function ObservacaoCard({
             </button>
           </div>
           <div className="flex-1 space-y-2">
-            <Label>Legenda da foto</Label>
-            <Input
-              value={observacao.legenda ?? ""}
+            <Label className="text-xs">
+              Legenda da foto {fotos.length > 1 ? `${k + 1} de ${fotos.length}` : ""}
+            </Label>
+            {/* AutoTextarea: a legenda técnica passa de uma linha e o Input
+                escondia o resto do texto. */}
+            <AutoTextarea
+              value={foto.legenda ?? ""}
               placeholder="Legenda técnica da imagem"
-              onChange={(e) => onUpdate(observacao.id, { legenda: e.target.value })}
+              alturaMaxima={160}
+              onChange={(e) => atualizarLegenda(k, e.target.value)}
             />
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => executar(() => onGerarLegenda(observacao.id), setGerandoLegenda)}
-              disabled={gerandoLegenda}
+              onClick={() => executar(() => onGerarLegenda(observacao.id, k), setGerandoLegenda)}
+              disabled={gerandoLegenda || !observacao.texto.trim()}
+              title={
+                observacao.texto.trim()
+                  ? undefined
+                  : "Escreva o que foi observado primeiro — sem isso a legenda sai genérica"
+              }
             >
               {gerandoLegenda ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
               {gerandoLegenda ? "Gerando..." : "Gerar legenda"}
             </Button>
           </div>
         </div>
-      )}
+      ))}
 
       {temResultado && (
         <div className="space-y-4 rounded-md border border-border border-l-[3px] border-l-success bg-navy-50 p-4">
@@ -383,18 +436,9 @@ export function ObservacaoCard({
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <PlanoGate planoNecessario="PERITO" planoAtual={plano}>
-              <div className="space-y-1.5">
-                <Label className="text-xs">📋 NBR aplicável</Label>
-                <Input
-                  value={observacao.referenciaNBR ?? ""}
-                  placeholder="Ex: NBR 9575"
-                  onChange={(e) => onUpdate(observacao.id, { referenciaNBR: e.target.value })}
-                />
-              </div>
-            </PlanoGate>
-          </div>
+          {/* Campo "NBR aplicável" removido: norma citada errada num laudo
+              assinado custa mais do que a referência agrega. Quando o perito
+              quiser citar norma, escreve no próprio texto. */}
         </div>
       )}
 

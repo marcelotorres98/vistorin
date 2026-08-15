@@ -12,9 +12,12 @@ export const CRITICIDADES: Criticidade[] = ["critico", "medio", "minimo"];
 export const SISTEMAS = [
   "Estrutura",
   "Cobertura",
+  "Forro",
   "Vedações verticais",
   "Impermeabilização",
   "Instalações hidráulicas",
+  "Instalações sanitárias",
+  "Instalações pluviais",
   "Instalações elétricas",
   "Esquadrias",
   "Fachadas e revestimentos",

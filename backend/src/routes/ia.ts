@@ -142,6 +142,10 @@ const legendaSchema = z.object({
   imagemUrl: z.string().url().optional(),
   contexto: z.string().default(""),
   tipoLaudo: z.string().optional(),
+  // Sem estes, a legenda descrevia um elemento genérico e saía desconexa da
+  // foto. São os mesmos campos que o enriquecimento já usa.
+  ambiente: z.string().optional(),
+  sistema: z.string().optional(),
 });
 
 iaRouter.post("/legenda", async (req, res) => {
@@ -151,8 +155,16 @@ iaRouter.post("/legenda", async (req, res) => {
   }
 
   const usuario = req.usuario!;
-  const { contexto, tipoLaudo } = parse.data;
-  const ctx = contexto || `Foto de vistoria — ${tipoLaudo ?? "laudo técnico"}`;
+  const { contexto, tipoLaudo, ambiente, sistema } = parse.data;
+
+  const ctx = [
+    `Tipo de laudo: ${tipoLaudo ?? "laudo técnico"}`,
+    sistema ? `Sistema construtivo: ${sistema}` : null,
+    ambiente ? `Ambiente/local: ${ambiente}` : null,
+    contexto ? `Constatação do perito: ${contexto}` : null,
+  ]
+    .filter(Boolean)
+    .join("\n");
 
   try {
     const legenda = await gerarLegendaFoto(ctx, usuario.plano);

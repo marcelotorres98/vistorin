@@ -84,7 +84,11 @@ async function request<T>(path: string, options: FetchOptions = {}): Promise<T> 
     throw new Error(`API ${res.status}: ${message}`);
   }
 
-  return res.json() as Promise<T>;
+  // DELETE responde 204 sem corpo. Chamar res.json() num corpo vazio lança, e
+  // a operação — que deu certo — aparecia para o usuário como falha.
+  if (res.status === 204) return undefined as T;
+  const corpo = await res.text();
+  return (corpo ? JSON.parse(corpo) : undefined) as T;
 }
 
 async function requestBlob(path: string, options: FetchOptions = {}): Promise<Blob> {

@@ -60,11 +60,15 @@ interface ObservacaoPdf {
   diagnostico?: string;
   causa?: string;
   criticidade?: string;
+  /** Título escrito pelo perito. Sem IA. */
+  titulo?: string;
   /** Rótulo congelado na emissão — vence a tabela vigente. */
   criticidadeLabel?: string;
   recomendacao?: string;
   referenciaNBR?: string;
   imagemUrl?: string;
+  /** Fotos adicionais além da principal. */
+  imagens?: { url: string; legenda?: string }[];
   legenda?: string;
   sistema?: string;
   ambiente?: string;
@@ -195,9 +199,12 @@ function obsHtml(obs: ObservacaoPdf, i: number, plano: Plano, numeroFigura: numb
   const item = (label: string, texto: string) =>
     `<div class="obs-item"><span class="obs-label">${label}:</span> <span class="obs-texto">${esc(texto)}</span></div>`;
 
+  // O título é escrito pelo perito. Sistema e ambiente descem para uma linha
+  // secundária: são contexto, não identificação da anomalia.
   const contexto = [obs.sistema, obs.ambiente].filter(Boolean).join(" · ");
+  const nomeDado = obs.titulo?.trim();
   const titulo = FLAG_ANOMALIA_NUMERADA
-    ? `Anomalia ${String(i + 1).padStart(2, "0")}${contexto ? ` — ${esc(contexto)}` : ""}`
+    ? `Anomalia ${String(i + 1).padStart(2, "0")}${nomeDado ? ` — ${esc(nomeDado)}` : ""}`
     : `Observação ${i + 1}`;
 
   const mostraCriticidade = FLAG_CRITICIDADE_UNIFICADA ? crit : perito && crit;
@@ -231,16 +238,20 @@ function obsHtml(obs: ObservacaoPdf, i: number, plano: Plano, numeroFigura: numb
       <div class="ficha-texto">${esc(texto)}</div>
     </div>`;
 
-  const normas = obs.normasAplicaveis?.length
-    ? obs.normasAplicaveis
-    : obs.referenciaNBR
-      ? obs.referenciaNBR.split(",").map((n) => n.trim()).filter(Boolean)
-      : [];
+  // Chips de NBR removidos do documento: norma citada errada num laudo
+  // assinado custa mais do que a referência agrega. Quando o perito quiser
+  // citar norma, ela vai no texto, sob responsabilidade dele.
+
+  // Fotos: a principal mais as adicionais, numeradas em sequência.
+  const fotos = [
+    ...(obs.imagemUrl ? [{ url: obs.imagemUrl, legenda: obs.legenda }] : []),
+    ...(obs.imagens ?? []),
+  ];
 
   return `
   <div class="ficha">
     <div class="ficha-barra">
-      <span class="ficha-titulo">${titulo}</span>
+      <span class="ficha-titulo">${titulo}${contexto ? `<span class="ficha-contexto">${esc(contexto)}</span>` : ""}</span>
       ${mostraCriticidade ? `<span class="ficha-badge criticidade-${nivel}">${crit!.label}</span>` : ""}
     </div>
     <div class="ficha-corpo">
@@ -249,13 +260,13 @@ function obsHtml(obs: ObservacaoPdf, i: number, plano: Plano, numeroFigura: numb
       ${perito && obs.causa ? bloco("Causa provável", obs.causa) : ""}
       ${prof && obs.recomendacao ? bloco("Recomendação", obs.recomendacao) : ""}
       ${
-        obs.imagemUrl
-          ? `<div class="obs-foto"><img src="${esc(obs.imagemUrl)}" /><p class="foto-legenda">Figura ${numeroFigura} — ${esc(obs.legenda || "Registro fotográfico")}</p></div>`
-          : ""
-      }
-      ${
-        perito && normas.length
-          ? `<div class="ficha-chips">${normas.map((n) => `<span class="chip">${esc(n)}</span>`).join("")}</div>`
+        fotos.length
+          ? `<div class="fotos-grid${fotos.length > 1 ? " multi" : ""}">${fotos
+              .map(
+                (f, k) =>
+                  `<figure class="obs-foto"><img src="${esc(f.url)}" /><figcaption class="foto-legenda">Figura ${numeroFigura + k} — ${esc(f.legenda || "Registro fotográfico")}</figcaption></figure>`,
+              )
+              .join("")}</div>`
           : ""
       }
     </div>
@@ -271,11 +282,14 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   const respostas = (laudo.respostasTemplate as Record<string, unknown> | null) ?? null;
   const marcaDagua = plano === "GRATUITO";
 
-  // Índice global de figuras (mesma numeração no corpo e no anexo)
+  // Índice global de figuras. Cada anomalia recebe o número da PRIMEIRA foto;
+  // as adicionais seguem a partir dele, então a sequência não tem buracos.
   const numeroFiguraDe: number[] = [];
   let figura = 0;
   observacoes.forEach((o, i) => {
-    numeroFiguraDe[i] = o.imagemUrl ? ++figura : 0;
+    const qtd = (o.imagemUrl ? 1 : 0) + (o.imagens?.length ?? 0);
+    numeroFiguraDe[i] = qtd ? figura + 1 : 0;
+    figura += qtd;
   });
   const temFotos = figura > 0;
 
@@ -422,10 +436,18 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
               if (!(o.textoEnriquecido || o.texto || "").trim()) return "";
               const c = o.criticidade?.toLowerCase();
               const info = c ? CRIT[c] : null;
-              const resumo = (o.textoEnriquecido || o.texto || "").trim().replace(/\s+/g, " ");
+              // Título do perito quando existir; senão, resumo do texto.
+              const bruto = (o.titulo || o.textoEnriquecido || o.texto || "")
+                .trim()
+                .replace(/\s+/g, " ");
+              const resumo = o.titulo?.trim()
+                ? bruto
+                : bruto.length > 90
+                  ? bruto.slice(0, 90) + "…"
+                  : bruto;
               return `<tr>
                 <td class="num">${String(i + 1).padStart(2, "0")}</td>
-                <td>${esc(resumo.length > 90 ? resumo.slice(0, 90) + "…" : resumo)}</td>
+                <td>${esc(resumo)}</td>
                 <td>${esc(o.sistema || "—")}</td>
                 <td>${rotuloCriticidade(o) ? `<span class="chip-crit criticidade-${c}">${rotuloCriticidade(o)}</span>` : "—"}</td>
               </tr>`;
@@ -612,10 +634,13 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   .anexo-grid figure { margin: 0 0 18px; page-break-inside: avoid; text-align: center; }
   .anexo-grid img { width: 80%; max-width: 460px; height: auto; margin: 0 auto; display: block; border: 1px solid #e2e8f0; border-radius: 4px; }
   .anexo-grid figcaption { text-align: center; font-size: 9pt; color: #64748b; font-style: italic; margin-top: 6px; }
-  .assinatura { margin-top: 50px; text-align: center; page-break-inside: avoid; }
-  .assinatura .linha { border-top: 1px solid #1a202c; width: 280px; margin: 0 auto 6px; }
-  .assinatura .nome { font-weight: bold; }
-  .assinatura .local-data { margin-bottom: 18px; font-size: 10.5pt; }
+  /* O encerramento é o que o leitor associa à assinatura: fica junto, com
+     respiro acima e nada solto pendurado no rodapé da página. */
+  .assinatura { margin-top: 46px; padding-top: 22px; border-top: 1px solid #e2e8f0; text-align: center; page-break-inside: avoid; }
+  .assinatura .linha { border-top: 1px solid #1a202c; width: 300px; margin: 34px auto 7px; }
+  .assinatura .nome { font-weight: bold; font-size: 11.5pt; }
+  .assinatura .credencial { font-size: 9.5pt; color: #4a5568; margin-top: 2px; }
+  .assinatura .local-data { margin-bottom: 4px; font-size: 10.5pt; }
   /* Hifenização evita os rios de espaço em branco do texto justificado. */
   p.texto, .ficha-texto, .ficha-constatacao, .obs-item, li {
     hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word;
@@ -630,9 +655,18 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   .ficha-corpo { padding: 12px 14px; }
   .ficha-constatacao { text-align: justify; margin-bottom: 10px; }
   .ficha-bloco { display: flex; gap: 10px; background: #f8fafc; border-left: 3px solid #cbd5e0; padding: 8px 10px; margin: 6px 0; page-break-inside: avoid; }
-  .ficha-rotulo { font-family: Helvetica, Arial, sans-serif; font-size: 8.5pt; font-weight: bold; color: #1B2A4A; text-transform: uppercase; letter-spacing: .04em; width: 95px; flex-shrink: 0; padding-top: 1px; }
+  /* 120px: "Causa provável" precisa de 112px e "Recomendação" de 105px neste
+     corpo. Com 95px o rótulo transbordava e colava no texto ao lado. */
+  .ficha-rotulo { font-family: Helvetica, Arial, sans-serif; font-size: 8.5pt; font-weight: bold; color: #1B2A4A; text-transform: uppercase; letter-spacing: .04em; width: 120px; flex-shrink: 0; padding-top: 1px; }
   .ficha-texto { font-size: 10pt; text-align: justify; flex: 1; }
   .ficha-chips { margin-top: 8px; }
+  /* Uma foto ocupa a largura; a partir de duas, lado a lado. */
+  .fotos-grid { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+  .fotos-grid.multi { flex-direction: row; flex-wrap: wrap; }
+  .fotos-grid.multi figure { flex: 1 1 46%; }
+  .fotos-grid figure { margin: 0; page-break-inside: avoid; }
+  .fotos-grid img { width: 100%; max-height: 260px; object-fit: contain; border: 1px solid #e2e8f0; }
+  .ficha-contexto { display: block; font-weight: normal; font-size: 8.5pt; opacity: .82; margin-top: 1px; }
   .chip { display: inline-block; background: #eef2f7; color: #1B2A4A; border: 1px solid #d6dee8; border-radius: 10px; padding: 1px 9px; font-size: 8.5pt; font-family: Helvetica, Arial, sans-serif; margin-right: 5px; }
   .chip-neutro { background: #fff; color: #64748b; border-style: dashed; font-style: italic; }
   .chip-crit { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 8.5pt; font-weight: bold; font-family: Helvetica, Arial, sans-serif; white-space: nowrap; }
@@ -692,16 +726,15 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   ${corpo}
 
   ${
-    temFotos
+    // O anexo fotográfico repetia as mesmas imagens já exibidas nas fichas.
+    // Mantido só no layout anterior, para quem desligar a flag.
+    !FLAG_PDF_V2 && temFotos
       ? `<h2>Anexo Fotográfico</h2><div class="anexo-grid">${observacoes
-          .map((o, i) => {
-            if (!o.imagemUrl) return "";
-            // Referência cruzada: a figura aponta a ficha e vice-versa.
-            const ref = FLAG_PDF_V2
-              ? ` — Anomalia ${String(i + 1).padStart(2, "0")}`
-              : "";
-            return `<figure><img src="${esc(o.imagemUrl)}" /><figcaption>Figura ${numeroFiguraDe[i]}${ref} — ${esc(o.legenda || "Registro fotográfico")}</figcaption></figure>`;
-          })
+          .map((o, i) =>
+            o.imagemUrl
+              ? `<figure><img src="${esc(o.imagemUrl)}" /><figcaption>Figura ${numeroFiguraDe[i]} — ${esc(o.legenda || "Registro fotográfico")}</figcaption></figure>`
+              : "",
+          )
           .join("")}</div>`
       : ""
   }
@@ -715,8 +748,10 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
     ${laudo.usuario.carimboUrl ? `<img class="carimbo" src="${esc(laudo.usuario.carimboUrl)}" alt="Carimbo" />` : ""}
     <div class="linha"></div>
     <div class="nome">${esc(laudo.usuario.nome || "Responsável Técnico")}</div>
-    <div>CREA/CAU nº ${esc(laudo.usuario.crea || "—")}</div>
-    ${gerado?.artRrt ? `<div>ART/RRT nº ${esc(gerado.artRrt)}</div>` : ""}
+    <div class="credencial">${esc(NOME_LAUDO[laudo.tipo] === "Inspeção Predial" ? "Responsável Técnico pela Inspeção Predial" : "Responsável Técnico")}</div>
+    <div class="credencial">CREA/CAU nº ${esc(laudo.usuario.crea || "—")}${
+      gerado?.artRrt ? ` &nbsp;·&nbsp; ART/RRT nº ${esc(gerado.artRrt)}` : ""
+    }</div>
     ${FLAG_PDF_V2 ? "" : `<div>Emitido em ${dataBR(new Date())}</div>`}
   </div>
 </body>

@@ -1,6 +1,11 @@
 import axios from "axios";
 import type { Plano } from "@prisma/client";
-import { cadeiaConclusao, custoUSD, TIMEOUT_IA_MS } from "../lib/modelosIA.js";
+import {
+  cadeiaConclusao,
+  cadeiaEnriquecimento,
+  custoUSD,
+  TIMEOUT_IA_MS,
+} from "../lib/modelosIA.js";
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const MODEL = process.env.OPENROUTER_MODEL ?? "google/gemini-flash-1.5";
@@ -102,31 +107,51 @@ export async function chamarOpenRouter(
 
 // --- gerarLegendaFoto -----------------------------------------------------
 
+/**
+ * Legenda da foto.
+ *
+ * Rodava pelo caminho antigo (`chamarOpenRouter`, modelo `OPENROUTER_MODEL`)
+ * enquanto enriquecimento e conclusão já usavam a cadeia por plano. Resultado:
+ * legenda de qualidade diferente do resto do laudo, gerada por outro modelo.
+ * Agora usa a mesma cadeia, com a mesma disciplina anti-hedge.
+ */
+const PREFIXO_LEGENDA = `Você é um engenheiro civil sênior redigindo legendas de figuras para um laudo técnico brasileiro.
+
+REGRAS:
+1. Uma frase, no máximo 25 palavras, em português do Brasil, técnica e impessoal.
+2. Descreva o que a figura REGISTRA. Não diagnostique, não classifique risco, não recomende intervenção — isso está no corpo da ficha.
+3. É PROIBIDO usar alternativa não resolvida ("localizada ou generalizada", "possivelmente", "aparentemente", "conforme o caso").
+4. Não invente medições, materiais ou ambientes que não estejam no contexto recebido.
+5. Se o contexto for insuficiente, descreva apenas o elemento construtivo de forma genérica e correta. Nunca preencha lacuna com suposição.
+6. Não comece com "Figura", "Foto" ou numeração — isso é acrescentado pelo documento.
+
+Retorne APENAS o texto da legenda, sem aspas e sem ponto final duplicado.`;
+
 export async function gerarLegendaFoto(
   descricaoContexto: string,
   plano: Plano,
 ): Promise<string> {
-  const prompts: Record<Plano, string> = {
-    GRATUITO: `
-Gere uma legenda técnica curta (máximo 15 palavras) para uma foto de vistoria de imóvel.
-Contexto: "${descricaoContexto}"
-Retorne APENAS a legenda, sem numeração.
-`,
-    PROFISSIONAL: `
-Gere uma legenda técnica formal para uma foto de laudo de engenharia.
-Contexto: "${descricaoContexto}"
-A legenda deve ter entre 10-20 palavras, em linguagem técnica.
-Retorne APENAS a legenda.
-`,
-    PERITO: `
-Gere uma legenda técnica pericial para uma foto de laudo de engenharia.
-Contexto: "${descricaoContexto}"
-A legenda deve ser precisa, técnica, com referência ao elemento construtivo fotografado.
-Retorne APENAS a legenda.
-`,
-  };
+  const usuario = `CONTEXTO DA ANOMALIA:
+${descricaoContexto}`;
 
-  return chamarOpenRouter(prompts[plano], 0.4);
+  let ultimoErro: unknown;
+  for (const { modelo } of cadeiaEnriquecimento(plano)) {
+    try {
+      const r = await chamarIA({
+        sistema: PREFIXO_LEGENDA,
+        usuario,
+        modelo,
+        temperatura: 0.3,
+        maxTokens: 160,
+      });
+      const t = r.conteudo.trim().replace(/^["“']|["”']$/g, "");
+      if (t) return t;
+      throw new Error("legenda vazia");
+    } catch (err) {
+      ultimoErro = err;
+    }
+  }
+  throw ultimoErro instanceof Error ? ultimoErro : new Error("Falha ao gerar legenda");
 }
 
 // --- gerarConclusaoLaudo --------------------------------------------------

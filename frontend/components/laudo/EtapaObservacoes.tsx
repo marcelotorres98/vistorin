@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Loader2, Plus, RefreshCw, Sparkles } from "lucide-react";
+import { AlertTriangle, Loader2, Plus, RefreshCw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import type { ObservacaoItem, Plano, Template } from "@/types/laudo";
 import { useApi } from "@/lib/useApi";
@@ -45,6 +45,21 @@ export function EtapaObservacoes({
   // Pendentes = já têm texto do perito, mas ainda não passaram pela IA.
   const pendentes = observacoes.filter((o) => o.texto.trim() && !o.textoEnriquecido);
 
+  /**
+   * A conclusão é escrita a partir das anomalias — inclusive do grau de risco.
+   * Mexer em qualquer uma delas depois de gerar a conclusão a invalida, e o
+   * guard bloqueia o export. Antes, a descoberta só acontecia na tela de gerar
+   * PDF; aqui o aviso aparece onde a causa está.
+   */
+  const fonteConclusao = observacoes
+    .map((o) => `${o.id}|${o.criticidade ?? ""}|${(o.textoEnriquecido || o.texto || "").trim()}`)
+    .join("\n");
+  const fonteQuandoGerou = useRef<string | null>(null);
+  const conclusaoDesatualizada =
+    Boolean(conclusao.trim()) &&
+    fonteQuandoGerou.current !== null &&
+    fonteQuandoGerou.current !== fonteConclusao;
+
   // Salva a conclusão editada com debounce de 1s
   useEffect(() => {
     if (!conclusaoTocada.current || !laudoId) return;
@@ -72,6 +87,7 @@ export function EtapaObservacoes({
         laudoId,
       });
       conclusaoTocada.current = false; // já salvo pelo backend
+      fonteQuandoGerou.current = fonteConclusao; // marco para detectar mudanças
       setConclusao(gerada);
       toast.success("Conclusão gerada.");
     } catch (err) {
@@ -190,37 +206,80 @@ export function EtapaObservacoes({
     }
   }
 
-  function removerFoto(id: string) {
-    const arr = observacoes.map((o) =>
-      o.id === id ? { ...o, imagemUrl: undefined, legenda: undefined } : o,
-    );
+  /**
+   * Remove uma foto pelo índice na lista unificada (principal + adicionais).
+   * Se a principal sai, a primeira adicional é promovida — assim `imagemUrl`
+   * nunca fica vazio com adicionais órfãs penduradas.
+   */
+  function removerFoto(id: string, indiceFoto: number) {
+    const arr = observacoes.map((o) => {
+      if (o.id !== id) return o;
+      if (indiceFoto === 0 && o.imagemUrl) {
+        const [proxima, ...resto] = o.imagens ?? [];
+        return { ...o, imagemUrl: proxima?.url, legenda: proxima?.legenda, imagens: resto };
+      }
+      const k = o.imagemUrl ? indiceFoto - 1 : indiceFoto;
+      return { ...o, imagens: (o.imagens ?? []).filter((_, j) => j !== k) };
+    });
     onChange(arr);
     persistirArray(arr);
     toast.success("Foto removida.");
   }
 
-  async function enviarFoto(id: string, file: File) {
+  async function enviarFoto(id: string, files: File[]) {
     try {
-      const url = await uploadFoto(file);
-      const arr = observacoes.map((o) => (o.id === id ? { ...o, imagemUrl: url } : o));
+      const urls = await Promise.all(files.map(uploadFoto));
+      const arr = observacoes.map((o) => {
+        if (o.id !== id) return o;
+        // A primeira foto ocupa `imagemUrl` (campo antigo); o resto vai para
+        // `imagens`, o que mantém legíveis os laudos gravados antes disso.
+        const [primeira, ...resto] = urls;
+        if (!o.imagemUrl) {
+          return { ...o, imagemUrl: primeira, imagens: [...(o.imagens ?? []), ...resto.map((url) => ({ url }))] };
+        }
+        return { ...o, imagens: [...(o.imagens ?? []), ...urls.map((url) => ({ url }))] };
+      });
       onChange(arr);
       await persistirArray(arr);
-      toast.success("Foto adicionada.");
+      toast.success(files.length > 1 ? `${files.length} fotos adicionadas.` : "Foto adicionada.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Falha no upload da foto.");
     }
   }
 
-  async function gerarLegenda(id: string) {
+  async function gerarLegenda(id: string, indiceFoto: number) {
     const obs = observacoes.find((o) => o.id === id);
-    if (!obs?.imagemUrl) return;
+    if (!obs) return;
+    if (!obs.texto.trim()) {
+      toast.error("Escreva o que foi observado antes — sem isso a legenda sai genérica.");
+      return;
+    }
+    const fotos = [
+      ...(obs.imagemUrl ? [{ url: obs.imagemUrl }] : []),
+      ...(obs.imagens ?? []),
+    ];
+    const alvo = fotos[indiceFoto];
+    if (!alvo) return;
+
     try {
       const { legenda } = await api.post<{ legenda: string }>("/api/ia/legenda", {
-        imagemUrl: obs.imagemUrl,
+        imagemUrl: alvo.url,
         contexto: obs.textoEnriquecido || obs.texto,
         tipoLaudo: template.nome,
+        // O mesmo contexto do enriquecimento: sem ele a legenda descreve um
+        // elemento genérico e sai desconexa da foto.
+        ambiente: obs.ambiente || undefined,
+        sistema: obs.sistema || undefined,
       });
-      const arr = observacoes.map((o) => (o.id === id ? { ...o, legenda } : o));
+
+      const arr = observacoes.map((o) => {
+        if (o.id !== id) return o;
+        if (indiceFoto === 0 && o.imagemUrl) return { ...o, legenda };
+        const extras = [...(o.imagens ?? [])];
+        const k = o.imagemUrl ? indiceFoto - 1 : indiceFoto;
+        extras[k] = { ...extras[k], legenda };
+        return { ...o, imagens: extras };
+      });
       onChange(arr);
       await persistirArray(arr);
       toast.success("Legenda gerada.");
@@ -284,6 +343,29 @@ export function EtapaObservacoes({
             Gerada com base em todas as observações registradas.
           </p>
         </div>
+
+        {conclusaoDesatualizada && (
+          <div className="mb-3 rounded-md border border-amber-300 bg-amber-50 p-3">
+            <p className="flex items-center gap-1.5 text-sm font-medium text-amber-900">
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              A conclusão não reflete mais as anomalias
+            </p>
+            <p className="mt-1 text-sm text-amber-900/80">
+              Você alterou o texto ou o grau de risco de alguma anomalia depois de gerar a conclusão.
+              Regenere antes de exportar — o laudo não sai enquanto os dois discordarem.
+            </p>
+            <Button
+              variant="accent"
+              size="sm"
+              className="mt-2"
+              onClick={gerarConclusao}
+              disabled={gerandoConclusao}
+            >
+              {gerandoConclusao ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+              Regenerar conclusão
+            </Button>
+          </div>
+        )}
 
         <PlanoGate planoNecessario="PROFISSIONAL" planoAtual={plano}>
           {conclusao ? (

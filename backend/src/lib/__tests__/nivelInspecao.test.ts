@@ -11,14 +11,33 @@ test("são três níveis, conforme a Norma IBAPE 2012 item 6.1", () => {
 });
 
 test("normaliza as variações que o formulário produz", () => {
+  // Este é o valor que o formulário realmente grava — a primeira versão da
+  // função devolvia undefined aqui e a seção saía sem nível adotado.
+  assert.equal(normalizarNivel("Nível 1 — baixa complexidade"), "1");
+  assert.equal(normalizarNivel("Nível 2 — média complexidade"), "2");
+  assert.equal(normalizarNivel("Nível 3 — alta complexidade"), "3");
+
   assert.equal(normalizarNivel("2"), "2");
-  assert.equal(normalizarNivel("Nível 2 — média complexidade"), undefined); // não termina em dígito
   assert.equal(normalizarNivel("Nível 2"), "2");
   assert.equal(normalizarNivel("NIVEL 3"), "3");
   assert.equal(normalizarNivel(" 1 "), "1");
   assert.equal(normalizarNivel("4"), undefined);
   assert.equal(normalizarNivel(""), undefined);
   assert.equal(normalizarNivel(null), undefined);
+});
+
+test("não confunde outro número da frase com o nível", () => {
+  assert.equal(normalizarNivel("Nível 2 — edificação com 3 pavimentos"), "2");
+});
+
+test("todas as opções do formulário são reconhecidas", () => {
+  // Trava o contrato com frontend/lib/templates/inspecao-predial.ts.
+  const opcoes = [
+    "Nível 1 — baixa complexidade",
+    "Nível 2 — média complexidade",
+    "Nível 3 — alta complexidade",
+  ];
+  assert.deepEqual(opcoes.map(normalizarNivel), ["1", "2", "3"]);
 });
 
 test("a frase de adoção nomeia o nível escolhido", () => {

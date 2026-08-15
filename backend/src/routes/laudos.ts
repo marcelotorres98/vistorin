@@ -61,6 +61,8 @@ const criarLaudoSchema = dadosGeraisSchema.extend({
 const observacaoSchema = z
   .object({
     id: z.string().min(1),
+    /** Título escrito pelo perito — nunca gerado por IA. */
+    titulo: z.string().optional(),
     texto: z.string(),
     textoEnriquecido: z.string().optional(),
     diagnostico: z.string().optional(),
@@ -75,9 +77,15 @@ const observacaoSchema = z
     escalaVersao: z.number().optional(),
     // Prazo definido pelo perito; sobrepõe a tabela por criticidade.
     prazoIntervencao: z.string().optional(),
+    // referenciaNBR: mantido no schema para não invalidar laudos gravados
+    // antes da remoção; não é mais coletado nem impresso.
     referenciaNBR: z.string().optional(),
     imagemUrl: z.string().optional(),
     legenda: z.string().optional(),
+    /** Fotos adicionais além da principal. */
+    imagens: z
+      .array(z.object({ url: z.string(), legenda: z.string().optional() }))
+      .optional(),
     // Campos estruturados de entrada (Fase 2.3)
     ambiente: z.string().optional(),
     sistema: z.string().optional(),

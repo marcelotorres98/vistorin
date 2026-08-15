@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Loader2, RotateCcw, Trash2 } from "lucide-react";
+import { Loader2, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useApi } from "@/lib/useApi";
 import { Button } from "@/components/ui/button";
@@ -94,6 +94,18 @@ export function EncerramentoLaudo({ laudoId }: Props) {
     setTocado(true);
     setLimitacoes(dados.limitacoesPadrao.join("\n"));
   }
+
+  // O backend guarda as ressalvas como texto, uma por linha. A tela edita cada
+  // uma em separado e reserializa — o formato persistido não muda.
+  const itens = limitacoes.trim() ? limitacoes.split("\n") : [];
+  const gravarItens = (novos: string[]) => {
+    setTocado(true);
+    setLimitacoes(novos.join("\n"));
+  };
+  const alterarItem = (i: number, valor: string) =>
+    gravarItens(itens.map((x, j) => (j === i ? valor.replace(/\n/g, " ") : x)));
+  const removerItem = (i: number) => gravarItens(itens.filter((_, j) => j !== i));
+  const adicionarItem = () => gravarItens([...itens, ""]);
 
   if (!laudoId) {
     return (
@@ -211,28 +223,55 @@ export function EncerramentoLaudo({ laudoId }: Props) {
           </div>
         )}
 
-        <AutoTextarea
-          value={limitacoes}
-          placeholder="Uma ressalva por linha. Ex.: Não foi possível acessar a laje de cobertura por ausência de escada fixa."
-          onChange={(e) => {
-            setTocado(true);
-            setLimitacoes(e.target.value);
-          }}
-        />
-        {limitacoes.trim() && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="mt-2"
-            onClick={() => {
-              setTocado(true);
-              setLimitacoes("");
-            }}
-          >
-            <RotateCcw className="h-4 w-4" />
-            Voltar ao texto padrão
-          </Button>
+        {/* Uma caixa por ressalva, não um bloco de texto cru: cada linha vira
+            um item do laudo, e a tela mostra isso em vez de pedir que o perito
+            adivinhe onde quebrar. */}
+        {itens.length > 0 && (
+          <ul className="mb-2 space-y-2">
+            {itens.map((item, i) => (
+              <li key={i} className="flex items-start gap-2">
+                <span className="mt-2.5 w-5 shrink-0 text-right text-xs tabular-nums text-ink-secondary">
+                  {i + 1}.
+                </span>
+                <AutoTextarea
+                  value={item}
+                  alturaMaxima={200}
+                  placeholder="Descreva a ressalva"
+                  onChange={(e) => alterarItem(i, e.target.value)}
+                />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="mt-1 shrink-0 text-muted-foreground hover:text-destructive"
+                  onClick={() => removerItem(i)}
+                  title="Remover ressalva"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </li>
+            ))}
+          </ul>
         )}
+
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" onClick={adicionarItem}>
+            <Plus className="h-4 w-4" />
+            Adicionar ressalva
+          </Button>
+          {limitacoes.trim() && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setTocado(true);
+                setLimitacoes("");
+              }}
+            >
+              <RotateCcw className="h-4 w-4" />
+              Voltar ao texto padrão
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   );

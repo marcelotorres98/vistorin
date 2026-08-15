@@ -52,11 +52,24 @@ export function ehNivelInspecao(v: unknown): v is NivelInspecao {
   return typeof v === "string" && (NIVEIS_INSPECAO as readonly string[]).includes(v);
 }
 
-/** Aceita "2", "Nível 2", "NIVEL 2", "nivel2". Devolve undefined se não casar. */
+/**
+ * Aceita "2", "Nível 2", "NIVEL 2" e — o que o formulário de fato grava —
+ * "Nível 2 — média complexidade".
+ *
+ * A primeira versão exigia o dígito no FIM da string e devolvia undefined para
+ * o valor real do formulário, fazendo a seção normativa sair sem nível adotado.
+ * Procura o dígito logo após "nível"; sem isso, um dígito solto na string.
+ */
 export function normalizarNivel(valor: unknown): NivelInspecao | undefined {
   if (typeof valor !== "string") return undefined;
-  const m = valor.trim().match(/([123])\s*$/);
-  return m && ehNivelInspecao(m[1]) ? m[1] : undefined;
+  const s = valor.trim();
+  if (!s) return undefined;
+
+  const comRotulo = s.match(/n[íi]vel\s*([123])\b/i);
+  if (comRotulo) return comRotulo[1] as NivelInspecao;
+
+  const soDigito = s.match(/^\s*([123])\s*$/);
+  return soDigito ? (soDigito[1] as NivelInspecao) : undefined;
 }
 
 /**

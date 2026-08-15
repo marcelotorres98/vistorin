@@ -8,9 +8,12 @@ import { cadeiaEnriquecimento, PROMPT_VERSION } from "../lib/modelosIA.js";
 export const SISTEMAS = [
   "Estrutura",
   "Cobertura",
+  "Forro",
   "Vedações verticais",
   "Impermeabilização",
   "Instalações hidráulicas",
+  "Instalações sanitárias",
+  "Instalações pluviais",
   "Instalações elétricas",
   "Esquadrias",
   "Fachadas e revestimentos",
@@ -98,7 +101,7 @@ FORMATO:
 - constatacao: o que foi observado, reescrito com precisão técnica. Não repita o diagnóstico.
 - diagnostico: a manifestação patológica identificada e seu mecanismo.
 - causa_provavel: origem provável, admitindo hipótese quando for o caso.
-- recomendacao: prescrição objetiva de intervenção ou monitoramento.
+- recomendacao: prescrição objetiva de intervenção ou monitoramento. SEJA DIRETO: no máximo 2 frases. Diga O QUE fazer, na ordem de execução, sem justificar, sem repetir o diagnóstico e sem explicar o mecanismo da patologia. Nada de "recomenda-se avaliar a possibilidade de"; escreva o verbo da ação.
 - informacoes_faltantes: perguntas curtas e objetivas ao perito. Lista vazia se nada faltar. Este campo NUNCA aparece no laudo — é uso interno.`;
 
 interface EntradaEnriquecimento {
