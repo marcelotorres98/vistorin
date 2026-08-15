@@ -10,8 +10,11 @@ const Label = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <LabelPrimitive.Root
     ref={ref}
+    // Rótulo de campo: Condensed 11 em caixa alta, com letter-spacing.
+    // É o que dá ao formulário a leitura de prancha técnica.
     className={cn(
-      "text-sm font-medium leading-none text-navy peer-disabled:cursor-not-allowed peer-disabled:opacity-70",
+      "block font-display text-[11px] uppercase leading-none tracking-[0.16em] text-cinza-600",
+      "peer-disabled:cursor-not-allowed peer-disabled:opacity-70",
       className,
     )}
     {...props}

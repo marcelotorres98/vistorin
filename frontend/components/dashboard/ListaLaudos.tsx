@@ -137,27 +137,35 @@ export function ListaLaudos() {
 
   return (
     <div className="space-y-5">
-      {gratuito ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-baseline gap-2 rounded-md border border-border bg-white px-4 py-2 shadow-card">
-            <span className="font-tech text-2xl font-medium text-navy-900">
-              {usadosMes} de {limite}
-            </span>
-            <span className="text-sm text-ink-secondary">laudos este mês</span>
+      {/* Régua de contadores: células com fios internos, não caixas soltas. */}
+      <div className="grid grid-cols-2 border border-fio bg-white sm:grid-cols-4">
+        <Celula valor={laudos.length} rotulo="Laudos" />
+        <Celula valor={gerados} rotulo="Gerados" cor="text-estado-gerado" />
+        <Celula valor={rascunhos} rotulo="Rascunhos" cor="text-estado-rascunho" />
+        {gratuito ? (
+          <div className="flex flex-col justify-between gap-2 border-fio p-5 sm:border-l">
+            <div>
+              <p className="kicker">Cota do mês</p>
+              <p className="mt-2 font-display text-[32px] font-semibold leading-none text-aco-900">
+                {usadosMes} <span className="text-cinza-500">de {limite}</span>
+              </p>
+            </div>
+            <Link
+              href="/planos"
+              className="font-display text-[11px] uppercase tracking-[0.14em] text-aco hover:text-aco-700"
+            >
+              Fazer upgrade →
+            </Link>
           </div>
-          <Button asChild variant="outline" size="sm">
-            <Link href="/planos">Fazer upgrade →</Link>
-          </Button>
-        </div>
-      ) : (
-        <div className="flex flex-wrap gap-3">
-          <Stat valor={laudos.length} rotulo="laudos" />
-          <Stat valor={gerados} rotulo="gerados" cor="text-success" />
-          <Stat valor={rascunhos} rotulo="rascunhos" cor="text-warning" />
-        </div>
-      )}
+        ) : (
+          <Celula
+            valor={laudos.length ? new Date(laudos[0].atualizadoEm).toLocaleDateString("pt-BR") : "—"}
+            rotulo="Último registro"
+          />
+        )}
+      </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-[22px] sm:grid-cols-2 lg:grid-cols-3">
         {laudos.map((laudo) => (
           <CardLaudo
             key={laudo.id}
@@ -168,9 +176,9 @@ export function ListaLaudos() {
       </div>
 
       {aExcluir && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/40 p-4">
-          <div className="w-full max-w-sm rounded-lg border border-border bg-white p-6 shadow-elevated">
-            <h3 className="font-display text-lg font-semibold text-navy-900">Excluir laudo?</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-aco-900/50 p-4">
+          <div className="w-full max-w-sm border border-fio bg-white p-6">
+            <h3 className="font-display text-[23px] font-semibold text-aco-900">Excluir laudo?</h3>
             <p className="mt-2 text-sm text-ink-secondary">
               <span className="font-tech text-navy-900">{aExcluir.numeroLaudo}</span> —{" "}
               {templateExcluir?.nome ?? aExcluir.tipo} · {aExcluir.cliente}
@@ -191,11 +199,25 @@ export function ListaLaudos() {
   );
 }
 
-function Stat({ valor, rotulo, cor = "text-navy-900" }: { valor: number; rotulo: string; cor?: string }) {
+/**
+ * Célula da régua de contadores. Rótulo em cima, numeral Condensed 32 embaixo
+ * — a leitura vai do que a coisa é para quanto dela existe.
+ */
+function Celula({
+  valor,
+  rotulo,
+  cor = "text-aco-900",
+}: {
+  valor: number | string;
+  rotulo: string;
+  cor?: string;
+}) {
   return (
-    <div className="flex items-baseline gap-2 rounded-md border border-border bg-white px-4 py-2 shadow-card">
-      <span className={`font-tech text-2xl font-medium ${cor}`}>{valor}</span>
-      <span className="text-sm text-ink-secondary">{rotulo}</span>
+    <div className="border-fio p-5 [&:not(:first-child)]:border-l">
+      <p className="kicker">{rotulo}</p>
+      <p className={`mt-2 font-display text-[32px] font-semibold leading-none tabular-nums ${cor}`}>
+        {valor}
+      </p>
     </div>
   );
 }

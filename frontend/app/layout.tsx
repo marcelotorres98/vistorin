@@ -1,27 +1,24 @@
 import type { Metadata } from "next";
-import { Inter, IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
+import { Barlow, Barlow_Condensed } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Analytics } from "@vercel/analytics/react";
 import { Toaster } from "sonner";
 import "./globals.css";
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-const plexSans = IBM_Plex_Sans({
+// Barlow (corpo) e Barlow Condensed (títulos e rótulos) — as duas do design
+// system Industry. next/font hospeda os arquivos junto com o app: sem chamada
+// ao Google em runtime e sem salto de layout.
+const barlow = Barlow({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-display",
+  variable: "--font-barlow",
   display: "swap",
 });
 
-const plexMono = IBM_Plex_Mono({
+const barlowCondensed = Barlow_Condensed({
   subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-mono",
+  weight: ["400", "500", "600"],
+  variable: "--font-barlow-condensed",
   display: "swap",
 });
 
@@ -56,7 +53,7 @@ export default function RootLayout({
 }) {
   return (
     <ClerkProvider signInFallbackRedirectUrl="/dashboard" signUpFallbackRedirectUrl="/dashboard">
-      <html lang="pt-BR" className={`${inter.variable} ${plexSans.variable} ${plexMono.variable}`}>
+      <html lang="pt-BR" className={`${barlow.variable} ${barlowCondensed.variable}`}>
         <body className="font-sans antialiased">
           {children}
           <Toaster richColors position="top-right" />

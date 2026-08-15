@@ -4,31 +4,12 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { UserButton } from "@clerk/nextjs";
+import { Menu, X } from "lucide-react";
 import type { Plano } from "@/types/laudo";
 import { useApi } from "@/lib/useApi";
 import { cn } from "@/lib/utils";
+import { LockupVistorin } from "./Marca";
 import { PlanoBadge } from "./PlanoBadge";
-
-function Logo({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden>
-      <rect x="4" y="3" width="16" height="18" rx="2" stroke="currentColor" strokeWidth="1.5" />
-      <path
-        d="M9 3.5h6V6a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V3.5z"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-      <path
-        d="m8.5 13 2.2 2.2L15.5 11"
-        stroke="#2563EB"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
 
 const LINKS = [
   { href: "/dashboard", label: "Meus laudos" },
@@ -37,10 +18,17 @@ const LINKS = [
   { href: "/configuracoes", label: "Configurações" },
 ];
 
+/**
+ * Barra superior em campo escuro — o elemento que ancora a identidade em todas
+ * as telas do app. Item ativo em papel com fio de aço embaixo.
+ *
+ * Abaixo de 768px a nav colapsa: o formulário é usado em campo, no celular.
+ */
 export function Header() {
   const api = useApi();
   const pathname = usePathname();
   const [plano, setPlano] = useState<Plano | null>(null);
+  const [menuAberto, setMenuAberto] = useState(false);
 
   useEffect(() => {
     api
@@ -50,40 +38,81 @@ export function Header() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return (
-    <header className="sticky top-0 z-40 h-14 border-b border-border bg-white">
-      <div className="container flex h-full items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Link href="/dashboard" className="flex items-center gap-2 font-display font-semibold text-navy-900">
-            <Logo className="h-6 w-6 text-navy-900" />
-            Vistorin
-          </Link>
-          {plano && <PlanoBadge plano={plano} />}
-        </div>
+  // Fecha o menu ao navegar.
+  useEffect(() => setMenuAberto(false), [pathname]);
 
-        <nav className="flex items-center gap-1">
+  return (
+    <header className="sticky top-0 z-40 border-b border-papel/[0.16] bg-aco-900">
+      <div className="flex items-center gap-4 px-5 py-[18px] md:px-gutter">
+        <Link href="/dashboard" aria-label="Vistorin — meus laudos">
+          <LockupVistorin tom="claro" />
+        </Link>
+        {plano && <PlanoBadge plano={plano} />}
+
+        <nav className="ml-auto hidden items-center gap-1 md:flex">
           {LINKS.map((l) => {
             const ativo = pathname === l.href || (pathname?.startsWith(l.href + "/") ?? false);
             return (
               <Link
                 key={l.href}
                 href={l.href}
+                aria-current={ativo ? "page" : undefined}
                 className={cn(
-                  "rounded-sm px-3 py-2 text-sm font-medium transition-colors",
+                  "px-3 py-2 text-[14px] transition-colors",
                   ativo
-                    ? "text-navy-900 underline decoration-accent decoration-2 underline-offset-[6px]"
-                    : "text-ink-secondary hover:text-navy-900",
+                    ? "border-b-2 border-aco text-papel"
+                    : "border-b-2 border-transparent text-aco-200 hover:text-papel",
                 )}
               >
                 {l.label}
               </Link>
             );
           })}
-          <div className="ml-2">
-            <UserButton afterSignOutUrl="/" />
+          <div className="ml-3">
+            <UserButton
+              afterSignOutUrl="/"
+              appearance={{ elements: { avatarBox: "h-8 w-8 rounded-none" } }}
+            />
           </div>
         </nav>
+
+        <button
+          type="button"
+          onClick={() => setMenuAberto((a) => !a)}
+          aria-expanded={menuAberto}
+          aria-label={menuAberto ? "Fechar menu" : "Abrir menu"}
+          className="ml-auto flex h-11 w-11 items-center justify-center text-papel md:hidden"
+        >
+          {menuAberto ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </button>
       </div>
+
+      {menuAberto && (
+        <nav className="border-t border-papel/[0.16] px-5 pb-4 md:hidden">
+          {LINKS.map((l) => {
+            const ativo = pathname === l.href || (pathname?.startsWith(l.href + "/") ?? false);
+            return (
+              <Link
+                key={l.href}
+                href={l.href}
+                aria-current={ativo ? "page" : undefined}
+                className={cn(
+                  "flex min-h-[44px] items-center border-l-2 pl-3 text-[15px]",
+                  ativo ? "border-aco text-papel" : "border-transparent text-aco-200",
+                )}
+              >
+                {l.label}
+              </Link>
+            );
+          })}
+          <div className="mt-3 border-t border-papel/[0.16] pt-3">
+            <UserButton
+              afterSignOutUrl="/"
+              appearance={{ elements: { avatarBox: "h-8 w-8 rounded-none" } }}
+            />
+          </div>
+        </nav>
+      )}
     </header>
   );
 }

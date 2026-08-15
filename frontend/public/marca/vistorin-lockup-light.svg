@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 190 32" width="190" height="32" fill="none" role="img" aria-label="Vistorin — laudos e inspeções">
+  
+  <g transform="translate(0 1)">
+    <path d="M11.5 2h5v12h-5V2Z" fill="none" stroke="#f2f2f3" stroke-width="1.2" stroke-opacity=".75"></path>
+    <path d="M12.8 4.4h2.4M12.8 6.6h2.4M12.8 8.8h2.4M12.8 11h2.4" stroke="#f2f2f3" stroke-width="1" stroke-opacity=".5"></path>
+    <path d="M0 2h6.8l6.7 18L20.2 2H27L16.9 28h-6.8L0 2Z" fill="#f2f2f3"></path>
+    <path d="M9.4 13.4l4.2 5.4L22.4 4.6" stroke="#5980a6" stroke-width="3.4" stroke-linecap="square" stroke-linejoin="miter" fill="none"></path>
+  </g>
+  <text x="38" y="17" font-family="Barlow Condensed, sans-serif" font-weight="600" font-size="21" letter-spacing="1.7" fill="#f2f2f3">VISTORIN</text>
+  <text x="38" y="28" font-family="Barlow Condensed, sans-serif" font-weight="400" font-size="9.5" letter-spacing="1.9" fill="#b5d9fd">LAUDOS E INSPEÇÕES</text>
+</svg>

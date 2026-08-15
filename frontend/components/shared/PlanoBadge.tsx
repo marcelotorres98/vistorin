@@ -1,22 +1,17 @@
 import type { Plano } from "@/types/laudo";
 import { cn } from "@/lib/utils";
 
-const INFO: Record<Plano, { label: string; cls: string; dot: string }> = {
-  GRATUITO: {
-    label: "Gratuito",
-    cls: "bg-navy-100 text-ink-secondary border-border",
-    dot: "bg-border-strong",
-  },
-  PROFISSIONAL: {
-    label: "Profissional",
-    cls: "bg-accent/10 text-accent border-accent/40",
-    dot: "bg-accent",
-  },
-  PERITO: {
-    label: "Perito",
-    cls: "bg-critical/10 text-critical border-critical/40",
-    dot: "bg-critical",
-  },
+/**
+ * Selo do plano na barra superior.
+ *
+ * Fica sobre campo escuro, então usa os tons claros da rampa. O roxo é cor de
+ * ESTADO reservada ao plano — não aparece em botão, link ou decoração.
+ * Ponto quadrado 6×6, como todo indicador de status do sistema.
+ */
+const INFO: Record<Plano, { label: string; texto: string; ponto: string }> = {
+  GRATUITO: { label: "Gratuito", texto: "text-aco-200", ponto: "bg-aco-300" },
+  PROFISSIONAL: { label: "Profissional", texto: "text-aco-300", ponto: "bg-aco" },
+  PERITO: { label: "Perito", texto: "text-estado-plano-texto", ponto: "bg-estado-plano" },
 };
 
 export function PlanoBadge({ plano, className }: { plano: Plano; className?: string }) {
@@ -24,12 +19,13 @@ export function PlanoBadge({ plano, className }: { plano: Plano; className?: str
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 font-tech text-[11px] font-medium uppercase tracking-wider",
-        info.cls,
+        "inline-flex items-center gap-2 border border-papel/25 px-2.5 py-1",
+        "font-display text-[11px] uppercase leading-none tracking-[0.16em]",
+        info.texto,
         className,
       )}
     >
-      <span className={cn("h-1.5 w-1.5 rounded-full", info.dot)} />
+      <span aria-hidden className={cn("h-1.5 w-1.5", info.ponto)} />
       {info.label}
     </span>
   );

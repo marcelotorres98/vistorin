@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 30" width="34" height="30" fill="none" role="img" aria-label="Vistorin">
+  <path d="M11.5 2h5v12h-5V2Z" fill="none" stroke="currentColor" stroke-width="1.2"></path>
+  <path d="M12.8 4.4h2.4M12.8 6.6h2.4M12.8 8.8h2.4M12.8 11h2.4" stroke="currentColor" stroke-width="1" stroke-opacity=".5"></path>
+  <path d="M0 2h6.8l6.7 18L20.2 2H27L16.9 28h-6.8L0 2Z" fill="currentColor"></path>
+  <path d="M9.4 13.4l4.2 5.4L22.4 4.6" stroke="currentColor" stroke-width="3.4" stroke-linecap="square" stroke-linejoin="miter" fill="none"></path>
+</svg>

@@ -10,11 +10,13 @@ import { useApi } from "@/lib/useApi";
 import { cn } from "@/lib/utils";
 import { IconeLaudo } from "@/components/laudo/IconesLaudo";
 import { Button } from "@/components/ui/button";
+import { Blueprint } from "@/components/ui/blueprint";
 
+/** Padrão de status: quadrado 6×6 na cor cheia + rótulo na mesma cor. */
 const STATUS: Record<StatusLaudo, { label: string; dot: string; texto: string }> = {
-  RASCUNHO: { label: "Rascunho", dot: "bg-warning", texto: "text-warning" },
-  GERADO: { label: "Gerado", dot: "bg-success", texto: "text-success" },
-  FINALIZADO: { label: "Finalizado", dot: "bg-accent", texto: "text-accent" },
+  RASCUNHO: { label: "Rascunho", dot: "bg-estado-rascunho", texto: "text-estado-rascunho" },
+  GERADO: { label: "Gerado", dot: "bg-estado-gerado", texto: "text-estado-gerado" },
+  FINALIZADO: { label: "Finalizado", dot: "bg-aco-900", texto: "text-aco-900" },
 };
 
 export function CardLaudo({
@@ -52,38 +54,52 @@ export function CardLaudo({
   }
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-md border border-border border-l-[3px] border-l-accent bg-white shadow-card transition-shadow hover:shadow-elevated">
-      <div className="flex items-start justify-between gap-2 p-5 pb-3">
+    // Card clicável do sistema: faixa de aço à esquerda, hairline, canto reto.
+    // Hover troca o fundo e escurece a faixa — sem elevação, sem sombra.
+    <Blueprint
+      faixa
+      className="group flex flex-col bg-white transition-colors hover:border-l-aco-900 hover:bg-superficie"
+    >
+      <div className="flex items-start justify-between gap-3 px-6 py-5">
         <div className="flex items-start gap-3">
-          <IconeLaudo tipo={ENUM_PARA_TIPO[laudo.tipo]} className="mt-0.5 h-7 w-7 shrink-0 text-accent" />
-          <div>
-            <h3 className="font-display font-semibold leading-tight text-navy-900">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center bg-aco-900">
+            <IconeLaudo tipo={ENUM_PARA_TIPO[laudo.tipo]} className="h-5 w-5 text-papel" />
+          </span>
+          <div className="min-w-0">
+            <h3 className="font-display text-[21px] font-semibold leading-[1.15] text-aco-900">
               {template?.nome ?? laudo.tipo}
             </h3>
             {laudo.numeroLaudo && (
-              <span className="font-tech text-xs text-ink-muted">{laudo.numeroLaudo}</span>
+              <span className="font-tech text-[13px] text-cinza-600">{laudo.numeroLaudo}</span>
             )}
           </div>
         </div>
-        <span className={cn("flex items-center gap-1.5 text-xs font-medium", status.texto)}>
-          <span className={cn("h-2 w-2 rounded-full", status.dot)} />
+        <span
+          className={cn(
+            "flex shrink-0 items-center gap-1.5 font-display text-[11px] uppercase tracking-[0.14em]",
+            status.texto,
+          )}
+        >
+          <span aria-hidden className={cn("h-1.5 w-1.5", status.dot)} />
           {status.label}
         </span>
       </div>
 
-      <div className="space-y-1.5 px-5 pb-4 text-sm">
-        <p className="font-medium text-ink">{laudo.cliente}</p>
-        <p className="flex items-center gap-1.5 text-ink-secondary">
-          <MapPin className="h-3.5 w-3.5 shrink-0" />
+      <div className="space-y-2 px-6 pb-5 text-[14px]">
+        <p className="font-medium text-tinta">{laudo.cliente}</p>
+        <p className="flex items-center gap-2 text-cinza-700">
+          <MapPin className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
           <span className="line-clamp-1">{laudo.endereco}</span>
         </p>
-        <p className="flex items-center gap-1.5 font-tech text-ink-secondary">
-          <Calendar className="h-3.5 w-3.5 shrink-0" />
-          {new Date(laudo.dataVistoria).toLocaleDateString("pt-BR")}
+        <p className="flex items-center gap-2 text-cinza-700">
+          <Calendar className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+          <span className="tabular-nums">
+            {new Date(laudo.dataVistoria).toLocaleDateString("pt-BR")}
+          </span>
         </p>
       </div>
 
-      <div className="mt-auto flex items-center gap-2 border-t border-border px-3 py-2.5">
+      <div className="mt-auto flex items-center gap-1 border-t border-fio px-4 py-2.5">
         <Button asChild variant="ghost" size="sm">
           <Link href={`/laudo/${laudo.id}`}>Visualizar</Link>
         </Button>
@@ -96,7 +112,7 @@ export function CardLaudo({
         <div className="ml-auto flex items-center">
           <Button asChild variant="ghost" size="icon" aria-label="Editar laudo">
             <Link href={`/laudo/${laudo.id}/editar`}>
-              <Pencil className="h-4 w-4 text-ink-secondary" />
+              <Pencil className="h-4 w-4 text-cinza-600" />
             </Link>
           </Button>
           <Button
@@ -105,10 +121,10 @@ export function CardLaudo({
             aria-label="Excluir laudo"
             onClick={() => onExcluir(laudo.id)}
           >
-            <Trash2 className="h-4 w-4 text-ink-secondary" />
+            <Trash2 className="h-4 w-4 text-cinza-600" />
           </Button>
         </div>
       </div>
-    </div>
+    </Blueprint>
   );
 }

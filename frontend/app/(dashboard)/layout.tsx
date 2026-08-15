@@ -6,9 +6,13 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen flex-col bg-navy-100">
+    // Papel em toda a área de conteúdo; a barra é o único campo escuro.
+    // Gutter de 56px a partir de 1024px, 20px no celular (uso em campo).
+    <div className="flex min-h-screen flex-col bg-papel">
       <Header />
-      <main className="container flex-1 py-8">{children}</main>
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-5 py-8 md:px-8 lg:px-gutter lg:pb-[72px] lg:pt-11">
+        {children}
+      </main>
     </div>
   );
 }
