@@ -50,3 +50,8 @@ _out_*.pdf
 _rev*.pdf
 _wm.png
 _t.txt
+
+# Textos de normas extraidos para leitura — obra protegida, nunca versionar
+_ibape.txt
+_nbr.txt
+*.norma.txt
