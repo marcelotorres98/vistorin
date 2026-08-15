@@ -50,7 +50,9 @@ export const CAMPOS_POR_TIPO: Record<TipoLaudo, CampoLabel[]> = {
     { id: "possuiSPDA", label: "Possui SPDA (Para-raios) — NBR 5419" },
     { id: "possuiART", label: "Possui ART de manutenção atualizada" },
     { id: "sistemasInspecionados", label: "Sistemas inspecionados" },
-    { id: "anomaliasUrgentes", label: "Anomalias de atendimento urgente identificadas", multiline: true },
+    // Campo descontinuado. Mantido no mapa apenas para que laudos gravados
+    // antes da remoção continuem legíveis; não é mais coletado nem impresso.
+    { id: "anomaliasUrgentes", label: "Anomalias de atendimento urgente (campo descontinuado)", multiline: true },
     { id: "documentosAnalisados", label: "Documentos analisados" },
   ],
   ENTREGA_IMOVEL: [

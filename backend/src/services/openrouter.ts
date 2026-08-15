@@ -8,7 +8,19 @@ import {
 } from "../lib/modelosIA.js";
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-const MODEL = process.env.OPENROUTER_MODEL ?? "google/gemini-flash-1.5";
+
+/**
+ * Modelo de texto simples — usado APENAS quando quem chama não escolhe modelo.
+ *
+ * Hoje isso é só o gerador de artigos do blog. Todo caminho do laudo
+ * (enriquecimento, conclusão, legenda) passa um modelo explícito vindo da
+ * cadeia por plano em lib/modelosIA.ts, e NÃO é afetado por esta variável.
+ *
+ * O nome da env (OPENROUTER_MODEL) sugere que ela define "o modelo do
+ * produto", o que não é verdade desde a Fase 2. Mantido o nome para não
+ * quebrar o que já está configurado no Render.
+ */
+const MODELO_TEXTO_SIMPLES = process.env.OPENROUTER_MODEL ?? "google/gemini-2.5-flash";
 
 export interface RespostaIA {
   conteudo: string;
@@ -42,7 +54,7 @@ export async function chamarIA(opts: OpcoesIA): Promise<RespostaIA> {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) throw new Error("OPENROUTER_API_KEY não configurada");
 
-  const modelo = opts.modelo ?? MODEL;
+  const modelo = opts.modelo ?? MODELO_TEXTO_SIMPLES;
   const timeout = opts.timeoutMs ?? TIMEOUT_IA_MS;
   const inicio = Date.now();
 
@@ -94,7 +106,10 @@ export async function chamarIA(opts: OpcoesIA): Promise<RespostaIA> {
   };
 }
 
-/** Compatibilidade: chamada simples de texto (legenda, blog). */
+/**
+ * Chamada simples de texto, sem modelo explícito — cai em MODELO_TEXTO_SIMPLES.
+ * Só o gerador de blog usa. Nenhum caminho do laudo deve chamar isto.
+ */
 export async function chamarOpenRouter(
   prompt: string,
   temperature = 0.3,

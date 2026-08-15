@@ -122,14 +122,10 @@ export const inspecaoPredial: Template = {
       ],
       obrigatorio: true,
     },
-    {
-      id: "anomaliasUrgentes",
-      label: "Anomalias de atendimento urgente identificadas",
-      tipo: "textarea",
-      obrigatorio: false,
-      placeholder: "Liste brevemente as anomalias que exigem intervenção imediata",
-      ajuda: "Estas serão destacadas em vermelho no relatório. Detalhe cada uma nas Observações.",
-    },
+    // Campo "anomaliasUrgentes" removido. Era texto livre digitado à parte das
+    // anomalias e podia contradizê-las: o que é urgente hoje é o grau de risco
+    // Crítico, marcado por anomalia, que já ordena o Plano de Prioridades com
+    // prazo imediato. Duas listas de urgência no mesmo laudo é uma a mais.
     {
       id: "documentosAnalisados",
       label: "Documentos analisados",

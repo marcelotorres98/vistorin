@@ -331,19 +331,18 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
         .join("")}</table>`
     : "";
 
-  // Nível de Vistoria e Grau de Risco (Inspeção Predial)
+  // Seções normativas e escopo da vistoria (Inspeção Predial)
   //
-  // Com CRITICIDADE_UNIFICADA ligado, o "Grau de risco" preenchido à mão no
-  // formulário deixa de ser impresso: ele usa um vocabulário ("Grau 1 — Baixo")
-  // diferente do das anomalias e podia contradizê-las. No lugar entra a maior
-  // criticidade efetivamente classificada, no MESMO vocabulário das fichas.
-  // O campo manual continua salvo no banco e no formulário — nada se perde.
+  // Dois campos de texto livre saíram do documento por poderem contradizer as
+  // anomalias: o "Grau de risco" digitado à mão ("Grau 1 — Baixo", vocabulário
+  // que não é o das fichas) e a lista de "anomalias urgentes". O que é urgente
+  // hoje é o grau Crítico, marcado por anomalia, que já encabeça o Plano de
+  // Prioridades com prazo imediato. Ambos continuam gravados no banco.
   let nivelVistoria = "";
   let contextoNorma = "";
   let criteriosRisco = "";
   if (laudo.tipo === "INSPECAO_PREDIAL") {
     const sistemas = valorResposta(respostas, "sistemasInspecionados");
-    const anomalias = valorResposta(respostas, "anomaliasUrgentes");
     const maior = grauRiscoGeral(observacoes);
 
     const ctx = contextoNormativo({
@@ -388,10 +387,8 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
       <p class="texto">${esc(ctx.notaPrioridades)}</p>
       ${maior ? `<p class="texto"><strong>Maior grau de risco identificado nesta edificação:</strong> ${ROTULO_CRITICIDADE[maior]}.</p>` : ""}`;
 
-    if (sistemas || anomalias) {
-      nivelVistoria = `
-        ${sistemas ? `<p><strong>Sistemas inspecionados:</strong> ${esc(sistemas)}</p>` : ""}
-        ${anomalias ? `<div class="alerta-urgente"><strong>⚠ Anomalias de atendimento urgente identificadas:</strong><p>${esc(anomalias).replace(/\n/g, "<br>")}</p></div>` : ""}`;
+    if (sistemas) {
+      nivelVistoria = `<p><strong>Sistemas inspecionados:</strong> ${esc(sistemas)}</p>`;
     }
   }
 
@@ -626,7 +623,6 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   table.tabela-condicoes { width: 100%; border-collapse: collapse; font-size: 10pt; margin-bottom: 8px; }
   table.tabela-condicoes th, table.tabela-condicoes td { padding: 5px 8px; border: 1px solid #e2e8f0; text-align: left; vertical-align: top; }
   table.tabela-condicoes th { background: #1B2A4A; color: #fff; font-family: Helvetica, Arial, sans-serif; font-size: 9.5pt; }
-  .alerta-urgente { background: #FFF5F5; border-left: 4px solid #DC2626; padding: 10px 14px; margin: 10px 0; border-radius: 0 4px 4px 0; }
   table.tabela-sumario { width: 100%; border-collapse: collapse; font-size: 10pt; }
   table.tabela-sumario td { padding: 3px 4px; }
   table.tabela-sumario td.sub { padding-left: 20px; color: #4a5568; }
