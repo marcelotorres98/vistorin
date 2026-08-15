@@ -54,6 +54,11 @@ model Laudo {
   conteudoGerado Json? // Estrutura completa do laudo
   urlPdf         String?
 
+  // Hash das anomalias no momento em que a conclusão foi gerada. Se as
+  // anomalias mudarem depois, a conclusão fica desatualizada e o export é
+  // bloqueado. Nulo em laudos anteriores a esta regra (não são invalidados).
+  conclusaoSourceHash String?
+
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
 

@@ -1,0 +1,70 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  cadeiaEnriquecimento,
+  cadeiaConclusao,
+  custoUSD,
+  MODELO_ENRICH_DEFAULT,
+  MODELO_ENRICH_PREMIUM,
+  MODELO_CONCLUSAO,
+} from "../modelosIA.js";
+
+test("mapa de planos: enriquecimento", () => {
+  assert.equal(cadeiaEnriquecimento("GRATUITO")[0].modelo, MODELO_ENRICH_DEFAULT);
+  assert.equal(cadeiaEnriquecimento("PROFISSIONAL")[0].modelo, MODELO_ENRICH_DEFAULT);
+  assert.equal(cadeiaEnriquecimento("PERITO")[0].modelo, MODELO_ENRICH_PREMIUM);
+});
+
+test("conclusão usa o modelo premium em todos os planos", () => {
+  assert.equal(cadeiaConclusao()[0].modelo, MODELO_CONCLUSAO);
+  assert.equal(MODELO_CONCLUSAO, MODELO_ENRICH_PREMIUM);
+});
+
+test("fallback nunca desce de modelo nos planos não-Perito", () => {
+  for (const plano of ["GRATUITO", "PROFISSIONAL"] as const) {
+    const cadeia = cadeiaEnriquecimento(plano);
+    assert.equal(cadeia[0].modelo, MODELO_ENRICH_DEFAULT);
+    assert.equal(cadeia[1].modelo, MODELO_ENRICH_PREMIUM, "deve subir, não descer");
+    assert.ok(!cadeia.some((c) => c.degradado), "não há degradação: só sobe");
+  }
+});
+
+test("Perito tenta o premium duas vezes antes de degradar", () => {
+  const c = cadeiaEnriquecimento("PERITO");
+  assert.equal(c.length, 3);
+  assert.deepEqual(
+    c.map((x) => [x.modelo, x.degradado]),
+    [
+      [MODELO_ENRICH_PREMIUM, false],
+      [MODELO_ENRICH_PREMIUM, false],
+      [MODELO_ENRICH_DEFAULT, true], // degradação nunca é silenciosa
+    ],
+  );
+});
+
+test("toda cadeia termina — não há laço infinito e sempre há ao menos 2 tentativas", () => {
+  for (const plano of ["GRATUITO", "PROFISSIONAL", "PERITO"] as const) {
+    const c = cadeiaEnriquecimento(plano);
+    assert.ok(c.length >= 2 && c.length <= 3);
+    assert.ok(c.every((x) => typeof x.modelo === "string" && x.modelo.length > 0));
+  }
+});
+
+test("custo por chamada usa a tabela de preços observada", () => {
+  // Luna: $0.10/1M entrada, $0.60/1M saída
+  const c = custoUSD("openai/gpt-5.6-luna", 1_000_000, 1_000_000);
+  assert.equal(c, 0.7);
+  // 1000 tokens de entrada + 500 de saída
+  const real = custoUSD("openai/gpt-5.6-luna", 1000, 500);
+  assert.ok(Math.abs(real! - 0.0004) < 1e-9);
+});
+
+test("custo de modelo desconhecido é null — não inventamos preço", () => {
+  assert.equal(custoUSD("provedor/modelo-inexistente", 100, 100), null);
+});
+
+test("Terra custa 10x Luna na saída", () => {
+  const luna = custoUSD("openai/gpt-5.6-luna", 0, 1_000_000)!;
+  const terra = custoUSD("openai/gpt-5.6-terra", 0, 1_000_000)!;
+  assert.equal(terra / luna, 10);
+});

@@ -22,8 +22,27 @@ interface Props {
   onChange: (valor: ValorCampo) => void;
 }
 
+/** Valida faixa de campo numérico — feedback imediato, não só no submit. */
+function erroNumerico(campo: CampoTemplate, valor: ValorCampo | undefined): string | null {
+  if (campo.tipo !== "numero") return null;
+  const bruto = typeof valor === "string" ? valor.trim() : "";
+  if (!bruto) return null;
+
+  const n = Number(bruto);
+  if (!Number.isFinite(n)) return "Informe um número.";
+  if (campo.min != null && n < campo.min) return `Valor mínimo: ${campo.min}.`;
+  if (campo.max != null && n > campo.max) {
+    // Caso clássico: digitar o ano (1998) num campo que pede idade.
+    return n > 1000 && campo.max <= 200
+      ? `Valor máximo: ${campo.max}. Informe a idade em anos, não o ano de construção.`
+      : `Valor máximo: ${campo.max}.`;
+  }
+  return null;
+}
+
 export function CampoDinamico({ campo, valor, onChange }: Props) {
   const idDom = `campo-${campo.id}`;
+  const erro = erroNumerico(campo, valor);
 
   return (
     <div className="space-y-2">
@@ -45,6 +64,11 @@ export function CampoDinamico({ campo, valor, onChange }: Props) {
         <Input
           id={idDom}
           type="number"
+          inputMode="numeric"
+          min={campo.min}
+          max={campo.max}
+          aria-invalid={erro ? true : undefined}
+          className={erro ? "border-destructive focus-visible:ring-destructive" : undefined}
           value={(valor as string) ?? ""}
           placeholder={campo.placeholder}
           onChange={(e) => onChange(e.target.value)}
@@ -119,7 +143,11 @@ export function CampoDinamico({ campo, valor, onChange }: Props) {
         </div>
       )}
 
-      {campo.ajuda && <p className="text-xs text-muted-foreground">{campo.ajuda}</p>}
+      {erro ? (
+        <p className="text-xs font-medium text-destructive">{erro}</p>
+      ) : (
+        campo.ajuda && <p className="text-xs text-muted-foreground">{campo.ajuda}</p>
+      )}
     </div>
   );
 }

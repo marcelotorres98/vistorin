@@ -27,6 +27,8 @@ export const laudoConstatacao: Template = {
       tipo: "numero",
       obrigatorio: true,
       placeholder: "Ex: 2",
+      min: 1,
+      max: 200,
     },
     {
       id: "idadeAproximada",
@@ -34,6 +36,8 @@ export const laudoConstatacao: Template = {
       tipo: "numero",
       obrigatorio: false,
       placeholder: "Ex: 15",
+      min: 0,
+      max: 200,
     },
     {
       id: "areaAproximada",
@@ -41,6 +45,8 @@ export const laudoConstatacao: Template = {
       tipo: "numero",
       obrigatorio: false,
       placeholder: "Ex: 120",
+      min: 1,
+      max: 1000000,
     },
     {
       id: "estrutura",

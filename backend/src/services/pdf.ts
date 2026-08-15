@@ -3,6 +3,55 @@ import axios from "axios";
 import type { Plano, TipoLaudo } from "@prisma/client";
 import { NOME_LAUDO, textosFixos } from "./textosFixos.js";
 import { camposPreenchidos, valorResposta } from "./camposTemplate.js";
+import { grauRiscoGeral, PATAMAR_NBR, ROTULO as ROTULO_CRITICIDADE } from "../lib/criticidade.js";
+import { contextoNormativo } from "../lib/contextoNormativo.js";
+import { normalizarNivel } from "../lib/nivelInspecao.js";
+import { planoDePrioridades } from "../lib/prioridades.js";
+import { montarLimitacoes } from "../lib/limitacoes.js";
+import { constatacoesDocumentais } from "../lib/constatacoesDocumentais.js";
+import { emissaoDe } from "../lib/emissao.js";
+
+/**
+ * Número impresso no documento. Em revisão traz o sufixo (IP-2026-002-R2),
+ * para que duas emissões nunca circulem sob a mesma identificação.
+ */
+function numeroExibido(laudo: { numeroLaudo: string | null; conteudoGerado?: unknown }): string {
+  return emissaoDe(laudo.conteudoGerado)?.numeroExibido || laudo.numeroLaudo || "—";
+}
+
+function revisaoDe(laudo: { conteudoGerado?: unknown }): number {
+  return emissaoDe(laudo.conteudoGerado)?.revisao ?? 1;
+}
+
+/**
+ * Feature flag (padrão: ligado) — permite rollback sem deploy.
+ * Unifica o vocabulário de risco no PDF: imprime a maior criticidade
+ * classificada nas anomalias em vez do "Grau" preenchido à mão, e mostra o
+ * badge de criticidade em todos os planos (a classificação é ato profissional
+ * do perito, não recurso pago).
+ */
+export const FLAG_CRITICIDADE_UNIFICADA =
+  (process.env.FLAG_PDF_CRITICIDADE_UNIFICADA ?? "true") !== "false";
+
+/**
+ * Feature flag (padrão: ligado) — nomeia as fichas como "Anomalia NN" e
+ * acrescenta sistema/ambiente ao título.
+ *
+ * A conclusão passou a referenciar "Anomalia 01" (Fase 1); manter "Observação 1"
+ * na ficha deixaria o documento se referindo a si mesmo com dois nomes.
+ */
+export const FLAG_ANOMALIA_NUMERADA =
+  (process.env.FLAG_PDF_ANOMALIA_NUMERADA ?? "true") !== "false";
+
+/**
+ * Feature flag (padrão: ligado) — layout e conteúdo da Fase 4.
+ *
+ * Cabeçalho/rodapé corridos, ficha de anomalia com blocos rotulados e chips de
+ * normas, quadro-resumo, plano de prioridades, limitações e ressalvas,
+ * constatações documentais. `FLAG_PDF_V2=false` volta ao layout anterior sem
+ * deploy.
+ */
+export const FLAG_PDF_V2 = (process.env.FLAG_PDF_V2 ?? "true") !== "false";
 
 interface ObservacaoPdf {
   id?: string;
@@ -11,10 +60,24 @@ interface ObservacaoPdf {
   diagnostico?: string;
   causa?: string;
   criticidade?: string;
+  /** Rótulo congelado na emissão — vence a tabela vigente. */
+  criticidadeLabel?: string;
   recomendacao?: string;
   referenciaNBR?: string;
   imagemUrl?: string;
   legenda?: string;
+  sistema?: string;
+  ambiente?: string;
+  normasAplicaveis?: string[];
+  prazoIntervencao?: string;
+}
+
+/** Bloco gerado/editado pelo perito que acompanha o laudo. */
+interface ConteudoGerado {
+  conclusao?: string;
+  limitacoes?: string;
+  artRrt?: string;
+  constatacoesRemovidas?: string[];
 }
 
 export interface LaudoCompleto {
@@ -39,12 +102,33 @@ export interface LaudoCompleto {
 
 const RANK: Record<Plano, number> = { GRATUITO: 0, PROFISSIONAL: 1, PERITO: 2 };
 
+/**
+ * Rótulos impressos. A escala vigente é a da Norma IBAPE (2012); os quatro
+ * valores antigos ficam para que laudos gravados antes da correção continuem
+ * renderizando com o vocabulário em que foram escritos.
+ */
 const CRIT: Record<string, { label: string; bg: string; cor: string }> = {
+  critico: { label: "CRÍTICO", bg: "#fee2e2", cor: "#991b1b" },
+  medio: { label: "MÉDIO", bg: "#fef3c7", cor: "#92400e" },
+  minimo: { label: "MÍNIMO", bg: "#d1fae5", cor: "#065f46" },
+  // Escala anterior
   baixa: { label: "BAIXA", bg: "#d1fae5", cor: "#065f46" },
   media: { label: "MÉDIA", bg: "#fef3c7", cor: "#92400e" },
   alta: { label: "ALTA", bg: "#ffedd5", cor: "#9a3412" },
   critica: { label: "CRÍTICA", bg: "#fee2e2", cor: "#991b1b" },
 };
+
+/**
+ * Rótulo a imprimir para uma anomalia.
+ *
+ * O rótulo congelado na emissão VENCE a tabela vigente: laudo já assinado não
+ * muda de vocabulário porque a escala do produto mudou depois.
+ */
+function rotuloCriticidade(obs: { criticidade?: string; criticidadeLabel?: string }): string | null {
+  if (obs.criticidadeLabel) return obs.criticidadeLabel.toUpperCase();
+  const c = obs.criticidade?.toLowerCase();
+  return c && CRIT[c] ? CRIT[c].label : null;
+}
 
 function esc(v: unknown): string {
   return String(v ?? "")
@@ -56,6 +140,27 @@ function esc(v: unknown): string {
 
 function dataBR(d: Date): string {
   return new Date(d).toLocaleDateString("pt-BR", { timeZone: "UTC" });
+}
+
+/** "14 de agosto de 2026" — praxe no encerramento de laudo. */
+function dataPorExtenso(d: Date): string {
+  return new Date(d).toLocaleDateString("pt-BR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+/**
+ * Extrai "Cidade - UF" do endereço para o local de emissão.
+ * Sem um campo dedicado de cidade, usa o último trecho reconhecível; se não
+ * encontrar, devolve "Local" em vez de inventar cidade.
+ */
+export function cidadeDoEndereco(endereco: string): string {
+  const partes = endereco.split(/,|-(?=\s)/).map((p) => p.trim()).filter(Boolean);
+  const comUf = partes.reverse().find((p) => /\b[A-Z]{2}\b/.test(p) && !/^\d/.test(p));
+  if (comUf) return comUf.replace(/\d{5}-?\d{3}/, "").replace(/,\s*Brasil/i, "").trim();
+  return "Local";
 }
 
 async function mapaBase64(lat: number, lng: number): Promise<string | null> {
@@ -83,25 +188,77 @@ function obsHtml(obs: ObservacaoPdf, i: number, plano: Plano, numeroFigura: numb
   const prof = RANK[plano] >= RANK.PROFISSIONAL;
   const perito = RANK[plano] >= RANK.PERITO;
   const nivel = obs.criticidade?.toLowerCase();
-  const crit = nivel ? CRIT[nivel] : null;
+  const base = nivel ? CRIT[nivel] : null;
+  // Rótulo congelado vence; cores seguem a chave, que não muda.
+  const crit = base ? { ...base, label: rotuloCriticidade(obs) ?? base.label } : null;
 
   const item = (label: string, texto: string) =>
     `<div class="obs-item"><span class="obs-label">${label}:</span> <span class="obs-texto">${esc(texto)}</span></div>`;
 
-  return `
+  const contexto = [obs.sistema, obs.ambiente].filter(Boolean).join(" · ");
+  const titulo = FLAG_ANOMALIA_NUMERADA
+    ? `Anomalia ${String(i + 1).padStart(2, "0")}${contexto ? ` — ${esc(contexto)}` : ""}`
+    : `Observação ${i + 1}`;
+
+  const mostraCriticidade = FLAG_CRITICIDADE_UNIFICADA ? crit : perito && crit;
+
+  // --- Layout anterior (flag desligada) -------------------------------------
+  if (!FLAG_PDF_V2) {
+    return `
   <div class="obs">
-    <div class="obs-numero">Observação ${i + 1}</div>
+    <div class="obs-numero">${titulo}</div>
     <div class="obs-constatacao"><p>${esc(obs.textoEnriquecido || obs.texto)}</p></div>
     ${prof && obs.diagnostico ? item("Diagnóstico", obs.diagnostico) : ""}
     ${perito && obs.causa ? item("Causa provável", obs.causa) : ""}
     ${prof && obs.recomendacao ? item("Recomendação", obs.recomendacao) : ""}
-    ${perito && crit ? `<div class="obs-criticidade criticidade-${nivel}">Criticidade: ${crit.label}</div>` : ""}
+    ${mostraCriticidade ? `<div class="obs-criticidade criticidade-${nivel}">Criticidade: ${crit!.label}</div>` : ""}
     ${perito && obs.referenciaNBR ? item("Norma aplicável", obs.referenciaNBR) : ""}
     ${
       obs.imagemUrl
         ? `<div class="obs-foto"><img src="${esc(obs.imagemUrl)}" /><p class="foto-legenda">Figura ${numeroFigura} — ${esc(obs.legenda || "Registro fotográfico")}</p></div>`
         : ""
     }
+  </div>`;
+  }
+
+  // --- Ficha de anomalia (Fase 4.2) -----------------------------------------
+  // Blocos rotulados com fundo leve e rótulo lateral, em vez de parágrafos
+  // corridos indiferenciados. Criticidade vai na barra de título, não como
+  // última linha de texto.
+  const bloco = (label: string, texto: string) => `
+    <div class="ficha-bloco">
+      <div class="ficha-rotulo">${label}</div>
+      <div class="ficha-texto">${esc(texto)}</div>
+    </div>`;
+
+  const normas = obs.normasAplicaveis?.length
+    ? obs.normasAplicaveis
+    : obs.referenciaNBR
+      ? obs.referenciaNBR.split(",").map((n) => n.trim()).filter(Boolean)
+      : [];
+
+  return `
+  <div class="ficha">
+    <div class="ficha-barra">
+      <span class="ficha-titulo">${titulo}</span>
+      ${mostraCriticidade ? `<span class="ficha-badge criticidade-${nivel}">${crit!.label}</span>` : ""}
+    </div>
+    <div class="ficha-corpo">
+      <div class="ficha-constatacao">${esc(obs.textoEnriquecido || obs.texto)}</div>
+      ${prof && obs.diagnostico ? bloco("Diagnóstico", obs.diagnostico) : ""}
+      ${perito && obs.causa ? bloco("Causa provável", obs.causa) : ""}
+      ${prof && obs.recomendacao ? bloco("Recomendação", obs.recomendacao) : ""}
+      ${
+        obs.imagemUrl
+          ? `<div class="obs-foto"><img src="${esc(obs.imagemUrl)}" /><p class="foto-legenda">Figura ${numeroFigura} — ${esc(obs.legenda || "Registro fotográfico")}</p></div>`
+          : ""
+      }
+      ${
+        perito && normas.length
+          ? `<div class="ficha-chips">${normas.map((n) => `<span class="chip">${esc(n)}</span>`).join("")}</div>`
+          : ""
+      }
+    </div>
   </div>`;
 }
 
@@ -131,7 +288,15 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
     "existeOxidacao",
     "existeEflorescencia",
   ];
-  const idsIpNivel = ["grauRisco", "sistemasInspecionados", "anomaliasUrgentes"];
+  // Estes campos têm seção própria e não se repetem na Caracterização.
+  const idsIpNivel = [
+    "grauRisco",
+    "nivelInspecao",
+    "nivelJustificativa",
+    "nivelDefinidoPeloContratante",
+    "sistemasInspecionados",
+    "anomaliasUrgentes",
+  ];
   const excluir =
     laudo.tipo === "VISTORIA_CAUTELAR"
       ? idsVcCondicoes
@@ -153,15 +318,64 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
     : "";
 
   // Nível de Vistoria e Grau de Risco (Inspeção Predial)
+  //
+  // Com CRITICIDADE_UNIFICADA ligado, o "Grau de risco" preenchido à mão no
+  // formulário deixa de ser impresso: ele usa um vocabulário ("Grau 1 — Baixo")
+  // diferente do das anomalias e podia contradizê-las. No lugar entra a maior
+  // criticidade efetivamente classificada, no MESMO vocabulário das fichas.
+  // O campo manual continua salvo no banco e no formulário — nada se perde.
   let nivelVistoria = "";
+  let contextoNorma = "";
+  let criteriosRisco = "";
   if (laudo.tipo === "INSPECAO_PREDIAL") {
-    const grau = valorResposta(respostas, "grauRisco");
     const sistemas = valorResposta(respostas, "sistemasInspecionados");
     const anomalias = valorResposta(respostas, "anomaliasUrgentes");
-    if (grau || sistemas || anomalias) {
+    const maior = grauRiscoGeral(observacoes);
+
+    const ctx = contextoNormativo({
+      nivel: normalizarNivel(valorResposta(respostas, "nivelInspecao")),
+      justificativa: valorResposta(respostas, "nivelJustificativa") || null,
+      definidoPeloContratante: /^Sim/i.test(
+        valorResposta(respostas, "nivelDefinidoPeloContratante"),
+      ),
+    });
+
+    // Contextualização técnico-normativa: o laudo explica os critérios ANTES
+    // de aplicá-los. É o que transforma "Crítico" de adjetivo em classificação
+    // fundamentada, e é exigência de conteúdo mínimo nas duas normas.
+    contextoNorma = `
+      <p class="texto">Segundo o conceito definido pela ${esc(ctx.fonteDefinicao)}, Inspeção Predial é a ${esc(ctx.definicao)}.</p>
+      <h3 class="sub">Níveis de inspeção</h3>
+      <p class="texto">A inspeção predial é classificada quanto à sua complexidade e à elaboração do laudo, consideradas as características técnicas da edificação, a manutenção e a operação existentes e a necessidade de equipe multidisciplinar. Os níveis podem ser 1, 2 ou 3.</p>
+      ${ctx.niveis
+        .map(
+          (n) =>
+            `<div class="norma-item${n.adotado ? " adotado" : ""}">
+               <div class="norma-titulo">${esc(n.titulo)}${n.adotado ? ` <span class="chip chip-adotado">Adotado neste laudo</span>` : ""}</div>
+               <div class="norma-texto">${esc(n.resumo)} ${esc(n.equipe)}</div>
+             </div>`,
+        )
+        .join("")}
+      ${ctx.fraseNivelAdotado ? `<p class="texto destaque-nivel">${esc(ctx.fraseNivelAdotado)}</p>` : ""}`;
+
+    // Classificação de grau de risco: os três critérios do IBAPE, com o
+    // patamar de prioridade correspondente da NBR 16747.
+    criteriosRisco = `
+      <p class="texto">A cada anomalia ou falha constatada foi atribuído um grau de risco, conforme os critérios da Norma de Inspeção Predial Nacional do IBAPE (2012), considerado o risco oferecido aos usuários, ao meio ambiente e ao patrimônio.</p>
+      ${ctx.grausRisco
+        .map(
+          (g) =>
+            `<div class="norma-item">
+               <div class="norma-titulo"><span class="chip-crit criticidade-${g.criticidade}">${esc(g.rotulo.toUpperCase())}</span> <span class="patamar">Patamar de prioridade ${g.patamarNBR} — ABNT NBR 16747:2020</span></div>
+               <div class="norma-texto">${esc(g.criterio)}</div>
+             </div>`,
+        )
+        .join("")}
+      <p class="texto">${esc(ctx.notaPrioridades)}</p>
+      ${maior ? `<p class="texto"><strong>Maior grau de risco identificado nesta edificação:</strong> ${ROTULO_CRITICIDADE[maior]}.</p>` : ""}`;
+
+    if (sistemas || anomalias) {
       nivelVistoria = `
-        <p class="texto">A presente inspeção foi classificada conforme os critérios da NBR 16747:2020 e da Norma de Inspeção Predial Nacional do IBAPE (2012).</p>
-        ${grau ? `<p><strong>Grau de risco geral da edificação:</strong> ${esc(grau)}</p>` : ""}
         ${sistemas ? `<p><strong>Sistemas inspecionados:</strong> ${esc(sistemas)}</p>` : ""}
         ${anomalias ? `<div class="alerta-urgente"><strong>⚠ Anomalias de atendimento urgente identificadas:</strong><p>${esc(anomalias).replace(/\n/g, "<br>")}</p></div>` : ""}`;
     }
@@ -189,8 +403,89 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
     }
   }
 
-  // Conclusão gerada (se existir)
-  const conclusao = (laudo.conteudoGerado as { conclusao?: string } | null)?.conclusao?.trim();
+  const gerado = (laudo.conteudoGerado as ConteudoGerado | null) ?? null;
+  const conclusao = gerado?.conclusao?.trim();
+
+  // --- Seções da Fase 4 ------------------------------------------------------
+  const anomaliasPreenchidas = observacoes.filter((o) =>
+    (o.textoEnriquecido || o.texto || "").trim(),
+  );
+
+  // 4.3 Quadro-resumo: quem paga o laudo geralmente não é engenheiro e precisa
+  // da visão geral antes do detalhe.
+  const quadroResumo =
+    FLAG_PDF_V2 && anomaliasPreenchidas.length
+      ? `<table class="tabela-quadro">
+          <thead><tr><th>#</th><th>Anomalia</th><th>Sistema</th><th>Grau de risco</th></tr></thead>
+          <tbody>${observacoes
+            .map((o, i) => {
+              if (!(o.textoEnriquecido || o.texto || "").trim()) return "";
+              const c = o.criticidade?.toLowerCase();
+              const info = c ? CRIT[c] : null;
+              const resumo = (o.textoEnriquecido || o.texto || "").trim().replace(/\s+/g, " ");
+              return `<tr>
+                <td class="num">${String(i + 1).padStart(2, "0")}</td>
+                <td>${esc(resumo.length > 90 ? resumo.slice(0, 90) + "…" : resumo)}</td>
+                <td>${esc(o.sistema || "—")}</td>
+                <td>${rotuloCriticidade(o) ? `<span class="chip-crit criticidade-${c}">${rotuloCriticidade(o)}</span>` : "—"}</td>
+              </tr>`;
+            })
+            .join("")}</tbody>
+        </table>`
+      : "";
+
+  // 4.4 Plano de prioridades — ordenação determinística, sem IA.
+  const prioridades = FLAG_PDF_V2 ? planoDePrioridades(observacoes) : [];
+  const tabelaPrioridades = prioridades.length
+    ? `<p class="texto">A ordenação abaixo decorre da criticidade atribuída a cada anomalia. Os prazos são recomendações técnicas, contadas a partir da emissão deste laudo.</p>
+       <table class="tabela-prioridades">
+        <thead><tr><th>Ordem</th><th>Ficha</th><th>Anomalia</th><th>Sistema</th><th>Grau de risco</th><th>Prazo recomendado</th><th>Patamar NBR</th></tr></thead>
+        <tbody>${prioridades
+          .map((p) => {
+            const info = p.criticidade ? CRIT[p.criticidade] : null;
+            return `<tr>
+              <td class="num">${p.ordem}º</td>
+              <td class="num">${String(p.numero).padStart(2, "0")}</td>
+              <td>${esc(p.resumo)}</td>
+              <td>${esc(p.sistema)}</td>
+              <td>${info ? `<span class="chip-crit criticidade-${p.criticidade}">${info.label}</span>` : esc(p.criticidadeRotulo)}</td><td class="num">${p.criticidade ? PATAMAR_NBR[p.criticidade] + "º" : "—"}</td>
+              <td>${esc(p.prazo)}</td>
+            </tr>`;
+          })
+          .join("")}</tbody>
+       </table>`
+    : "";
+
+  // 4.6 Constatações documentais: ausências são achados de inspeção.
+  const documentais = FLAG_PDF_V2
+    ? constatacoesDocumentais(respostas, gerado?.constatacoesRemovidas ?? [])
+    : [];
+  const htmlDocumentais = documentais.length
+    ? documentais
+        .map((c) => {
+          // Registro de não-apuração é sinalizado: o leitor precisa distinguir
+          // "verificou-se que não há" de "não foi possível verificar".
+          const chips = [
+            ...(c.natureza === "nao_apurado"
+              ? [`<span class="chip chip-neutro">Não apurado</span>`]
+              : []),
+            ...(c.norma ? [`<span class="chip">${esc(c.norma)}</span>`] : []),
+          ];
+          return `<div class="ficha-bloco"><div class="ficha-texto">${esc(c.texto)}</div>${
+            chips.length ? `<div class="ficha-chips">${chips.join("")}</div>` : ""
+          }</div>`;
+        })
+        .join("")
+    : "";
+
+  // 4.5 Limitações e ressalvas — blindagem do profissional que assina.
+  const { itens: itensLimitacoes } = montarLimitacoes({
+    textoDoPerito: gerado?.limitacoes,
+    areasNaoAcessadas: valorResposta(respostas, "areasNaoAcessadas") || null,
+  });
+  const htmlLimitacoes = FLAG_PDF_V2
+    ? `<ul class="lista-limitacoes">${itensLimitacoes.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`
+    : "";
 
   // Monta as seções na ordem correta (numeração derivada do índice)
   const secoes: { titulo: string; html: string }[] = [
@@ -198,16 +493,28 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
     { titulo: "Objetivo", html: `<p class="texto">${esc(textos.objetivo)}</p>` },
     { titulo: "Metodologia", html: `<p class="texto">${esc(textos.metodologia)}</p>` },
   ];
-  if (nivelVistoria) secoes.push({ titulo: "Nível de Vistoria e Grau de Risco", html: nivelVistoria });
+  // As duas seções normativas vêm antes da caracterização: o leitor precisa
+  // conhecer os critérios antes de ver o que foi classificado por eles.
+  if (contextoNorma)
+    secoes.push({ titulo: "Contextualização Técnico-Normativa", html: contextoNorma });
+  if (criteriosRisco)
+    secoes.push({ titulo: "Classificação de Grau de Risco", html: criteriosRisco });
   if (caracterizacaoTabela) secoes.push({ titulo: "Caracterização da Edificação", html: caracterizacaoTabela });
+  if (nivelVistoria) secoes.push({ titulo: "Escopo da Vistoria", html: nivelVistoria });
+  if (htmlDocumentais) secoes.push({ titulo: "Constatações Documentais", html: htmlDocumentais });
   if (condicoes) secoes.push({ titulo: "Condições Pré-Existentes", html: condicoes });
+  if (quadroResumo) secoes.push({ titulo: "Quadro-Resumo das Anomalias", html: quadroResumo });
   secoes.push({
     titulo: "Constatações",
     html: observacoes.length
       ? observacoes.map((o, i) => obsHtml(o, i, plano, numeroFiguraDe[i])).join("")
       : `<p class="texto">Nenhuma observação registrada.</p>`,
   });
+  // Prioridades imediatamente antes da conclusão, que remete a elas.
+  if (tabelaPrioridades)
+    secoes.push({ titulo: "Plano de Prioridades de Intervenção", html: tabelaPrioridades });
   if (conclusao) secoes.push({ titulo: "Conclusão", html: `<p class="texto">${esc(conclusao).replace(/\n/g, "<br>")}</p>` });
+  if (htmlLimitacoes) secoes.push({ titulo: "Limitações e Ressalvas", html: htmlLimitacoes });
 
   const corpo = secoes.map((s, i) => `<h2>${i + 1}. ${s.titulo}</h2>${s.html}`).join("\n");
 
@@ -215,21 +522,27 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   const constatNum = secoes.findIndex((s) => s.titulo === "Constatações") + 1;
   const sumario =
     observacoes.length >= 5
-      ? `<h2>Sumário</h2><table class="tabela-sumario">${secoes
+      ? // Sem coluna de página: o Puppeteer não resolve a paginação em tempo de
+        // render, e afirmar um número (ou prometer que ele existe "na versão
+        // impressa") seria falso dentro de um documento técnico assinado.
+        `<h2>Sumário</h2><table class="tabela-sumario">${secoes
           .map((s, i) => {
-            const linha = `<tr><td>${i + 1}. ${esc(s.titulo)}</td><td class="pagina">—</td></tr>`;
+            const linha = `<tr><td>${i + 1}. ${esc(s.titulo)}</td></tr>`;
             if (s.titulo !== "Constatações") return linha;
             const subs = observacoes
               .map((o, j) => {
                 const resumo = (o.textoEnriquecido || o.texto || "").slice(0, 40);
-                return `<tr><td class="sub">${constatNum}.${j + 1} Observação ${j + 1} — ${esc(resumo)}</td><td class="pagina">—</td></tr>`;
+                const rotulo = FLAG_ANOMALIA_NUMERADA
+                  ? `Anomalia ${String(j + 1).padStart(2, "0")}`
+                  : `Observação ${j + 1}`;
+                return `<tr><td class="sub">${constatNum}.${j + 1} ${rotulo} — ${esc(resumo)}</td></tr>`;
               })
               .join("");
             return linha + subs;
           })
           .join("")}${
-          temFotos ? `<tr><td>Anexo Fotográfico</td><td class="pagina">—</td></tr>` : ""
-        }</table><p class="sumario-nota">* Numeração de páginas disponível na versão impressa.</p>`
+          temFotos ? `<tr><td>Anexo Fotográfico</td></tr>` : ""
+        }</table>`
       : "";
 
   return `<!DOCTYPE html>
@@ -248,6 +561,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   .doc-id { text-align: right; }
   .doc-id .num { font-size: 13pt; font-weight: bold; color: #1B2A4A; }
   .doc-id .tipo { font-size: 10pt; color: #4a5568; }
+  .doc-id .revisao { font-size: 8.5pt; color: #b45309; font-weight: bold; margin-top: 2px; }
   h2 { font-family: Helvetica, Arial, sans-serif; font-size: 12pt; color: #1B2A4A; border-bottom: 1px solid #cbd5e0; padding-bottom: 4px; margin: 22px 0 10px; }
   table.dados { width: 100%; border-collapse: collapse; font-size: 10pt; }
   table.dados td { padding: 5px 8px; border: 1px solid #e2e8f0; vertical-align: top; }
@@ -256,16 +570,34 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   table.tabela-caracterizacao td { padding: 5px 8px; border: 1px solid #e2e8f0; vertical-align: top; }
   table.tabela-caracterizacao td.label { background: #f7fafc; font-weight: bold; width: 40%; color: #4a5568; }
   .mapa img { width: 100%; max-height: 300px; object-fit: cover; border: 1px solid #cbd5e0; border-radius: 4px; }
+  .mapa-compacto { margin-top: 8px; }
+  .mapa-compacto img { max-height: 150px; }
+  .mapa-legenda { text-align: center; font-size: 8.5pt; color: #64748b; font-style: italic; margin: 4px 0 0; }
   .obs { border: 1px solid #e2e8f0; border-radius: 4px; padding: 14px 16px; margin-bottom: 16px; page-break-inside: avoid; }
   .obs-numero { font-family: Helvetica, Arial, sans-serif; font-weight: bold; font-size: 10.5pt; color: #1B2A4A; margin-bottom: 6px; }
   .obs-constatacao p { margin: 0 0 6px; text-align: justify; }
   .obs-item { margin: 6px 0; font-size: 10pt; line-height: 1.5; text-align: justify; }
   .obs-label { font-weight: bold; color: #1B2A4A; }
   .obs-criticidade { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 9pt; font-weight: bold; margin: 6px 0; font-family: Helvetica, Arial, sans-serif; }
+  /* Escala do IBAPE (2012): Crítico, Médio, Mínimo. */
+  .criticidade-minimo { background: #DCFCE7; color: #166534; }
+  .criticidade-medio { background: #FEF9C3; color: #854D0E; }
+  .criticidade-critico { background: #FEE2E2; color: #991B1B; }
+  /* Escala anterior — mantida para laudos gravados antes da correção. */
   .criticidade-baixa { background: #DCFCE7; color: #166534; }
   .criticidade-media { background: #FEF9C3; color: #854D0E; }
   .criticidade-alta { background: #FFEDD5; color: #9A3412; }
   .criticidade-critica { background: #FCE7F3; color: #9D174D; }
+
+  /* Seções de contextualização normativa */
+  h3.sub { font-family: Helvetica, Arial, sans-serif; font-size: 11pt; color: #1B2A4A; margin: 12px 0 6px; }
+  .norma-item { border-left: 2px solid #cbd5e0; padding: 5px 0 5px 10px; margin-bottom: 7px; page-break-inside: avoid; }
+  .norma-item.adotado { border-left-color: #2B6CB0; background: #F3F8FD; }
+  .norma-titulo { font-family: Helvetica, Arial, sans-serif; font-size: 9.5pt; font-weight: bold; color: #1B2A4A; margin-bottom: 2px; }
+  .norma-texto { font-size: 9.5pt; color: #2d3748; text-align: justify; }
+  .patamar { font-weight: normal; font-size: 8.5pt; color: #64748b; }
+  .chip-adotado { background: #2B6CB0; color: #fff; border-radius: 10px; padding: 1px 8px; font-size: 8pt; }
+  .destaque-nivel { border: 1px solid #2B6CB0; background: #F3F8FD; padding: 8px 11px; margin-top: 8px; }
   .obs-foto { margin-top: 8px; }
   .obs-foto img { width: 65%; max-width: 380px; height: auto; display: block; margin: 10px auto 0; border: 1px solid #e2e8f0; border-radius: 4px; }
   .foto-legenda { text-align: center; font-style: italic; font-size: 9pt; color: #64748b; margin: 4px 0 0; }
@@ -276,8 +608,6 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   table.tabela-sumario { width: 100%; border-collapse: collapse; font-size: 10pt; }
   table.tabela-sumario td { padding: 3px 4px; }
   table.tabela-sumario td.sub { padding-left: 20px; color: #4a5568; }
-  table.tabela-sumario td.pagina { text-align: right; color: #94a3b8; width: 40px; }
-  .sumario-nota { font-size: 8pt; color: #94a3b8; margin-top: 6px; }
   .anexo-grid { display: block; }
   .anexo-grid figure { margin: 0 0 18px; page-break-inside: avoid; text-align: center; }
   .anexo-grid img { width: 80%; max-width: 460px; height: auto; margin: 0 auto; display: block; border: 1px solid #e2e8f0; border-radius: 4px; }
@@ -285,7 +615,38 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   .assinatura { margin-top: 50px; text-align: center; page-break-inside: avoid; }
   .assinatura .linha { border-top: 1px solid #1a202c; width: 280px; margin: 0 auto 6px; }
   .assinatura .nome { font-weight: bold; }
+  .assinatura .local-data { margin-bottom: 18px; font-size: 10.5pt; }
+  /* Hifenização evita os rios de espaço em branco do texto justificado. */
+  p.texto, .ficha-texto, .ficha-constatacao, .obs-item, li {
+    hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word;
+  }
   p.texto { text-align: justify; margin: 0 0 8px; }
+
+  /* --- Ficha de anomalia (4.2) --- */
+  .ficha { border: 1px solid #e2e8f0; border-radius: 4px; margin-bottom: 16px; page-break-inside: avoid; overflow: hidden; }
+  .ficha-barra { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #1B2A4A; color: #fff; padding: 6px 12px; }
+  .ficha-titulo { font-family: Helvetica, Arial, sans-serif; font-weight: bold; font-size: 10.5pt; }
+  .ficha-badge { font-family: Helvetica, Arial, sans-serif; font-size: 8.5pt; font-weight: bold; padding: 2px 10px; border-radius: 10px; white-space: nowrap; }
+  .ficha-corpo { padding: 12px 14px; }
+  .ficha-constatacao { text-align: justify; margin-bottom: 10px; }
+  .ficha-bloco { display: flex; gap: 10px; background: #f8fafc; border-left: 3px solid #cbd5e0; padding: 8px 10px; margin: 6px 0; page-break-inside: avoid; }
+  .ficha-rotulo { font-family: Helvetica, Arial, sans-serif; font-size: 8.5pt; font-weight: bold; color: #1B2A4A; text-transform: uppercase; letter-spacing: .04em; width: 95px; flex-shrink: 0; padding-top: 1px; }
+  .ficha-texto { font-size: 10pt; text-align: justify; flex: 1; }
+  .ficha-chips { margin-top: 8px; }
+  .chip { display: inline-block; background: #eef2f7; color: #1B2A4A; border: 1px solid #d6dee8; border-radius: 10px; padding: 1px 9px; font-size: 8.5pt; font-family: Helvetica, Arial, sans-serif; margin-right: 5px; }
+  .chip-neutro { background: #fff; color: #64748b; border-style: dashed; font-style: italic; }
+  .chip-crit { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 8.5pt; font-weight: bold; font-family: Helvetica, Arial, sans-serif; white-space: nowrap; }
+
+  /* --- Quadro-resumo e plano de prioridades (4.3 / 4.4) --- */
+  table.tabela-quadro, table.tabela-prioridades { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-bottom: 8px; }
+  table.tabela-quadro th, table.tabela-prioridades th { background: #1B2A4A; color: #fff; font-family: Helvetica, Arial, sans-serif; font-size: 9pt; padding: 5px 7px; text-align: left; }
+  table.tabela-quadro td, table.tabela-prioridades td { border: 1px solid #e2e8f0; padding: 5px 7px; vertical-align: top; }
+  table.tabela-quadro tr:nth-child(even) td, table.tabela-prioridades tr:nth-child(even) td { background: #f8fafc; }
+  td.num { text-align: center; font-family: Helvetica, Arial, sans-serif; font-weight: bold; color: #1B2A4A; white-space: nowrap; }
+
+  /* --- Limitações (4.5) --- */
+  ul.lista-limitacoes { margin: 0; padding-left: 18px; }
+  ul.lista-limitacoes li { margin-bottom: 6px; text-align: justify; }
 </style>
 </head>
 <body>
@@ -298,8 +659,13 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
         : `<div class="logo">Vistorin<small>LAUDO TÉCNICO DE ENGENHARIA</small></div>`
     }
     <div class="doc-id">
-      <div class="num">LAUDO Nº ${esc(laudo.numeroLaudo || "—")}</div>
+      <div class="num">LAUDO Nº ${esc(numeroExibido(laudo))}</div>
       <div class="tipo">${esc(nome)}</div>
+      ${
+        revisaoDe(laudo) > 1
+          ? `<div class="revisao">Revisão ${revisaoDe(laudo)} — substitui a emissão anterior</div>`
+          : ""
+      }
     </div>
   </header>
 
@@ -308,36 +674,86 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
     <tr><td class="k">Cliente</td><td>${esc(laudo.cliente)}</td><td class="k">CPF/CNPJ</td><td>${esc(laudo.cpfCnpj || "—")}</td></tr>
     <tr><td class="k">Endereço</td><td colspan="3">${esc(laudo.endereco)}</td></tr>
     <tr><td class="k">Data da vistoria</td><td>${dataBR(laudo.dataVistoria)}</td><td class="k">Responsável</td><td>${esc(laudo.usuario.nome || "—")}</td></tr>
-    <tr><td class="k">CREA/CAU</td><td colspan="3">${esc(laudo.usuario.crea || "—")}</td></tr>
+    <tr><td class="k">CREA/CAU</td><td>${esc(laudo.usuario.crea || "—")}</td><td class="k">ART/RRT</td><td>${esc(gerado?.artRrt || "—")}</td></tr>
   </table>
 
-  ${sumario}
+  ${
+    // Mapa junto ao endereço e com metade da altura: ocupava um terço da
+    // primeira página com pouco valor informativo.
+    mapa
+      ? FLAG_PDF_V2
+        ? `<div class="mapa mapa-compacto"><img src="${mapa}" /><p class="mapa-legenda">Localização do imóvel vistoriado</p></div>`
+        : `<h2>Localização</h2><div class="mapa"><img src="${mapa}" /></div>`
+      : ""
+  }
 
-  ${mapa ? `<h2>Localização</h2><div class="mapa"><img src="${mapa}" /></div>` : ""}
+  ${sumario}
 
   ${corpo}
 
   ${
     temFotos
       ? `<h2>Anexo Fotográfico</h2><div class="anexo-grid">${observacoes
-          .map((o, i) =>
-            o.imagemUrl
-              ? `<figure><img src="${esc(o.imagemUrl)}" /><figcaption>Figura ${numeroFiguraDe[i]} — ${esc(o.legenda || "Registro fotográfico")}</figcaption></figure>`
-              : "",
-          )
+          .map((o, i) => {
+            if (!o.imagemUrl) return "";
+            // Referência cruzada: a figura aponta a ficha e vice-versa.
+            const ref = FLAG_PDF_V2
+              ? ` — Anomalia ${String(i + 1).padStart(2, "0")}`
+              : "";
+            return `<figure><img src="${esc(o.imagemUrl)}" /><figcaption>Figura ${numeroFiguraDe[i]}${ref} — ${esc(o.legenda || "Registro fotográfico")}</figcaption></figure>`;
+          })
           .join("")}</div>`
       : ""
   }
 
   <div class="assinatura">
+    ${
+      FLAG_PDF_V2
+        ? `<div class="local-data">${esc(cidadeDoEndereco(laudo.endereco))}, ${dataPorExtenso(new Date())}.</div>`
+        : ""
+    }
     ${laudo.usuario.carimboUrl ? `<img class="carimbo" src="${esc(laudo.usuario.carimboUrl)}" alt="Carimbo" />` : ""}
     <div class="linha"></div>
     <div class="nome">${esc(laudo.usuario.nome || "Responsável Técnico")}</div>
     <div>CREA/CAU nº ${esc(laudo.usuario.crea || "—")}</div>
-    <div>Emitido em ${dataBR(new Date())}</div>
+    ${gerado?.artRrt ? `<div>ART/RRT nº ${esc(gerado.artRrt)}</div>` : ""}
+    ${FLAG_PDF_V2 ? "" : `<div>Emitido em ${dataBR(new Date())}</div>`}
   </div>
 </body>
 </html>`;
+}
+
+/**
+ * Cabeçalho e rodapé corridos (4.1).
+ *
+ * Da página 2 em diante o documento era anônimo. Estes templates são
+ * renderizados pelo Chrome fora do fluxo da página, então NÃO herdam o CSS do
+ * documento — daí os estilos inline. Sem font-size explícito o Chrome usa 0 e
+ * nada aparece; é a pegadinha clássica desta API.
+ */
+function cabecalhoTemplate(laudo: LaudoCompleto): string {
+  const titulo = `Laudo ${esc(numeroExibido(laudo))} — ${esc(NOME_LAUDO[laudo.tipo])}`;
+  // box-sizing é obrigatório: sem ele, width:100% + padding estoura a largura
+  // da página e o conteúdo à direita é cortado (o template não herda o CSS do
+  // documento).
+  return `<div style="box-sizing:border-box;width:100%;font-family:Helvetica,Arial,sans-serif;
+      font-size:8pt;color:#64748b;padding:0 2cm 4px;margin-top:8px;
+      border-bottom:0.5px solid #cbd5e0;-webkit-print-color-adjust:exact;">
+      <span>${titulo}</span>
+    </div>`;
+}
+
+function rodapeTemplate(laudo: LaudoCompleto): string {
+  const resp = [laudo.usuario.nome, laudo.usuario.crea ? `CREA/CAU ${laudo.usuario.crea}` : null]
+    .filter(Boolean)
+    .join(" · ");
+  return `<div style="box-sizing:border-box;width:100%;font-family:Helvetica,Arial,sans-serif;
+      font-size:8pt;color:#64748b;padding:4px 2cm 0;margin-bottom:8px;
+      border-top:0.5px solid #cbd5e0;display:flex;justify-content:space-between;
+      -webkit-print-color-adjust:exact;">
+      <span>${esc(resp || "Responsável técnico")}</span>
+      <span style="white-space:nowrap;">Página <span class="pageNumber"></span> de <span class="totalPages"></span></span>
+    </div>`;
 }
 
 export async function gerarPDF(laudo: LaudoCompleto, plano: Plano): Promise<Buffer> {
@@ -365,10 +781,23 @@ export async function gerarPDF(laudo: LaudoCompleto, plano: Plano): Promise<Buff
   try {
     const page = await browser.newPage();
     await page.setContent(html, { waitUntil: "networkidle0" });
+
+    const cabecalhoRodape = FLAG_PDF_V2
+      ? {
+          displayHeaderFooter: true,
+          headerTemplate: cabecalhoTemplate(laudo),
+          footerTemplate: rodapeTemplate(laudo),
+        }
+      : {};
+
     const pdf = await page.pdf({
       format: "A4",
-      margin: { top: "2.5cm", right: "2cm", bottom: "2.5cm", left: "2.5cm" },
+      // Margens maiores no topo/base quando há cabeçalho e rodapé corridos.
+      margin: FLAG_PDF_V2
+        ? { top: "2.6cm", right: "2cm", bottom: "2.2cm", left: "2.5cm" }
+        : { top: "2.5cm", right: "2cm", bottom: "2.5cm", left: "2.5cm" },
       printBackground: true,
+      ...cabecalhoRodape,
     });
     return Buffer.from(pdf);
   } finally {

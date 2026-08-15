@@ -1,26 +1,69 @@
 import axios from "axios";
 import type { Plano } from "@prisma/client";
+import { cadeiaConclusao, custoUSD, TIMEOUT_IA_MS } from "../lib/modelosIA.js";
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const MODEL = process.env.OPENROUTER_MODEL ?? "google/gemini-flash-1.5";
 
-export async function chamarOpenRouter(
-  prompt: string,
-  temperature = 0.3,
-  maxTokens?: number,
-): Promise<string> {
+export interface RespostaIA {
+  conteudo: string;
+  modelo: string;
+  tokensEntrada: number;
+  tokensSaida: number;
+  tokensCache: number;
+  custoUSD: number | null;
+  duracaoMs: number;
+}
+
+export interface OpcoesIA {
+  /**
+   * Prefixo ESTÁVEL do prompt (regras, enums, formato). Vai como mensagem de
+   * sistema e deve ser byte a byte idêntico entre chamadas — é o que habilita
+   * o desconto de cache. Nunca interpole data, nome ou id aqui.
+   */
+  sistema?: string;
+  /** Parte variável: os dados da observação. */
+  usuario: string;
+  modelo?: string;
+  temperatura?: number;
+  maxTokens?: number;
+  /** JSON Schema para structured output do provedor. */
+  schemaJson?: { name: string; schema: Record<string, unknown> };
+  timeoutMs?: number;
+}
+
+/** Chamada de IA com timeout, registro de custo e structured output opcional. */
+export async function chamarIA(opts: OpcoesIA): Promise<RespostaIA> {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) throw new Error("OPENROUTER_API_KEY não configurada");
+
+  const modelo = opts.modelo ?? MODEL;
+  const timeout = opts.timeoutMs ?? TIMEOUT_IA_MS;
+  const inicio = Date.now();
+
+  const mensagens = [
+    ...(opts.sistema ? [{ role: "system", content: opts.sistema }] : []),
+    { role: "user", content: opts.usuario },
+  ];
 
   const { data } = await axios.post(
     OPENROUTER_URL,
     {
-      model: MODEL,
-      messages: [{ role: "user", content: prompt }],
-      temperature,
-      ...(maxTokens ? { max_tokens: maxTokens } : {}),
+      model: modelo,
+      messages: mensagens,
+      temperature: opts.temperatura ?? 0.3,
+      ...(opts.maxTokens ? { max_tokens: opts.maxTokens } : {}),
+      ...(opts.schemaJson
+        ? {
+            response_format: {
+              type: "json_schema",
+              json_schema: { ...opts.schemaJson, strict: true },
+            },
+          }
+        : {}),
     },
     {
+      timeout, // nenhuma chamada de IA sem timeout definido
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
@@ -30,60 +73,32 @@ export async function chamarOpenRouter(
     },
   );
 
-  return (data.choices?.[0]?.message?.content ?? "").trim();
-}
+  const uso = data.usage ?? {};
+  const tokensEntrada = uso.prompt_tokens ?? 0;
+  const tokensSaida = uso.completion_tokens ?? 0;
+  const tokensCache = uso.prompt_tokens_details?.cached_tokens ?? 0;
 
-// --- enriquecerObservacao -------------------------------------------------
-
-export async function enriquecerObservacao(
-  texto: string,
-  plano: Plano,
-  tipoLaudo: string,
-): Promise<string> {
-  const prompts: Record<Plano, string> = {
-    GRATUITO: `
-Você é um engenheiro civil sênior especialista em inspeções prediais e laudos técnicos no Brasil.
-Reescreva a observação abaixo em linguagem técnica precisa, formal e adequada para um laudo de ${tipoLaudo}.
-Use terminologia normativa brasileira. Mantenha a informação original, apenas eleve o nível técnico do texto.
-Retorne APENAS o texto reescrito, sem explicações adicionais.
-
-Observação original: "${texto}"
-`,
-    PROFISSIONAL: `
-Você é um engenheiro civil sênior especialista em inspeções prediais e laudos técnicos no Brasil.
-Analise a observação abaixo e retorne um JSON com exatamente estas chaves:
-{
-  "textoEnriquecido": "texto técnico formal reescrito",
-  "diagnostico": "diagnóstico técnico da manifestação",
-  "recomendacao": "recomendação de intervenção ou monitoramento"
-}
-Use terminologia normativa brasileira. Seja preciso e objetivo.
-Retorne APENAS o JSON, sem markdown, sem explicações.
-
-Observação original: "${texto}"
-Tipo de laudo: ${tipoLaudo}
-`,
-    PERITO: `
-Você é um engenheiro civil sênior especialista em patologias, inspeções prediais e perícias técnicas no Brasil.
-Analise a observação abaixo e retorne um JSON com exatamente estas chaves:
-{
-  "textoEnriquecido": "texto técnico formal reescrito com precisão pericial",
-  "diagnostico": "diagnóstico técnico detalhado da manifestação observada",
-  "causa": "causa provável ou hipótese de origem do problema",
-  "criticidade": "baixa" | "media" | "alta" | "critica",
-  "recomendacao": "prescrição técnica detalhada de intervenção ou monitoramento",
-  "referenciaNBR": "norma técnica brasileira aplicável (ex: NBR 6118, NBR 9575) ou null se não aplicável"
-}
-Critérios de criticidade: baixa = estética; media = funcional sem risco; alta = funcional com risco potencial; critica = risco iminente à segurança.
-Use terminologia normativa. Retorne APENAS o JSON, sem markdown, sem explicações.
-
-Observação original: "${texto}"
-Tipo de laudo: ${tipoLaudo}
-`,
+  return {
+    conteudo: (data.choices?.[0]?.message?.content ?? "").trim(),
+    modelo,
+    tokensEntrada,
+    tokensSaida,
+    tokensCache,
+    custoUSD: custoUSD(modelo, tokensEntrada, tokensSaida),
+    duracaoMs: Date.now() - inicio,
   };
-
-  return chamarOpenRouter(prompts[plano]);
 }
+
+/** Compatibilidade: chamada simples de texto (legenda, blog). */
+export async function chamarOpenRouter(
+  prompt: string,
+  temperature = 0.3,
+  maxTokens?: number,
+): Promise<string> {
+  const r = await chamarIA({ usuario: prompt, temperatura: temperature, maxTokens });
+  return r.conteudo;
+}
+
 
 // --- gerarLegendaFoto -----------------------------------------------------
 
@@ -128,38 +143,74 @@ interface ObservacaoResumo {
   criticidade?: string;
 }
 
-// Disponível apenas nos planos PROFISSIONAL e PERITO.
+/**
+ * Conclusão do laudo.
+ *
+ * A conclusão NÃO classifica risco. Essa capacidade foi removida em vez de
+ * proibida por instrução: no laudo IP-2026-002 a IA recebeu "[Criticidade:
+ * baixa]" nas três anomalias e mesmo assim escreveu "criticidade alta". A
+ * classificação vive apenas nas fichas de anomalia e na tabela de prioridades,
+ * geradas por regra determinística. Aqui a criticidade entra só como critério
+ * de ordenação/priorização.
+ *
+ * Disponível nos planos PROFISSIONAL e PERITO.
+ */
+const PREFIXO_CONCLUSAO = `Você é um engenheiro civil sênior especialista em laudos técnicos brasileiros. Escreva a conclusão técnica de um laudo, em português do Brasil.
+
+REGRAS INVIOLÁVEIS SOBRE CLASSIFICAÇÃO DE RISCO:
+1. É PROIBIDO nomear, qualificar, sugerir ou inferir o grau de risco, o nível de inspeção, a gravidade ou a prioridade de qualquer anomalia. Não escreva "grau de risco crítico", "risco crítico", "grau médio", "criticidade alta", "risco elevado", "patamar de prioridade 1", "prioridade 1", "de maior gravidade", "quadro preocupante" nem equivalentes.
+2. O campo "prioridade_relativa" recebido é dado de entrada IMUTÁVEL, fornecido apenas para você ordenar a exposição — do mais prioritário ao menos. NUNCA reproduza esse valor no texto, nem em sinônimos.
+3. A classificação de risco consta nas fichas de cada anomalia e na tabela de prioridades do laudo. A conclusão apenas remete a elas.
+4. Referencie as anomalias pelo número, no formato "Anomalia 01", "Anomalia 02".
+
+O QUE ESCREVER:
+- Síntese do estado geral da edificação, sem adjetivar o nível de risco.
+- Menção às anomalias que demandam atenção prioritária, citando o número e o encaminhamento técnico — sem repetir diagnóstico e recomendação, que já estão detalhados nas fichas.
+- Remissão à tabela de prioridades de intervenção do laudo.
+- Orientação objetiva de encaminhamento ao solicitante.
+
+Retorne APENAS o texto da conclusão, em linguagem técnica formal, sem títulos e sem marcadores.`;
+
 export async function gerarConclusaoLaudo(
   dadosLaudo: DadosConclusao,
   observacoes: ObservacaoResumo[],
   plano: Plano,
 ): Promise<string> {
-  const prompt = `
-Você é um engenheiro civil sênior especialista em laudos técnicos brasileiros.
-Com base nas informações abaixo, gere uma conclusão técnica profissional para o laudo.
+  // As anomalias entram como JSON, com número explícito para a conclusão
+  // poder referenciá-las sem reproduzir o conteúdo das fichas.
+  const anomalias = observacoes.map((o, i) => ({
+    numero: i + 1,
+    constatacao: o.textoEnriquecido || o.texto,
+    prioridade_relativa: o.criticidade ?? "nao_classificada",
+  }));
 
-Tipo de laudo: ${dadosLaudo.tipo}
+  const usuario = `DADOS DO LAUDO:
+Tipo: ${dadosLaudo.tipo}
 Endereço: ${dadosLaudo.endereco}
-Data: ${dadosLaudo.dataVistoria}
+Data da vistoria: ${dadosLaudo.dataVistoria}
+${plano === "PERITO" ? "Inclua referência às normas técnicas pertinentes.\n" : ""}
+ANOMALIAS (JSON):
+${JSON.stringify(anomalias, null, 2)}`;
 
-Observações e constatações:
-${observacoes
-  .map(
-    (o, i) =>
-      `${i + 1}. ${o.textoEnriquecido || o.texto} ${
-        o.criticidade ? `[Criticidade: ${o.criticidade}]` : ""
-      }`,
-  )
-  .join("\n")}
-
-Escreva uma conclusão técnica formal com:
-- Síntese geral do estado da edificação
-- Destaque para as manifestações mais relevantes
-- Orientação geral ao solicitante
-${plano === "PERITO" ? "- Referência às normas técnicas pertinentes" : ""}
-
-Retorne APENAS o texto da conclusão, em linguagem técnica formal, sem títulos ou marcadores.
-`;
-
-  return chamarOpenRouter(prompt, 0.5);
+  let ultimoErro: unknown;
+  for (const { modelo, degradado } of cadeiaConclusao()) {
+    try {
+      const r = await chamarIA({
+        sistema: PREFIXO_CONCLUSAO,
+        usuario,
+        modelo,
+        temperatura: 0.4,
+        maxTokens: 1200,
+      });
+      if (!r.conteudo.trim()) throw new Error("conclusão vazia");
+      console.log(
+        `[ia] conclusao modelo=${modelo} in=${r.tokensEntrada} out=${r.tokensSaida} cache=${r.tokensCache} custo=${r.custoUSD?.toFixed(6) ?? "?"} ${r.duracaoMs}ms${degradado ? " DEGRADADO" : ""}`,
+      );
+      return r.conteudo;
+    } catch (err) {
+      ultimoErro = err;
+      console.error(`[ia] falha na conclusão com ${modelo}:`, err instanceof Error ? err.message : err);
+    }
+  }
+  throw ultimoErro instanceof Error ? ultimoErro : new Error("falha ao gerar conclusão");
 }

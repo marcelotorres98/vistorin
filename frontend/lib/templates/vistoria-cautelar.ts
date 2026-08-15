@@ -38,12 +38,16 @@ export const vistoriaCautelar: Template = {
       label: "Número de pavimentos",
       tipo: "numero",
       obrigatorio: true,
+      min: 1,
+      max: 200,
     },
     {
       id: "idadeAproximada",
       label: "Idade aproximada (anos)",
       tipo: "numero",
       obrigatorio: false,
+      min: 0,
+      max: 200,
     },
     {
       id: "obraOrigem",
@@ -58,6 +62,8 @@ export const vistoriaCautelar: Template = {
       label: "Distância estimada até a obra (metros)",
       tipo: "numero",
       obrigatorio: false,
+      min: 0,
+      max: 10000,
     },
     {
       id: "estadoGeral",

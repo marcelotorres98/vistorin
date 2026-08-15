@@ -1,0 +1,211 @@
+import { createHash } from "node:crypto";
+import { normalizarCriticidade, ROTULO } from "./criticidade.js";
+
+/**
+ * Imutabilidade de laudo emitido.
+ *
+ * Invariante: um número de laudo identifica UM documento, para sempre. Dois
+ * arquivos diferentes circulando como "IP-2026-002" é um problema sério — e o
+ * retrofit, depois que houver documento assinado na mão de cliente, é
+ * arqueologia. Enquanto só existem laudos de teste, é um campo e um if.
+ *
+ * Como funciona:
+ *  1. Na transição para GERADO, congela-se um SNAPSHOT dos dados renderizados
+ *     junto com a layoutVersion vigente, dentro de `conteudoGerado.emissao`.
+ *     Cabe no JSON que já existe — sem migração.
+ *  2. Download de laudo já emitido renderiza a partir do snapshot, não dos
+ *     dados vivos. Editar o laudo depois de emitido não altera o documento
+ *     que já saiu.
+ *  3. Reemitir exige ação explícita e cria REVISÃO (IP-2026-002-R2). A revisão
+ *     anterior continua intacta e recuperável.
+ *
+ * LIMITE CONHECIDO: o snapshot congela os DADOS, não os bytes. Mudança no
+ * código do renderizador dentro da mesma layoutVersion ainda desloca o
+ * resultado. Fechar isso exige guardar o arquivo (ver LIMITE_SNAPSHOT abaixo).
+ */
+
+/**
+ * Versão do layout do PDF. INCREMENTAR a cada mudança que altere o documento
+ * de forma visível. Gravada na emissão para que se saiba, depois, com qual
+ * layout aquele laudo saiu.
+ */
+export const LAYOUT_VERSION = 3;
+
+/**
+ * Versão da escala de grau de risco vigente na emissão.
+ * 1 = escala anterior do produto (baixa/media/alta/critica), sem base normativa.
+ * 2 = escala da Norma IBAPE 2012 (minimo/medio/critico).
+ */
+export const ESCALA_VERSAO = 2;
+
+/**
+ * O snapshot garante estabilidade dos DADOS, não dos BYTES. Duas emissões da
+ * mesma layoutVersion em deploys diferentes podem divergir se o renderizador
+ * mudou. A garantia byte-a-byte exige armazenar o arquivo em blob storage,
+ * decisão pendente (não há storage de blobs no backend hoje — o Cloudinary é
+ * upload unsigned direto do browser, só para imagens).
+ */
+export const LIMITE_SNAPSHOT =
+  "Snapshot congela os dados renderizados, não os bytes do arquivo.";
+
+/** Campos do laudo que definem o documento. Nada de metadados de IA. */
+export interface DadosEmissao {
+  cliente: unknown;
+  cpfCnpj: unknown;
+  endereco: unknown;
+  dataVistoria: unknown;
+  numeroLaudo: unknown;
+  tipo: unknown;
+  latitude: unknown;
+  longitude: unknown;
+  imagemMapa: unknown;
+  respostasTemplate: unknown;
+  observacoes: unknown;
+  conteudoGerado: unknown;
+}
+
+export interface Emissao {
+  layoutVersion: number;
+  emitidoEm: string;
+  /** 1 na primeira emissão; 2+ em revisões. */
+  revisao: number;
+  /** Número exibido no documento: o original na revisão 1, com sufixo depois. */
+  numeroExibido: string;
+  /** sha256 do snapshot — detecta adulteração e compara revisões. */
+  hash: string;
+  snapshot: DadosEmissao;
+}
+
+const CAMPOS: (keyof DadosEmissao)[] = [
+  "cliente",
+  "cpfCnpj",
+  "endereco",
+  "dataVistoria",
+  "numeroLaudo",
+  "tipo",
+  "latitude",
+  "longitude",
+  "imagemMapa",
+  "respostasTemplate",
+  "observacoes",
+  "conteudoGerado",
+];
+
+/** Serialização estável: chaves ordenadas, para o hash não depender da ordem. */
+function estavel(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(estavel);
+  if (v && typeof v === "object" && !(v instanceof Date)) {
+    const o = v as Record<string, unknown>;
+    const saida: Record<string, unknown> = {};
+    for (const k of Object.keys(o).sort()) saida[k] = estavel(o[k]);
+    return saida;
+  }
+  if (v instanceof Date) return v.toISOString();
+  return v;
+}
+
+export function hashSnapshot(dados: DadosEmissao): string {
+  return createHash("sha256").update(JSON.stringify(estavel(dados))).digest("hex");
+}
+
+/**
+ * Congela o RÓTULO do grau de risco, não só a chave.
+ *
+ * O snapshot guardava `criticidade: "medio"`. Se a escala mudar, o
+ * renderizador mapearia a chave antiga pela tabela nova e o laudo já emitido
+ * mudaria de vocabulário sozinho — reclassificação retroativa silenciosa.
+ * Com `criticidadeLabel` gravado, o documento imprime para sempre o termo que
+ * o perito viu e assinou.
+ */
+function congelarRotulos(observacoes: unknown): unknown {
+  if (!Array.isArray(observacoes)) return observacoes;
+  return observacoes.map((o) => {
+    if (!o || typeof o !== "object") return o;
+    const obs = o as Record<string, unknown>;
+    const c = normalizarCriticidade(obs.criticidade);
+    if (!c) return obs;
+    return {
+      ...obs,
+      criticidadeLabel: obs.criticidadeLabel ?? ROTULO[c],
+      escalaVersao: obs.escalaVersao ?? ESCALA_VERSAO,
+    };
+  });
+}
+
+export function montarSnapshot(laudo: Record<string, unknown>): DadosEmissao {
+  const s = {} as DadosEmissao;
+  for (const c of CAMPOS) {
+    if (c === "observacoes") {
+      s[c] = congelarRotulos(laudo.observacoes);
+      continue;
+    }
+    // `conteudoGerado.emissao` não entra no próprio snapshot (auto-referência).
+    if (c === "conteudoGerado") {
+      const g = (laudo.conteudoGerado ?? null) as Record<string, unknown> | null;
+      if (g) {
+        const { emissao: _ignorado, ...resto } = g;
+        s[c] = resto;
+      } else {
+        s[c] = null;
+      }
+      continue;
+    }
+    s[c] = laudo[c as string] as unknown;
+  }
+  return s;
+}
+
+/** Sufixo de revisão. A revisão 1 mantém o número original, sem sufixo. */
+export function numeroComRevisao(numero: string, revisao: number): string {
+  return revisao <= 1 ? numero : `${numero}-R${revisao}`;
+}
+
+/** Lê a emissão gravada, se houver. Laudo antigo (pré-regra) devolve null. */
+export function emissaoDe(
+  conteudoGerado: unknown,
+): Emissao | null {
+  const g = conteudoGerado as { emissao?: Emissao } | null | undefined;
+  const e = g?.emissao;
+  if (!e || typeof e.revisao !== "number" || !e.snapshot) return null;
+  return e;
+}
+
+/**
+ * Monta o registro de emissão. `revisaoAnterior` vem do laudo (0 se nunca
+ * emitido) — a nova revisão é sempre a seguinte, nunca sobrescreve.
+ */
+export function registrarEmissao(
+  laudo: Record<string, unknown>,
+  revisaoAnterior = 0,
+): Emissao {
+  const snapshot = montarSnapshot(laudo);
+  const revisao = revisaoAnterior + 1;
+  return {
+    layoutVersion: LAYOUT_VERSION,
+    emitidoEm: new Date().toISOString(),
+    revisao,
+    numeroExibido: numeroComRevisao(String(laudo.numeroLaudo ?? ""), revisao),
+    hash: hashSnapshot(snapshot),
+    snapshot,
+  };
+}
+
+/**
+ * Dados a renderizar: o snapshot congelado, se o laudo já foi emitido; os
+ * dados vivos, caso contrário. É o que impede que editar um laudo emitido
+ * mude o documento que já circulou.
+ */
+export function dadosParaRender<T extends Record<string, unknown>>(
+  laudo: T,
+  emitido: boolean,
+): T {
+  if (!emitido) return laudo;
+  const e = emissaoDe(laudo.conteudoGerado);
+  if (!e) return laudo; // laudo antigo, sem snapshot: renderiza como sempre
+  return {
+    ...laudo,
+    ...e.snapshot,
+    // Preserva a emissão para o renderizador saber o número exibido.
+    conteudoGerado: { ...(e.snapshot.conteudoGerado as object), emissao: e },
+  } as unknown as T;
+}

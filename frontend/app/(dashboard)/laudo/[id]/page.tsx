@@ -4,9 +4,19 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { toast } from "sonner";
-import { CheckCircle2, ChevronLeft, FileText, FileType2, Loader2, Lock, Pencil } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ChevronLeft,
+  FileText,
+  FileType2,
+  Loader2,
+  Lock,
+  Pencil,
+} from "lucide-react";
 import type { LaudoDB, Plano } from "@/types/laudo";
 import { ENUM_PARA_TIPO, getTemplate } from "@/lib/templates";
+import { problemasDoErro, semCriticidade } from "@/lib/criticidade";
 import { useApi } from "@/lib/useApi";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -19,6 +29,7 @@ export default function LaudoViewPage() {
   const [plano, setPlano] = useState<Plano>("GRATUITO");
   const [baixandoDocx, setBaixandoDocx] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [problemas, setProblemas] = useState<string[]>([]);
 
   useEffect(() => {
     api
@@ -39,8 +50,16 @@ export default function LaudoViewPage() {
       a.download = `${laudo?.numeroLaudo || "laudo"}.docx`;
       a.click();
       URL.revokeObjectURL(url);
-    } catch {
-      toast.error("Falha ao gerar o DOCX.");
+      setProblemas([]);
+    } catch (err) {
+      // 422 do guard: mostra o que corrigir, em vez de "falhou" sem motivo.
+      const lista = problemasDoErro(err);
+      if (lista.length) {
+        setProblemas(lista.map((p) => p.mensagem));
+        toast.error("O laudo precisa de ajustes antes de exportar.");
+      } else {
+        toast.error("Falha ao gerar o DOCX.");
+      }
     } finally {
       setBaixandoDocx(false);
     }
@@ -60,6 +79,7 @@ export default function LaudoViewPage() {
   if (!laudo) return <p className="text-muted-foreground">Carregando…</p>;
 
   const template = getTemplate(ENUM_PARA_TIPO[laudo.tipo]);
+  const pendencias = semCriticidade(laudo.observacoes ?? []);
   const respostas = (laudo.respostasTemplate ?? {}) as Record<string, unknown>;
 
   return (
@@ -125,6 +145,42 @@ export default function LaudoViewPage() {
           )}
         </div>
       </div>
+
+      {/* Aviso na abertura: o perito descobre a pendência ao abrir o laudo, não
+          ao clicar em exportar e receber um erro. Rascunho apenas — laudo já
+          emitido é histórico e não é revalidado. */}
+      {laudo.status === "RASCUNHO" && pendencias.length > 0 && (
+        <div className="rounded-md border border-destructive/40 bg-red-50 p-4">
+          <p className="flex items-center gap-2 font-medium text-red-900">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            {pendencias.length === 1
+              ? "1 anomalia sem classificação de risco"
+              : `${pendencias.length} anomalias sem classificação de risco`}
+          </p>
+          <p className="mt-1 text-sm text-red-900/80">
+            Classificar o risco é ato do responsável técnico. Enquanto houver anomalia sem
+            criticidade, o laudo não pode ser exportado — nem em PDF, nem em DOCX.
+          </p>
+          <Button asChild variant="outline" size="sm" className="mt-3">
+            <Link href={`/laudo/${laudo.id}/editar`}>Classificar agora</Link>
+          </Button>
+        </div>
+      )}
+
+      {/* Problemas devolvidos pelo guard numa tentativa de export */}
+      {problemas.length > 0 && (
+        <div className="rounded-md border border-destructive/40 bg-red-50 p-4">
+          <p className="flex items-center gap-2 font-medium text-red-900">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            Ajustes necessários antes de exportar
+          </p>
+          <ul className="mt-2 space-y-1 text-sm text-red-900/80">
+            {problemas.map((p, i) => (
+              <li key={i}>• {p}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <Card>
         <CardHeader>

@@ -6,7 +6,8 @@ export type TipoLaudo =
   | "relatorio-fotografico"
   | "laudo-patologias";
 
-export type Criticidade = "baixa" | "media" | "alta" | "critica";
+/** Grau de risco — Norma IBAPE (2012), itens 4.4 e 12. */
+export type Criticidade = "critico" | "medio" | "minimo";
 
 export type Plano = "GRATUITO" | "PROFISSIONAL" | "PERITO";
 
@@ -17,10 +18,31 @@ export interface ObservacaoItem {
   diagnostico?: string;
   causa?: string;
   criticidade?: Criticidade;
+  /**
+   * Quem decidiu a criticidade. 'ia' = sugestão ainda não confirmada pelo
+   * perito — o export exige confirmação. Ausente em laudos antigos.
+   */
+  criticidadeOrigem?: "ia" | "perito";
   recomendacao?: string;
+  /** Prazo escrito pelo perito; sobrepõe o padrão da criticidade. */
+  prazoIntervencao?: string;
   referenciaNBR?: string; // Só no plano Perito
   imagemUrl?: string;
   legenda?: string;
+
+  /** Contexto estruturado informado pelo perito — entra no prompt da IA. */
+  ambiente?: string;
+  sistema?: string;
+  extensao?: string;
+
+  /** Perguntas da IA ao perito. Uso interno: nunca entra no PDF. */
+  informacoesFaltantes?: string[];
+  normasAplicaveis?: string[];
+  /** Metadados da geração, para diagnóstico e comparação de modelos. */
+  aiModelUsed?: string;
+  aiPromptVersion?: string;
+  /** Caiu para um modelo menor: o trecho merece revisão extra. */
+  qualidadeDegradada?: boolean;
 }
 
 export interface DadosGerais {
@@ -61,6 +83,9 @@ export interface CampoTemplate {
   obrigatorio: boolean;
   placeholder?: string;
   ajuda?: string; // Dica para o engenheiro
+  /** Faixa válida para campos numéricos — validada inline, não só no submit. */
+  min?: number;
+  max?: number;
 }
 
 export type ConteudoSecao =
@@ -103,7 +128,16 @@ export interface LaudoDB {
   numeroLaudo?: string | null;
   respostasTemplate?: Record<string, unknown> | null;
   observacoes?: ObservacaoItem[] | null;
-  conteudoGerado?: { conclusao?: string } | null;
+  conteudoGerado?: {
+    conclusao?: string;
+    /** Ressalvas do perito; substituem o texto padrão por completo. */
+    limitacoes?: string;
+    /** Ids de constatações documentais que o perito removeu do laudo. */
+    constatacoesRemovidas?: string[];
+    artRrt?: string;
+    /** Registro de emissão — escrito só pelo backend, nunca pelo formulário. */
+    emissao?: { revisao: number; numeroExibido: string; layoutVersion: number };
+  } | null;
   criadoEm: string;
   atualizadoEm: string;
 }
