@@ -15,6 +15,11 @@ export interface LimitePlano {
   iaEsclarecimentos: boolean;
   /** Leitura da foto para preencher a anomalia inteira. */
   iaAnaliseImagem: boolean;
+  /**
+   * Teto mensal de análises de imagem. É a chamada mais cara do produto
+   * (multimodal), e "ilimitado" no Perito deixaria o custo sem piso.
+   */
+  analisesImagemPorMes: number;
   googleMaps: boolean;
   exportacaoDOCX: boolean;
   /** Emitir o laudo em nome de pessoa jurídica. */
@@ -42,6 +47,7 @@ export const LIMITES: Record<Plano, LimitePlano> = {
     iaLegenda: false,
     iaEsclarecimentos: false,
     iaAnaliseImagem: false,
+    analisesImagemPorMes: 0,
     googleMaps: false,
     exportacaoDOCX: false,
     emissaoEmpresa: false,
@@ -56,6 +62,7 @@ export const LIMITES: Record<Plano, LimitePlano> = {
     iaLegenda: true,
     iaEsclarecimentos: false,
     iaAnaliseImagem: false,
+    analisesImagemPorMes: 0,
     googleMaps: true,
     exportacaoDOCX: false,
     emissaoEmpresa: true,
@@ -70,6 +77,7 @@ export const LIMITES: Record<Plano, LimitePlano> = {
     iaLegenda: true,
     iaEsclarecimentos: true,
     iaAnaliseImagem: true,
+    analisesImagemPorMes: 50,
     googleMaps: true,
     exportacaoDOCX: true,
     emissaoEmpresa: true,

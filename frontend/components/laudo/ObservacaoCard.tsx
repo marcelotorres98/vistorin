@@ -7,6 +7,7 @@ import {
   ImagePlus,
   Loader2,
   RefreshCw,
+  ScanEye,
   Sparkles,
   Trash2,
   Wand2,
@@ -27,7 +28,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { AutoTextarea } from "@/components/ui/auto-textarea";
-import { PlanoGate } from "@/components/shared/PlanoGate";
+import { LinkPlanos, SeloPlano, temPlano } from "@/components/shared/PlanoGate";
 
 export interface ObservacaoCardProps {
   observacao: ObservacaoItem;
@@ -41,6 +42,11 @@ export interface ObservacaoCardProps {
   /** `indiceFoto` diz qual legenda gerar quando há mais de uma foto. */
   onGerarLegenda: (id: string, indiceFoto: number) => Promise<void>;
   onRemoverFoto: (id: string, indiceFoto: number) => void;
+  /** Análise da foto que preenche a ficha inteira (plano Perito). */
+  onAnalisarImagem: (id: string, indiceFoto: number) => Promise<void>;
+  /** Redações automáticas já usadas neste laudo, e o teto do plano. */
+  redacoesUsadas: number;
+  cotaRedacao: number;
 }
 
 
@@ -55,10 +61,14 @@ export function ObservacaoCard({
   onUploadFoto,
   onGerarLegenda,
   onRemoverFoto,
+  onAnalisarImagem,
+  redacoesUsadas,
+  cotaRedacao,
 }: ObservacaoCardProps) {
   const [enriquecendo, setEnriquecendo] = useState(false);
   const [enviandoFoto, setEnviandoFoto] = useState(false);
   const [gerandoLegenda, setGerandoLegenda] = useState(false);
+  const [analisando, setAnalisando] = useState(false);
   const [escritaManual, setEscritaManual] = useState(false);
   const [esclarecimentos, setEsclarecimentos] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
@@ -90,6 +100,10 @@ export function ObservacaoCard({
   }
 
   const pendencias = observacao.informacoesFaltantes ?? [];
+  // Só bloqueia quando a anomalia ainda NÃO tem redação: reenriquecer uma que
+  // já passou não consome cota nova (mesma regra do backend).
+  const semCotaRedacao =
+    Number.isFinite(cotaRedacao) && redacoesUsadas >= cotaRedacao && !observacao.textoEnriquecido;
 
   async function executar(
     fn: () => Promise<void>,
@@ -231,12 +245,64 @@ export function ObservacaoCard({
           variant="accent"
           size="sm"
           onClick={() => executar(() => onEnriquecer(observacao.id), setEnriquecendo)}
-          disabled={enriquecendo || !observacao.texto.trim()}
+          disabled={enriquecendo || !observacao.texto.trim() || semCotaRedacao}
+          title={
+            semCotaRedacao
+              ? `Seu plano permite ${cotaRedacao} redações automáticas por laudo`
+              : undefined
+          }
         >
           {enriquecendo ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-          {enriquecendo ? "Analisando..." : "Enriquecer com IA"}
+          {enriquecendo ? "Redigindo..." : "Redigir com assistência"}
         </Button>
+
+        {/* Análise da foto — exclusiva do Perito. Fica ao lado do enriquecer
+            porque é a alternativa a ele: em vez de partir do texto, parte da
+            imagem e preenche a ficha inteira. */}
+        {fotos.length > 0 &&
+          (temPlano(plano, "PERITO") ? (
+            <Button
+              variant="default"
+              size="sm"
+              onClick={() => executar(() => onAnalisarImagem(observacao.id, 0), setAnalisando)}
+              disabled={analisando}
+            >
+              {analisando ? <Loader2 className="h-4 w-4 animate-spin" /> : <ScanEye className="h-4 w-4" />}
+              {analisando ? "Analisando a foto..." : "Preencher pela foto"}
+            </Button>
+          ) : (
+            <LinkPlanos
+              title="Disponível no plano Perito"
+              className="inline-flex h-9 items-center gap-2 border border-estado-plano/50 bg-estado-plano/[0.08] px-3 font-display text-[13px] font-semibold tracking-[0.04em] text-aco-900 hover:bg-estado-plano/20"
+            >
+              <ScanEye className="h-4 w-4" strokeWidth={1.5} />
+              Preencher pela foto
+              <span className="font-display text-[10px] uppercase tracking-[0.12em] text-cinza-700">
+                Perito
+              </span>
+            </LinkPlanos>
+          ))}
       </div>
+
+      {/* Cota de redação automática do plano (gratuito: 3 por laudo). */}
+      {Number.isFinite(cotaRedacao) && (
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-cinza-700">
+          {semCotaRedacao ? (
+            <>
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-estado-rascunho" />
+              Você usou as {cotaRedacao} redações automáticas deste laudo. Continue escrevendo as
+              demais manualmente — os campos seguem abertos.
+            </>
+          ) : (
+            <>
+              {redacoesUsadas} de {cotaRedacao} redações automáticas usadas neste laudo.
+            </>
+          )}
+          <LinkPlanos className="font-display text-[11px] uppercase tracking-[0.12em] text-aco hover:text-aco-700">
+            Obtenha mais com o plano Profissional →
+          </LinkPlanos>
+        </p>
+      )}
 
       {/* Escape hatch discreto para quem não quer gastar crédito de IA. */}
       {!temResultado && (
@@ -281,20 +347,26 @@ export function ObservacaoCard({
               alturaMaxima={160}
               onChange={(e) => atualizarLegenda(k, e.target.value)}
             />
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => executar(() => onGerarLegenda(observacao.id, k), setGerandoLegenda)}
-              disabled={gerandoLegenda || !observacao.texto.trim()}
-              title={
-                observacao.texto.trim()
-                  ? undefined
-                  : "Escreva o que foi observado primeiro — sem isso a legenda sai genérica"
-              }
-            >
-              {gerandoLegenda ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
-              {gerandoLegenda ? "Gerando..." : "Gerar legenda"}
-            </Button>
+            {/* Legenda automática a partir do Profissional. O campo acima
+                continua aberto para escrever à mão em qualquer plano. */}
+            {temPlano(plano, "PROFISSIONAL") ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => executar(() => onGerarLegenda(observacao.id, k), setGerandoLegenda)}
+                disabled={gerandoLegenda || !observacao.texto.trim()}
+                title={
+                  observacao.texto.trim()
+                    ? undefined
+                    : "Escreva o que foi observado primeiro — sem isso a legenda sai genérica"
+                }
+              >
+                {gerandoLegenda ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
+                {gerandoLegenda ? "Gerando..." : "Gerar legenda"}
+              </Button>
+            ) : (
+              <SeloPlano planoNecessario="PROFISSIONAL" texto="Legenda automática · plano Profissional" />
+            )}
           </div>
         </div>
       ))}
@@ -324,41 +396,40 @@ export function ObservacaoCard({
             />
           </div>
 
-          <PlanoGate planoNecessario="PROFISSIONAL" planoAtual={plano}>
-            <div className="space-y-1.5">
-              <Label className="text-xs">🔍 Diagnóstico</Label>
-              <AutoTextarea
-                value={observacao.diagnostico ?? ""}
-                placeholder="Diagnóstico técnico"
-                onChange={(e) => onUpdate(observacao.id, { diagnostico: e.target.value })}
-              />
-            </div>
-          </PlanoGate>
+          {/*
+            Os campos abaixo ficam SEMPRE abertos para escrita, em qualquer
+            plano. O que o plano define é se a redação vem pronta — daí o selo
+            ao lado do rótulo, no lugar do bloqueio que existia antes.
+            Bloquear o campo impedia o profissional de escrever o laudo dele.
+          */}
+          <CampoTecnico
+            rotulo="🔍 Diagnóstico"
+            valor={observacao.diagnostico}
+            placeholder="Diagnóstico técnico da manifestação"
+            plano={plano}
+            planoDaRedacao="PROFISSIONAL"
+            onChange={(v) => onUpdate(observacao.id, { diagnostico: v })}
+          />
 
-          {/* Causa provável — antes era gerada pela IA e impressa no PDF sem
-              que o perito pudesse corrigir. É o campo mais contestável de um
-              laudo pericial. Ordem igual à do PDF. */}
-          <PlanoGate planoNecessario="PERITO" planoAtual={plano}>
-            <div className="space-y-1.5">
-              <Label className="text-xs">🧪 Causa provável</Label>
-              <AutoTextarea
-                value={observacao.causa ?? ""}
-                placeholder="Hipótese de origem da manifestação"
-                onChange={(e) => onUpdate(observacao.id, { causa: e.target.value })}
-              />
-            </div>
-          </PlanoGate>
+          {/* Causa provável — o campo mais contestável de um laudo pericial.
+              Ordem igual à do PDF. */}
+          <CampoTecnico
+            rotulo="🧪 Causa provável"
+            valor={observacao.causa}
+            placeholder="Hipótese de origem da manifestação"
+            plano={plano}
+            planoDaRedacao="PERITO"
+            onChange={(v) => onUpdate(observacao.id, { causa: v })}
+          />
 
-          <PlanoGate planoNecessario="PROFISSIONAL" planoAtual={plano}>
-            <div className="space-y-1.5">
-              <Label className="text-xs">🔧 Recomendação</Label>
-              <AutoTextarea
-                value={observacao.recomendacao ?? ""}
-                placeholder="Recomendação de intervenção ou monitoramento"
-                onChange={(e) => onUpdate(observacao.id, { recomendacao: e.target.value })}
-              />
-            </div>
-          </PlanoGate>
+          <CampoTecnico
+            rotulo="🔧 Recomendação"
+            valor={observacao.recomendacao}
+            placeholder="Recomendação de intervenção ou monitoramento"
+            plano={plano}
+            planoDaRedacao="PROFISSIONAL"
+            onChange={(v) => onUpdate(observacao.id, { recomendacao: v })}
+          />
 
           <div className="grid gap-4 sm:grid-cols-2">
             {/* Criticidade é ato profissional do perito: disponível em todos os
@@ -457,28 +528,84 @@ export function ObservacaoCard({
               ))}
             </ul>
           </div>
-          <AutoTextarea
-            value={esclarecimentos}
-            placeholder="Responda em texto livre — pode responder só o que souber."
-            alturaMaxima={220}
-            onChange={(e) => setEsclarecimentos(e.target.value)}
-          />
-          <Button
-            variant="accent"
-            size="sm"
-            disabled={enriquecendo || !esclarecimentos.trim()}
-            onClick={() =>
-              executar(async () => {
-                await onEnriquecer(observacao.id, esclarecimentos);
-                setEsclarecimentos("");
-              }, setEnriquecendo)
-            }
-          >
-            {enriquecendo ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-            Re-enriquecer com estas informações
-          </Button>
+          {/*
+            Responder às pendências e reescrever a partir delas é do plano
+            Perito. Nos demais, as perguntas continuam visíveis — elas são úteis
+            por si só, indicam o que falta apurar — mas o campo de resposta dá
+            lugar ao convite de upgrade.
+          */}
+          {temPlano(plano, "PERITO") ? (
+            <>
+              <AutoTextarea
+                value={esclarecimentos}
+                placeholder="Responda em texto livre — pode responder só o que souber."
+                alturaMaxima={220}
+                onChange={(e) => setEsclarecimentos(e.target.value)}
+              />
+              <Button
+                variant="accent"
+                size="sm"
+                disabled={enriquecendo || !esclarecimentos.trim()}
+                onClick={() =>
+                  executar(async () => {
+                    await onEnriquecer(observacao.id, esclarecimentos);
+                    setEsclarecimentos("");
+                  }, setEnriquecendo)
+                }
+              >
+                {enriquecendo ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+                Reescrever com estas informações
+              </Button>
+            </>
+          ) : (
+            <p className="flex flex-wrap items-center gap-2 text-sm text-cinza-700">
+              Responda a estas perguntas no próprio texto acima, ou
+              <LinkPlanos className="font-display text-[11px] uppercase tracking-[0.12em] text-aco hover:text-aco-700">
+                reescreva automaticamente com o plano Perito →
+              </LinkPlanos>
+            </p>
+          )}
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Campo técnico do resultado: sempre editável, com selo indicando em qual
+ * plano a redação vem pronta.
+ *
+ * Esta é a regra do produto: o plano limita a assistência, nunca o documento.
+ * A versão anterior borrava o campo, o que impedia o profissional de escrever
+ * o próprio laudo — exatamente o oposto do que a ferramenta se propõe a ser.
+ */
+function CampoTecnico({
+  rotulo,
+  valor,
+  placeholder,
+  plano,
+  planoDaRedacao,
+  onChange,
+}: {
+  rotulo: string;
+  valor?: string;
+  placeholder: string;
+  plano: Plano;
+  planoDaRedacao: Plano;
+  onChange: (v: string) => void;
+}) {
+  const temRedacao = temPlano(plano, planoDaRedacao);
+  return (
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Label className="text-xs">{rotulo}</Label>
+        {!temRedacao && <SeloPlano planoNecessario={planoDaRedacao} />}
+      </div>
+      <AutoTextarea
+        value={valor ?? ""}
+        placeholder={temRedacao ? placeholder : `${placeholder} (escreva aqui)`}
+        onChange={(e) => onChange(e.target.value)}
+      />
     </div>
   );
 }

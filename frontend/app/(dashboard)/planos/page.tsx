@@ -21,7 +21,7 @@ const PLANOS: {
     nome: "Gratuito",
     preco: "R$0",
     periodo: "",
-    recursos: ["2 laudos por mês", "Enriquecimento de texto com IA", "PDF com marca d'água"],
+    recursos: ["2 laudos por mês", "3 redações assistidas por laudo", "PDF com marca Vistorin"],
   },
   {
     id: "PROFISSIONAL",
@@ -51,6 +51,7 @@ const PLANOS: {
      */
     recursos: [
       "Tudo do Profissional",
+      "Preenchimento da ficha pela foto",
       "Causa provável de cada anomalia",
       "Modelo de linguagem premium",
       "Exportação em DOCX",
@@ -61,18 +62,21 @@ const PLANOS: {
 const COMPARATIVO: { feature: string; valores: [string, string, string] }[] = [
   { feature: "Laudos por mês", valores: ["2", "Ilimitados", "Ilimitados"] },
   { feature: "Tipos de laudo disponíveis", valores: ["6", "6", "6"] },
-  { feature: "Enriquecimento de texto com IA", valores: ["sim", "sim", "sim"] },
+  { feature: "Redação técnica assistida", valores: ["3 por laudo", "Ilimitada", "Ilimitada"] },
   { feature: "Diagnóstico por IA", valores: ["nao", "sim", "sim"] },
   { feature: "Recomendação por IA", valores: ["nao", "sim", "sim"] },
   // A classificação é do responsável técnico e vale em todos os planos.
   { feature: "Classificação de grau de risco", valores: ["sim", "sim", "sim"] },
+  { feature: "Preenchimento da ficha pela foto", valores: ["nao", "nao", "sim"] },
   { feature: "Causa provável da anomalia", valores: ["nao", "nao", "sim"] },
+  { feature: "Reescrever respondendo às pendências", valores: ["nao", "nao", "sim"] },
   { feature: "Mapa de localização no PDF", valores: ["nao", "sim", "sim"] },
   { feature: "PDF sem marca d'água", valores: ["nao", "sim", "sim"] },
   { feature: "Exportação DOCX", valores: ["nao", "nao", "sim"] },
   { feature: "Logo e carimbo no PDF", valores: ["nao", "sim", "sim"] },
   { feature: "Upload de fotos nas observações", valores: ["sim", "sim", "sim"] },
-  { feature: "Legenda automática de fotos", valores: ["sim", "sim", "sim"] },
+  { feature: "Legenda automática de fotos", valores: ["nao", "sim", "sim"] },
+  { feature: "Emitir em nome da empresa", valores: ["nao", "sim", "sim"] },
 ];
 
 const FAQ: { p: string; r: string }[] = [

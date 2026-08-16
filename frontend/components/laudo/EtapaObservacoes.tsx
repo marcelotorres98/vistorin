@@ -9,7 +9,7 @@ import { uploadFoto } from "@/lib/cloudinary";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { AutoTextarea } from "@/components/ui/auto-textarea";
-import { PlanoGate } from "@/components/shared/PlanoGate";
+import { SeloPlano, temPlano } from "@/components/shared/PlanoGate";
 import { ObservacaoCard } from "./ObservacaoCard";
 import { EncerramentoLaudo } from "./EncerramentoLaudo";
 
@@ -44,6 +44,14 @@ export function EtapaObservacoes({
 
   // Pendentes = já têm texto do perito, mas ainda não passaram pela IA.
   const pendentes = observacoes.filter((o) => o.texto.trim() && !o.textoEnriquecido);
+
+  /**
+   * Cota de redação automática por laudo (gratuito: 3).
+   * Espelha a contagem do backend: conta anomalias JÁ redigidas, então apagar
+   * uma devolve a vaga e reescrever uma existente não consome cota nova.
+   */
+  const cotaRedacao = plano === "GRATUITO" ? 3 : Infinity;
+  const redacoesUsadas = observacoes.filter((o) => o.textoEnriquecido).length;
 
   /**
    * A conclusão é escrita a partir das anomalias — inclusive do grau de risco.
@@ -247,6 +255,75 @@ export function EtapaObservacoes({
     }
   }
 
+  /**
+   * Análise da foto (plano Perito): preenche a ficha inteira a partir da
+   * imagem. O resultado é RASCUNHO — sobrescreve os campos vazios e os
+   * gerados, mas nunca o grau de risco, que a análise não devolve.
+   */
+  async function analisarImagem(id: string, indiceFoto: number) {
+    const obs = observacoes.find((o) => o.id === id);
+    if (!obs) return;
+    const fotos = [
+      ...(obs.imagemUrl ? [{ url: obs.imagemUrl }] : []),
+      ...(obs.imagens ?? []),
+    ];
+    const alvo = fotos[indiceFoto];
+    if (!alvo) return;
+
+    try {
+      const r = await api.post<{
+        titulo: string;
+        legenda: string;
+        constatacao: string;
+        diagnostico: string;
+        causa_provavel: string;
+        recomendacao: string;
+        ambiente: string;
+        sistema: string;
+        extensao: string;
+        informacoes_faltantes: string[];
+        analisesRestantes?: number;
+      }>("/api/ia/analisar-imagem", { imagemUrl: alvo.url, tipoLaudo: template.nome });
+
+      const arr = observacoes.map((o) =>
+        o.id === id
+          ? {
+              ...o,
+              titulo: r.titulo,
+              // O texto do perito é a fonte; se ele já escreveu, não sobrescreve.
+              texto: o.texto.trim() || r.constatacao,
+              textoEnriquecido: r.constatacao,
+              diagnostico: r.diagnostico,
+              causa: r.causa_provavel,
+              recomendacao: r.recomendacao,
+              ambiente: o.ambiente || r.ambiente,
+              sistema: o.sistema || r.sistema,
+              extensao: o.extensao || r.extensao,
+              informacoesFaltantes: r.informacoes_faltantes,
+              ...(indiceFoto === 0 && o.imagemUrl
+                ? { legenda: r.legenda }
+                : {
+                    imagens: (o.imagens ?? []).map((im, j) =>
+                      j === (o.imagemUrl ? indiceFoto - 1 : indiceFoto)
+                        ? { ...im, legenda: r.legenda }
+                        : im,
+                    ),
+                  }),
+            }
+          : o,
+      );
+      onChange(arr);
+      await persistirArray(arr);
+      toast.success(
+        r.analisesRestantes != null
+          ? `Ficha preenchida pela foto. Restam ${r.analisesRestantes} análises este mês.`
+          : "Ficha preenchida pela foto. Revise antes de assinar.",
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Não foi possível analisar a imagem.");
+    }
+  }
+
   async function gerarLegenda(id: string, indiceFoto: number) {
     const obs = observacoes.find((o) => o.id === id);
     if (!obs) return;
@@ -303,6 +380,9 @@ export function EtapaObservacoes({
           onUploadFoto={enviarFoto}
           onGerarLegenda={gerarLegenda}
           onRemoverFoto={removerFoto}
+          onAnalisarImagem={analisarImagem}
+          redacoesUsadas={redacoesUsadas}
+          cotaRedacao={cotaRedacao}
         />
       ))}
 
@@ -367,33 +447,49 @@ export function EtapaObservacoes({
           </div>
         )}
 
-        <PlanoGate planoNecessario="PROFISSIONAL" planoAtual={plano}>
-          {conclusao ? (
-            <div className="space-y-2">
-              <Label className="text-xs">Texto da conclusão (editável)</Label>
-              <AutoTextarea
-                value={conclusao}
-                onChange={(e) => {
-                  conclusaoTocada.current = true;
-                  setConclusao(e.target.value);
-                }}
-              />
-              <Button variant="outline" size="sm" onClick={gerarConclusao} disabled={gerandoConclusao}>
-                {gerandoConclusao ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-                Regenerar
-              </Button>
-            </div>
-          ) : (
+        {/*
+          A conclusão é sempre editável — inclusive no gratuito. O que o plano
+          define é se ela pode ser REDIGIDA automaticamente. Um laudo sem
+          conclusão não é um laudo; bloquear o campo entregaria documento
+          incompleto a quem está avaliando a ferramenta.
+        */}
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Label className="text-xs">Texto da conclusão (editável)</Label>
+            {!temPlano(plano, "PROFISSIONAL") && (
+              <SeloPlano planoNecessario="PROFISSIONAL" texto="Redigir conclusão · plano Profissional" />
+            )}
+          </div>
+          <AutoTextarea
+            value={conclusao}
+            placeholder={
+              temPlano(plano, "PROFISSIONAL")
+                ? "Gere a conclusão ou escreva aqui."
+                : "Escreva aqui a conclusão do laudo."
+            }
+            onChange={(e) => {
+              conclusaoTocada.current = true;
+              setConclusao(e.target.value);
+            }}
+          />
+          {temPlano(plano, "PROFISSIONAL") && (
             <Button
-              variant="accent"
+              variant={conclusao ? "outline" : "accent"}
+              size="sm"
               onClick={gerarConclusao}
               disabled={gerandoConclusao || !observacoes.some((o) => o.texto.trim())}
             >
-              {gerandoConclusao ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-              {gerandoConclusao ? "Gerando conclusão..." : "Gerar conclusão com IA"}
+              {gerandoConclusao ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : conclusao ? (
+                <RefreshCw className="h-4 w-4" />
+              ) : (
+                <Sparkles className="h-4 w-4" />
+              )}
+              {gerandoConclusao ? "Redigindo..." : conclusao ? "Regenerar" : "Redigir conclusão"}
             </Button>
           )}
-        </PlanoGate>
+        </div>
       </div>
 
       {/* ART/RRT, constatações documentais e limitações — seções que já iam ao

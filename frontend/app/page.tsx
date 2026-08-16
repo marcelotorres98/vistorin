@@ -57,7 +57,12 @@ const PLANOS = [
     preco: "R$0",
     periodo: "",
     destaque: false,
-    recursos: ["2 laudos por mês", "Linguagem técnica assistida", "PDF com marca d'água"],
+    recursos: [
+      "2 laudos por mês",
+      "3 redações assistidas por laudo",
+      "Classificação de grau de risco",
+      "PDF completo com a marca Vistorin",
+    ],
     cta: "Começar grátis",
     href: "/sign-up",
   },
@@ -68,9 +73,11 @@ const PLANOS = [
     destaque: true,
     recursos: [
       "Laudos ilimitados",
+      "Redação assistida sem limite",
       "Diagnóstico e recomendação assistidos",
-      "Mapa de localização no PDF",
-      "Logo e carimbo no documento",
+      "Legenda automática das fotos",
+      "Emitir em nome da sua empresa",
+      "Mapa, logo e carimbo no documento",
       "PDF sem marca d'água",
     ],
     cta: "Assinar Profissional",
@@ -83,6 +90,7 @@ const PLANOS = [
     destaque: false,
     recursos: [
       "Tudo do Profissional",
+      "Preenchimento da ficha pela foto",
       "Causa provável de cada anomalia",
       "Modelo de linguagem premium",
       "Exportação em DOCX",
@@ -299,6 +307,58 @@ export default function LandingPage() {
             </Blueprint>
           ))}
         </div>
+      </section>
+
+      {/* ── 4b. Preencher pela foto (Perito) ─────────────────────────── */}
+      <section className="mx-auto max-w-[1280px] px-6 pb-16 lg:px-gutter-landing lg:pb-[84px]">
+        <Blueprint
+          cantos="todos"
+          faixa
+          className="grid gap-8 bg-white px-7 py-9 lg:grid-cols-[1.1fr_.9fr] lg:items-center lg:px-10 lg:py-11"
+        >
+          <div>
+            <p className="mb-4 flex flex-wrap items-center gap-2.5">
+              <span className="kicker text-aco-700">Exclusivo do plano Perito</span>
+              <span className="inline-flex items-center gap-1.5 border border-estado-plano/50 bg-estado-plano/[0.1] px-2.5 py-1 font-display text-[10px] uppercase tracking-[0.14em] text-aco-900">
+                <span aria-hidden className="h-1.5 w-1.5 bg-estado-plano" />
+                Novo
+              </span>
+            </p>
+            <h2 className="font-display text-[32px] font-semibold tracking-[-0.02em] text-tinta lg:text-[42px]">
+              Fotografe a anomalia.
+              <br />
+              A ficha vem preenchida.
+            </h2>
+            <p className="mt-5 max-w-[52ch] text-[16px] leading-[1.65] text-cinza-800">
+              No plano Perito, a foto da vistoria é lida e devolve a ficha inteira: título,
+              legenda, constatação, diagnóstico, causa provável, recomendação e o sistema
+              construtivo. Você revisa, corrige o que for preciso e classifica o grau de risco —
+              que continua sendo decisão sua, em qualquer plano.
+            </p>
+          </div>
+
+          {/* Anatomia do que a leitura devolve — os campos, não uma foto. */}
+          <ul className="grid gap-px border border-fio bg-fio sm:grid-cols-2">
+            {[
+              "Título",
+              "Legenda da figura",
+              "Constatação",
+              "Diagnóstico",
+              "Causa provável",
+              "Recomendação",
+              "Sistema e ambiente",
+              "Extensão",
+            ].map((c) => (
+              <li key={c} className="bg-papel px-4 py-3 text-[14px] text-cinza-800">
+                {c}
+              </li>
+            ))}
+            <li className="bg-superficie px-4 py-3 text-[13px] text-cinza-700 sm:col-span-2">
+              <strong className="font-semibold text-tinta">Grau de risco:</strong> sempre seu. A
+              leitura da imagem não classifica risco.
+            </li>
+          </ul>
+        </Blueprint>
       </section>
 
       {/* ── 5. Como funciona ─────────────────────────────────────────── */}

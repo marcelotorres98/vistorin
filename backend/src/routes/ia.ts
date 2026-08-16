@@ -298,12 +298,38 @@ iaRouter.post("/analisar-imagem", exigeRecurso("iaAnaliseImagem"), async (req, r
     return res.status(400).json({ erro: "Dados inválidos", detalhes: parse.error.flatten() });
   }
 
+  const usuario = req.usuario!;
+  const teto = LIMITES[usuario.plano].analisesImagemPorMes;
+  const mesAtual = new Date().toISOString().slice(0, 7);
+  // O contador zera junto com o de laudos, no mesmo mesReferencia.
+  const usadas = usuario.mesReferencia === mesAtual ? usuario.analisesImagemMes : 0;
+
+  if (usadas >= teto) {
+    return res.status(429).json({
+      erro: `Você usou as ${teto} análises de imagem deste mês. O limite renova no dia 1º; até lá, os campos continuam abertos para preenchimento manual.`,
+      recurso: "analisesImagemPorMes",
+      limite: teto,
+      usadas,
+    });
+  }
+
   try {
     const r = await analisarImagem(parse.data.imagemUrl, parse.data.tipoLaudo);
+
+    // Só debita quando a análise deu certo: falha do provedor não consome cota.
+    await prisma.usuario.update({
+      where: { id: usuario.id },
+      data: {
+        analisesImagemMes: usuario.mesReferencia === mesAtual ? { increment: 1 } : 1,
+        mesReferencia: mesAtual,
+      },
+    });
+
     res.json({
       ...r.dados,
       aiModelUsed: r.modelo,
       ...(r.degradado ? { qualidadeDegradada: true } : {}),
+      analisesRestantes: teto - usadas - 1,
     });
   } catch (err) {
     console.error("Falha ao analisar imagem:", err instanceof Error ? err.message : err);

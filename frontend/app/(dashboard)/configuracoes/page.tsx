@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SeloPlano, temPlano } from "@/components/shared/PlanoGate";
 import { PlanoBadge } from "@/components/shared/PlanoBadge";
 
 interface Limites {
@@ -21,6 +22,10 @@ interface Perfil {
   nome?: string | null;
   email: string;
   crea?: string | null;
+  empresaNome?: string | null;
+  empresaCnpj?: string | null;
+  empresaRegistro?: string | null;
+  emitirComoEmpresa?: boolean | null;
   plano: Plano;
   logoUrl?: string | null;
   carimboUrl?: string | null;
@@ -36,6 +41,10 @@ export default function ConfiguracoesPage() {
   const [perfil, setPerfil] = useState<Perfil | null>(null);
   const [nome, setNome] = useState("");
   const [crea, setCrea] = useState("");
+  const [empresaNome, setEmpresaNome] = useState("");
+  const [empresaCnpj, setEmpresaCnpj] = useState("");
+  const [empresaRegistro, setEmpresaRegistro] = useState("");
+  const [emitirComoEmpresa, setEmitirComoEmpresa] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [redirecionando, setRedirecionando] = useState(false);
 
@@ -46,6 +55,10 @@ export default function ConfiguracoesPage() {
         setPerfil(p);
         setNome(p.nome ?? "");
         setCrea(p.crea ?? "");
+        setEmpresaNome(p.empresaNome ?? "");
+        setEmpresaCnpj(p.empresaCnpj ?? "");
+        setEmpresaRegistro(p.empresaRegistro ?? "");
+        setEmitirComoEmpresa(Boolean(p.emitirComoEmpresa));
       })
       .catch(() => toast.error("Não foi possível carregar o perfil."));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -58,6 +71,28 @@ export default function ConfiguracoesPage() {
       toast.success("Perfil atualizado.");
     } catch {
       toast.error("Erro ao salvar perfil.");
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  async function salvarEmitente() {
+    setSalvando(true);
+    try {
+      await api.put("/api/usuarios/me", {
+        empresaNome,
+        empresaCnpj,
+        empresaRegistro,
+        emitirComoEmpresa,
+      });
+      setPerfil((p) => (p ? { ...p, empresaNome, empresaCnpj, empresaRegistro, emitirComoEmpresa } : p));
+      toast.success(
+        emitirComoEmpresa
+          ? "Os próximos laudos sairão em nome da empresa."
+          : "Os próximos laudos sairão em seu nome.",
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Erro ao salvar o emitente.");
     } finally {
       setSalvando(false);
     }
@@ -128,6 +163,84 @@ export default function ConfiguracoesPage() {
           </div>
           <Button variant="accent" onClick={salvarPerfil} disabled={salvando || !perfil}>
             Salvar alterações
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* Emitente — pessoa física ou jurídica (Profissional+) */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex flex-wrap items-center justify-between gap-2">
+            Emitente do laudo
+            {!temPlano(perfil?.plano ?? "GRATUITO", "PROFISSIONAL") && (
+              <SeloPlano planoNecessario="PROFISSIONAL" texto="Emitir pela empresa · plano Profissional" />
+            )}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <p className="text-sm text-cinza-700">
+            O laudo pode sair em nome próprio ou em nome da sua empresa. Em qualquer caso a
+            assinatura continua sendo sua — a responsabilidade técnica é do profissional
+            habilitado, não da pessoa jurídica.
+          </p>
+
+          <fieldset className="space-y-1">
+            <legend className="sr-only">Em nome de quem o laudo é emitido</legend>
+            <label className="vt-opt-row">
+              <input
+                type="radio"
+                name="emitente"
+                className="vt-radio"
+                checked={!emitirComoEmpresa}
+                onChange={() => setEmitirComoEmpresa(false)}
+              />
+              Em nome próprio — {perfil?.nome || "seu nome"}
+            </label>
+            <label className="vt-opt-row">
+              <input
+                type="radio"
+                name="emitente"
+                className="vt-radio"
+                checked={emitirComoEmpresa}
+                disabled={!temPlano(perfil?.plano ?? "GRATUITO", "PROFISSIONAL")}
+                onChange={() => setEmitirComoEmpresa(true)}
+              />
+              Em nome da empresa
+            </label>
+          </fieldset>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="empresaNome">Razão social</Label>
+              <Input
+                id="empresaNome"
+                value={empresaNome}
+                placeholder="Ex.: Torres Engenharia Ltda"
+                onChange={(e) => setEmpresaNome(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="empresaCnpj">CNPJ</Label>
+              <Input
+                id="empresaCnpj"
+                value={empresaCnpj}
+                placeholder="00.000.000/0001-00"
+                onChange={(e) => setEmpresaCnpj(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="empresaRegistro">Registro da empresa no CREA/CAU</Label>
+              <Input
+                id="empresaRegistro"
+                value={empresaRegistro}
+                placeholder="Ex.: CREA-DF 9788"
+                onChange={(e) => setEmpresaRegistro(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <Button variant="accent" onClick={salvarEmitente} disabled={salvando}>
+            Salvar emitente
           </Button>
         </CardContent>
       </Card>
