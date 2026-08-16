@@ -16,6 +16,12 @@ model Usuario {
   crea          String?
   logoUrl       String?
   carimboUrl    String?
+  // Emissão em nome de empresa (plano Profissional+). Todos nullable: quem não
+  // preenche continua emitindo em nome próprio, como sempre.
+  empresaNome     String?
+  empresaCnpj     String?
+  empresaRegistro String? // CREA/CAU da pessoa jurídica
+  emitirComoEmpresa Boolean @default(false)
   plano         Plano    @default(GRATUITO)
   laudosMes     Int      @default(0)
   mesReferencia String? // "2025-01" para reset mensal

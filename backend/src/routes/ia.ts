@@ -4,6 +4,8 @@ import { Prisma, type Plano } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { comUsuario } from "../middleware/auth.js";
 import { exigeRecurso } from "../middleware/plano.js";
+import { LIMITES } from "../lib/limites.js";
+import { analisarImagem } from "../services/analiseImagem.js";
 import { hashFonteConclusao } from "../lib/conclusao.js";
 import { gerarLegendaFoto, gerarConclusaoLaudo } from "../services/openrouter.js";
 import {
@@ -86,6 +88,43 @@ iaRouter.post("/enriquecer", exigeRecurso("iaEnriquecimento"), async (req, res) 
   });
   if (!laudo) return res.status(404).json({ erro: "Laudo não encontrado" });
 
+  /**
+   * Teto de enriquecimentos por laudo (gratuito: 3).
+   *
+   * Conta as anomalias JÁ enriquecidas neste laudo, e não um contador à parte:
+   * reenriquecer uma que já passou não consome cota nova, e apagar uma devolve
+   * a vaga. É o comportamento que o usuário espera de "3 por laudo".
+   */
+  const teto = LIMITES[usuario.plano].enriquecimentosPorLaudo;
+  if (Number.isFinite(teto)) {
+    const jaEnriquecidas = (Array.isArray(laudo.observacoes) ? laudo.observacoes : []).filter(
+      (o) =>
+        o &&
+        typeof o === "object" &&
+        typeof (o as Record<string, unknown>).textoEnriquecido === "string" &&
+        (o as Record<string, unknown>).id !== observacaoId,
+    ).length;
+
+    if (jaEnriquecidas >= teto) {
+      return res.status(403).json({
+        erro: `Seu plano permite ${teto} redações automáticas por laudo. Você pode continuar escrevendo as demais manualmente.`,
+        recurso: "enriquecimentosPorLaudo",
+        plano: usuario.plano,
+        limite: teto,
+        usados: jaEnriquecidas,
+      });
+    }
+  }
+
+  // Esclarecimentos (reenriquecer respondendo às pendências) é do plano Perito.
+  if (esclarecimentos && !LIMITES[usuario.plano].iaEsclarecimentos) {
+    return res.status(403).json({
+      erro: "Reenriquecer com esclarecimentos está disponível no plano Perito.",
+      recurso: "iaEsclarecimentos",
+      plano: usuario.plano,
+    });
+  }
+
   // A cadeia de modelos já faz as retentativas (sempre para cima). Se todas
   // falharem, devolvemos erro SEM gravar nada — o texto do perito fica intacto.
   let resultado: Record<string, unknown>;
@@ -148,7 +187,7 @@ const legendaSchema = z.object({
   sistema: z.string().optional(),
 });
 
-iaRouter.post("/legenda", async (req, res) => {
+iaRouter.post("/legenda", exigeRecurso("iaLegenda"), async (req, res) => {
   const parse = legendaSchema.safeParse(req.body);
   if (!parse.success) {
     return res.status(400).json({ erro: "Dados inválidos", detalhes: parse.error.flatten() });
@@ -236,5 +275,40 @@ iaRouter.post("/conclusao", exigeRecurso("iaConclusao"), async (req, res) => {
   } catch (err) {
     console.error("Erro ao gerar conclusão:", err);
     res.status(502).json({ erro: "Falha ao gerar a conclusão. Tente novamente." });
+  }
+});
+
+// --- POST /api/ia/analisar-imagem -------------------------------------------
+
+const analiseSchema = z.object({
+  imagemUrl: z.string().url(),
+  tipoLaudo: z.string().min(1),
+});
+
+/**
+ * Lê a fotografia e compõe a ficha da anomalia inteira. Exclusiva do Perito.
+ *
+ * Não grava nada: devolve o rascunho para o perito conferir contra o que viu
+ * em campo. A foto mostra o sintoma, não a história do edifício — aceitar sem
+ * revisar seria assinar o que a câmera achou.
+ */
+iaRouter.post("/analisar-imagem", exigeRecurso("iaAnaliseImagem"), async (req, res) => {
+  const parse = analiseSchema.safeParse(req.body);
+  if (!parse.success) {
+    return res.status(400).json({ erro: "Dados inválidos", detalhes: parse.error.flatten() });
+  }
+
+  try {
+    const r = await analisarImagem(parse.data.imagemUrl, parse.data.tipoLaudo);
+    res.json({
+      ...r.dados,
+      aiModelUsed: r.modelo,
+      ...(r.degradado ? { qualidadeDegradada: true } : {}),
+    });
+  } catch (err) {
+    console.error("Falha ao analisar imagem:", err instanceof Error ? err.message : err);
+    res.status(502).json({
+      erro: "Não foi possível analisar a imagem. Tente novamente ou preencha os campos manualmente.",
+    });
   }
 });

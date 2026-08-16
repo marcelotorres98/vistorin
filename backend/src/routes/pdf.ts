@@ -32,7 +32,20 @@ pdfRouter.post("/gerar", async (req, res) => {
   const usuario = req.usuario!;
   const laudo = await prisma.laudo.findFirst({
     where: { id: parse.data.laudoId, usuarioId: usuario.id },
-    include: { usuario: { select: { nome: true, crea: true, logoUrl: true, carimboUrl: true } } },
+    include: {
+      usuario: {
+        select: {
+          nome: true,
+          crea: true,
+          logoUrl: true,
+          carimboUrl: true,
+          empresaNome: true,
+          empresaCnpj: true,
+          empresaRegistro: true,
+          emitirComoEmpresa: true,
+        },
+      },
+    },
   });
   if (!laudo) return res.status(404).json({ erro: "Laudo não encontrado" });
 
@@ -118,7 +131,20 @@ pdfRouter.post("/gerar-docx", exigeRecurso("exportacaoDOCX"), async (req, res) =
   const usuario = req.usuario!;
   const laudo = await prisma.laudo.findFirst({
     where: { id: parse.data.laudoId, usuarioId: usuario.id },
-    include: { usuario: { select: { nome: true, crea: true, logoUrl: true, carimboUrl: true } } },
+    include: {
+      usuario: {
+        select: {
+          nome: true,
+          crea: true,
+          logoUrl: true,
+          carimboUrl: true,
+          empresaNome: true,
+          empresaCnpj: true,
+          empresaRegistro: true,
+          emitirComoEmpresa: true,
+        },
+      },
+    },
   });
   if (!laudo) return res.status(404).json({ erro: "Laudo não encontrado" });
 

@@ -22,6 +22,11 @@ const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
  */
 const MODELO_TEXTO_SIMPLES = process.env.OPENROUTER_MODEL ?? "google/gemini-2.5-flash";
 
+/** Bloco de conteúdo no formato multimodal do provedor. */
+export type ConteudoMultimodal =
+  | { type: "text"; text: string }
+  | { type: "image_url"; image_url: { url: string } };
+
 export interface RespostaIA {
   conteudo: string;
   modelo: string;
@@ -39,8 +44,13 @@ export interface OpcoesIA {
    * o desconto de cache. Nunca interpole data, nome ou id aqui.
    */
   sistema?: string;
-  /** Parte variável: os dados da observação. */
-  usuario: string;
+  /**
+   * Parte variável: os dados da observação.
+   *
+   * Aceita array no formato de conteúdo multimodal do provedor, para as
+   * chamadas que enviam imagem junto do texto (análise de fotografia).
+   */
+  usuario: string | ConteudoMultimodal[];
   modelo?: string;
   temperatura?: number;
   maxTokens?: number;

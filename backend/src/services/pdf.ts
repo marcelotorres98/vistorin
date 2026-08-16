@@ -101,6 +101,34 @@ export interface LaudoCompleto {
     crea: string | null;
     logoUrl?: string | null;
     carimboUrl?: string | null;
+    /** Emissão em nome de pessoa jurídica (plano Profissional+). */
+    empresaNome?: string | null;
+    empresaCnpj?: string | null;
+    empresaRegistro?: string | null;
+    emitirComoEmpresa?: boolean | null;
+  };
+}
+
+/**
+ * Quem emite o laudo.
+ *
+ * Mesmo emitido em nome da empresa, a assinatura continua sendo da pessoa
+ * física habilitada — a responsabilidade técnica é dela, não da PJ. A empresa
+ * entra como emitente, acima da linha de assinatura.
+ */
+function emitente(
+  u: LaudoCompleto["usuario"],
+  plano: Plano,
+): { empresa: { nome: string; cnpj?: string; registro?: string } | null } {
+  const habilitado = RANK[plano] >= RANK.PROFISSIONAL;
+  const nome = u.empresaNome?.trim();
+  if (!habilitado || !u.emitirComoEmpresa || !nome) return { empresa: null };
+  return {
+    empresa: {
+      nome,
+      cnpj: u.empresaCnpj?.trim() || undefined,
+      registro: u.empresaRegistro?.trim() || undefined,
+    },
   };
 }
 
@@ -306,6 +334,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
     : [];
   const respostas = (laudo.respostasTemplate as Record<string, unknown> | null) ?? null;
   const marcaDagua = plano === "GRATUITO";
+  const { empresa } = emitente(laudo.usuario, plano);
 
   // Índice global de figuras. Cada anomalia recebe o número da PRIMEIRA foto;
   // as adicionais seguem a partir dele, então a sequência não tem buracos.
@@ -596,7 +625,31 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
 <style>
   * { box-sizing: border-box; }
   body { font-family: Georgia, "Times New Roman", serif; color: #1a202c; font-size: 11pt; line-height: 1.5; margin: 0; }
-  .wm { position: fixed; top: 45%; left: 50%; transform: translate(-50%,-50%) rotate(-35deg); font-size: 60pt; color: rgba(43,108,176,.08); font-weight: bold; z-index: 0; white-space: nowrap; }
+  /*
+   * Marca d'água do plano gratuito: é ATRIBUIÇÃO, não aviso de rascunho.
+   * O laudo é válido e o profissional pode usá-lo; o que fica registrado é
+   * que foi elaborado no Vistorin.
+   *
+   * Implementada como BACKGROUND LADRILHADO do body, não como um div
+   * posicionado: position:fixed no Puppeteer só pinta na primeira página do
+   * PDF, então a marca simplesmente não saía das páginas 2 em diante. Como
+   * background ela se repete em todas.
+   *
+   * (Este comentário vive dentro de um template literal: nada de crase aqui.)
+   *
+   * A versão anterior estava a 8% de opacidade — 1,12:1 de contraste sobre
+   * branco, invisível na tela e ausente em impressão P&B.
+   */
+  body.com-marca {
+    background-image: url("data:image/svg+xml;utf8,\
+<svg xmlns='http://www.w3.org/2000/svg' width='420' height='300'>\
+<text x='210' y='150' font-family='Helvetica,Arial,sans-serif' font-size='40' font-weight='bold' \
+letter-spacing='6' fill='%235980a6' fill-opacity='0.13' text-anchor='middle' \
+transform='rotate(-32 210 150)'>VISTORIN</text></svg>");
+    background-repeat: repeat;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
   header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #1B2A4A; padding-bottom: 12px; margin-bottom: 18px; }
   .logo { font-size: 18pt; font-weight: bold; color: #1B2A4A; font-family: Helvetica, Arial, sans-serif; }
   .logo small { display:block; font-size: 8pt; color:#2563EB; font-weight: normal; letter-spacing: 1px; }
@@ -661,7 +714,13 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   .assinatura .linha { border-top: 1px solid #1a202c; width: 300px; margin: 34px auto 7px; }
   .assinatura .nome { font-weight: bold; font-size: 11.5pt; }
   .assinatura .credencial { font-size: 9.5pt; color: #4a5568; margin-top: 2px; }
+  .assinatura .emitente { margin-bottom: 6px; }
+  .assinatura .emitente-nome { font-family: Helvetica, Arial, sans-serif; font-weight: bold; font-size: 11pt; color: #1B2A4A; letter-spacing: .02em; }
+  .assinatura .emitente-dados { font-size: 9pt; color: #4a5568; margin-top: 1px; }
   .assinatura .local-data { margin-bottom: 4px; font-size: 10.5pt; }
+  .atribuicao { margin-top: 26px; padding-top: 10px; border-top: 1px solid #e2e8f0;
+                text-align: center; font-family: Helvetica, Arial, sans-serif;
+                font-size: 8.5pt; letter-spacing: .06em; color: #7a7a7d; }
   /* Hifenização evita os rios de espaço em branco do texto justificado. */
   p.texto, .ficha-texto, .ficha-constatacao, .obs-item, li {
     hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word;
@@ -704,8 +763,8 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   ul.lista-limitacoes li { margin-bottom: 6px; text-align: justify; }
 </style>
 </head>
-<body>
-  ${marcaDagua ? `<div class="wm">RASCUNHO · Vistorin</div>` : ""}
+<body class="${marcaDagua ? "com-marca" : ""}">
+  ${marcaDagua ? `<div class="wm">VISTORIN</div>` : ""}
 
   <header>
     ${
@@ -770,6 +829,21 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
           }${dataPorExtenso(new Date())}.</div>`
         : ""
     }
+    ${
+      // Emitente pessoa jurídica, quando configurado. A assinatura logo abaixo
+      // continua sendo da pessoa física: a responsabilidade técnica é dela.
+      empresa
+        ? `<div class="emitente">
+             <div class="emitente-nome">${esc(empresa.nome)}</div>
+             <div class="emitente-dados">${[
+               empresa.cnpj ? `CNPJ ${esc(empresa.cnpj)}` : "",
+               empresa.registro ? `CREA/CAU ${esc(empresa.registro)}` : "",
+             ]
+               .filter(Boolean)
+               .join(" &nbsp;·&nbsp; ")}</div>
+           </div>`
+        : ""
+    }
     ${laudo.usuario.carimboUrl ? `<img class="carimbo" src="${esc(laudo.usuario.carimboUrl)}" alt="Carimbo" />` : ""}
     <div class="linha"></div>
     <div class="nome">${esc(laudo.usuario.nome || "Responsável Técnico")}</div>
@@ -779,6 +853,14 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
     }</div>
     ${FLAG_PDF_V2 ? "" : `<div>Emitido em ${dataBR(new Date())}</div>`}
   </div>
+
+  ${
+    // Atribuição ao final do documento, no plano gratuito. Fica depois da
+    // assinatura para não se confundir com a responsabilidade técnica.
+    marcaDagua
+      ? `<div class="atribuicao">Documento elaborado com o Vistorin · vistorin.com.br</div>`
+      : ""
+  }
 </body>
 </html>`;
 }
@@ -803,15 +885,21 @@ function cabecalhoTemplate(laudo: LaudoCompleto): string {
     </div>`;
 }
 
-function rodapeTemplate(laudo: LaudoCompleto): string {
+function rodapeTemplate(laudo: LaudoCompleto, marcaDagua: boolean): string {
   const resp = [laudo.usuario.nome, laudo.usuario.crea ? `CREA/CAU ${laudo.usuario.crea}` : null]
     .filter(Boolean)
     .join(" · ");
+  // No plano gratuito a atribuição acompanha todas as páginas, ao centro,
+  // entre o responsável e a paginação.
+  const centro = marcaDagua
+    ? `<span style="white-space:nowrap;opacity:.85;">Elaborado com Vistorin · vistorin.com.br</span>`
+    : `<span></span>`;
   return `<div style="box-sizing:border-box;width:100%;font-family:Helvetica,Arial,sans-serif;
       font-size:8pt;color:#64748b;padding:4px 2cm 0;margin-bottom:8px;
-      border-top:0.5px solid #cbd5e0;display:flex;justify-content:space-between;
+      border-top:0.5px solid #cbd5e0;display:flex;justify-content:space-between;align-items:center;
       -webkit-print-color-adjust:exact;">
       <span>${esc(resp || "Responsável técnico")}</span>
+      ${centro}
       <span style="white-space:nowrap;">Página <span class="pageNumber"></span> de <span class="totalPages"></span></span>
     </div>`;
 }
@@ -846,7 +934,7 @@ export async function gerarPDF(laudo: LaudoCompleto, plano: Plano): Promise<Buff
       ? {
           displayHeaderFooter: true,
           headerTemplate: cabecalhoTemplate(laudo),
-          footerTemplate: rodapeTemplate(laudo),
+          footerTemplate: rodapeTemplate(laudo, plano === "GRATUITO"),
         }
       : {};
 
