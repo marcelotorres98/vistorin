@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { IconeLaudo } from "@/components/laudo/IconesLaudo";
 import { Button } from "@/components/ui/button";
 import { Blueprint } from "@/components/ui/blueprint";
+import { formatarDataVistoria } from "@/lib/datas";
 
 /** Padrão de status: quadrado 6×6 na cor cheia + rótulo na mesma cor. */
 const STATUS: Record<StatusLaudo, { label: string; dot: string; texto: string }> = {
@@ -94,7 +95,7 @@ export function CardLaudo({
         <p className="flex items-center gap-2 text-cinza-700">
           <Calendar className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
           <span className="tabular-nums">
-            {new Date(laudo.dataVistoria).toLocaleDateString("pt-BR")}
+            {formatarDataVistoria(laudo.dataVistoria)}
           </span>
         </p>
       </div>

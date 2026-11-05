@@ -30,7 +30,12 @@ import { normalizarCriticidade, ROTULO } from "./criticidade.js";
  * de forma visível. Gravada na emissão para que se saiba, depois, com qual
  * layout aquele laudo saiu.
  */
-export const LAYOUT_VERSION = 3;
+/*
+ * v4: o PDF imprime todo campo que o perito preencheu, em qualquer plano (o
+ * plano limita a redação automática, não o documento); textos fixos sem
+ * afirmações não verificadas (textosFixos v2). Emissões < 4 seguem a regra antiga.
+ */
+export const LAYOUT_VERSION = 4;
 
 /**
  * Versão da escala de grau de risco vigente na emissão.

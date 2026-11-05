@@ -17,6 +17,7 @@ import type { LaudoDB, Plano } from "@/types/laudo";
 import { ENUM_PARA_TIPO, getTemplate } from "@/lib/templates";
 import {
   CRIT_INFO,
+  infoCriticidade,
   pendentesDeConfirmacao,
   problemasDoErro,
   semCriticidade,
@@ -26,6 +27,7 @@ import { useApi } from "@/lib/useApi";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatarDataVistoria } from "@/lib/datas";
 
 export default function PreviewPage() {
   const { id } = useParams<{ id: string }>();
@@ -116,6 +118,8 @@ export default function PreviewPage() {
   const faltandoCriticidade = semCriticidade(observacoes);
   const aConfirmar = pendentesDeConfirmacao(observacoes);
   const bloqueado = faltandoCriticidade.length > 0 || aConfirmar.length > 0;
+  const semConclusao = !laudo.conteudoGerado?.conclusao?.trim();
+  const textoCru = observacoes.filter((o) => o.texto?.trim() && !o.textoEnriquecido?.trim());
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -142,7 +146,7 @@ export default function PreviewPage() {
         <CardContent className="space-y-3 text-sm">
           <Linha k="Número" v={laudo.numeroLaudo || "—"} />
           <Linha k="Cliente" v={laudo.cliente} />
-          <Linha k="Data da vistoria" v={new Date(laudo.dataVistoria).toLocaleDateString("pt-BR")} />
+          <Linha k="Data da vistoria" v={formatarDataVistoria(laudo.dataVistoria)} />
           <Linha k="Observações" v={String(observacoes.length)} />
           {observacoes.some((o) => o.criticidade) && (
             <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -150,7 +154,7 @@ export default function PreviewPage() {
                 (o, i) =>
                   o.criticidade && (
                     <Badge key={o.id ?? i} variant="outline">
-                      #{i + 1}: {o.criticidade}
+                      #{i + 1}: {infoCriticidade(o.criticidade)?.label ?? o.criticidade}
                     </Badge>
                   ),
               )}
@@ -223,7 +227,11 @@ export default function PreviewPage() {
             ))}
           </ul>
           <Button asChild variant="outline" size="sm" className="mt-3">
-            <Link href={`/laudo/${id}/editar`}>Classificar agora</Link>
+            {/* Abre direto na etapa de anomalias, rolando até a primeira
+                pendente — antes caía na etapa 1 e a pessoa tinha de procurar. */}
+            <Link href={`/laudo/${id}/editar?etapa=3&anomalia=${faltandoCriticidade[0].id}`}>
+              Classificar agora
+            </Link>
           </Button>
         </div>
       )}
@@ -297,6 +305,34 @@ export default function PreviewPage() {
               <li key={i}>• {p}</li>
             ))}
           </ul>
+        </div>
+      )}
+
+      {/* Avisos que não bloqueiam: o laudo pode sair assim, mas a pessoa
+          precisa saber antes de assinar. Laudo já emitido não repete o aviso. */}
+      {!laudo.emitido && (semConclusao || textoCru.length > 0) && (
+        <div className="space-y-2 rounded-md border border-fio bg-superficie p-4 text-sm text-tinta">
+          <p className="flex items-center gap-2 font-medium">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-warning" />
+            Antes de gerar, confira
+          </p>
+          {semConclusao && (
+            <p className="text-cinza-700">
+              • O laudo será emitido <strong>sem conclusão</strong>. A conclusão é a parte mais lida
+              pelo cliente — você pode escrevê-la na etapa de observações.
+            </p>
+          )}
+          {textoCru.length > 0 && (
+            <p className="text-cinza-700">
+              • {textoCru.length === 1 ? "A anomalia" : "As anomalias"}{" "}
+              {textoCru.map((o) => String(observacoes.indexOf(o) + 1).padStart(2, "0")).join(", ")}{" "}
+              {textoCru.length === 1 ? "vai" : "vão"} para o laudo com o texto exatamente como foi
+              digitado, sem redação técnica.
+            </p>
+          )}
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/laudo/${id}/editar?etapa=3`}>Revisar observações</Link>
+          </Button>
         </div>
       )}
 

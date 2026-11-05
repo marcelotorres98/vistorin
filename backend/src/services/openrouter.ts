@@ -185,12 +185,18 @@ interface DadosConclusao {
   tipo: string;
   endereco: string;
   dataVistoria: string;
+  /** Respostas do template (rótulo + valor), já formatadas. */
+  caracterizacao?: { label: string; valor: string }[];
 }
 
 interface ObservacaoResumo {
+  titulo?: string;
   texto: string;
   textoEnriquecido?: string;
   criticidade?: string;
+  ambiente?: string;
+  sistema?: string;
+  recomendacao?: string;
 }
 
 /**
@@ -213,11 +219,17 @@ REGRAS INVIOLÁVEIS SOBRE CLASSIFICAÇÃO DE RISCO:
 3. A classificação de risco consta nas fichas de cada anomalia e na tabela de prioridades do laudo. A conclusão apenas remete a elas.
 4. Referencie as anomalias pelo número, no formato "Anomalia 01", "Anomalia 02".
 
+OUTRAS REGRAS:
+5. Não cite número de norma técnica. A citação de norma é decisão do perito, e norma errada num laudo assinado é falha grave.
+6. O laudo é assinado por profissional legalmente habilitado. É PROIBIDO recomendar "contratar", "consultar" ou "avaliação por profissional habilitado" — isso desautoriza quem assina. Indique o encaminhamento técnico em si.
+7. Use somente os dados recebidos. Não presuma condomínio, administração, síndico, uso, ocupação ou qualquer característica que não esteja em DADOS DO LAUDO ou CARACTERIZAÇÃO.
+
 O QUE ESCREVER:
 - Síntese do estado geral da edificação, sem adjetivar o nível de risco.
 - Menção às anomalias que demandam atenção prioritária, citando o número e o encaminhamento técnico — sem repetir diagnóstico e recomendação, que já estão detalhados nas fichas.
 - Remissão à tabela de prioridades de intervenção do laudo.
 - Orientação objetiva de encaminhamento ao solicitante.
+- Em Vistoria Cautelar: registre que o laudo documenta o estado pré-existente do imóvel, servindo de referência para comparação posterior, e considere a obra descrita na caracterização ao indicar o encaminhamento.
 
 Retorne APENAS o texto da conclusão, em linguagem técnica formal, sem títulos e sem marcadores.`;
 
@@ -230,15 +242,26 @@ export async function gerarConclusaoLaudo(
   // poder referenciá-las sem reproduzir o conteúdo das fichas.
   const anomalias = observacoes.map((o, i) => ({
     numero: i + 1,
+    ...(o.titulo?.trim() ? { titulo: o.titulo.trim() } : {}),
+    ...(o.ambiente?.trim() ? { ambiente: o.ambiente.trim() } : {}),
+    ...(o.sistema?.trim() ? { sistema: o.sistema.trim() } : {}),
     constatacao: o.textoEnriquecido || o.texto,
+    ...(o.recomendacao?.trim() ? { recomendacao_da_ficha: o.recomendacao.trim() } : {}),
     prioridade_relativa: o.criticidade ?? "nao_classificada",
   }));
+
+  // A instrução "Inclua referência às normas técnicas pertinentes" (Perito)
+  // saiu: a conclusão listava NBR 16747, 15575, 6118 e 9575 numa cautelar.
+  void plano;
+  const caracterizacao = (dadosLaudo.caracterizacao ?? [])
+    .map((c) => `- ${c.label}: ${c.valor.replace(/\s+/g, " ")}`)
+    .join("\n");
 
   const usuario = `DADOS DO LAUDO:
 Tipo: ${dadosLaudo.tipo}
 Endereço: ${dadosLaudo.endereco}
 Data da vistoria: ${dadosLaudo.dataVistoria}
-${plano === "PERITO" ? "Inclua referência às normas técnicas pertinentes.\n" : ""}
+${caracterizacao ? `\nCARACTERIZAÇÃO (informada pelo perito):\n${caracterizacao}\n` : ""}
 ANOMALIAS (JSON):
 ${JSON.stringify(anomalias, null, 2)}`;
 

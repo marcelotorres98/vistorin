@@ -1,0 +1,101 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { capitalizar, montarHTML, type LaudoCompleto } from "../../services/pdf.js";
+import { textosDoLaudo, textosFixos } from "../../services/textosFixos.js";
+import { registrarEmissao } from "../emissao.js";
+
+const laudo = (observacoes: unknown[], tipo = "VISTORIA_CAUTELAR"): LaudoCompleto =>
+  ({
+    numeroLaudo: "VC-2026-999",
+    tipo,
+    cliente: "Cliente Teste",
+    cpfCnpj: null,
+    endereco: "Rua Teste, 1",
+    dataVistoria: new Date("2026-11-04"),
+    latitude: null,
+    longitude: null,
+    respostasTemplate: { descricaoObra: "construcao de predio com subsolo" },
+    conteudoGerado: null,
+    observacoes,
+    usuario: { nome: "Eng. Teste", crea: "CREA-DF 1", logoUrl: null, carimboUrl: null },
+  }) as unknown as LaudoCompleto;
+
+const manual = {
+  id: "a1",
+  texto: "trinca na parede",
+  criticidade: "medio",
+  diagnostico: "DIAGNOSTICO_ESCRITO_A_MAO",
+  causa: "CAUSA_ESCRITA_A_MAO",
+  recomendacao: "RECOMENDACAO_ESCRITA_A_MAO",
+};
+
+// --- o plano limita a redação, não o documento --------------------------------
+
+test("Gratuito: o que o perito escreveu à mão entra no PDF", () => {
+  const html = montarHTML(laudo([manual]), "GRATUITO", null);
+  assert.ok(html.includes("DIAGNOSTICO_ESCRITO_A_MAO"));
+  assert.ok(html.includes("CAUSA_ESCRITA_A_MAO"));
+  assert.ok(html.includes("RECOMENDACAO_ESCRITA_A_MAO"));
+});
+
+test("Profissional: a causa escrita à mão entra no PDF", () => {
+  const html = montarHTML(laudo([manual]), "PROFISSIONAL", null);
+  assert.ok(html.includes("CAUSA_ESCRITA_A_MAO"));
+});
+
+test("laudo emitido antes da v4 mantém a regra com que foi assinado", () => {
+  const l = laudo([manual]);
+  const e = registrarEmissao(l as unknown as Record<string, unknown>, 0, "GRATUITO");
+  e.layoutVersion = 3;
+  const emitido = { ...l, conteudoGerado: { emissao: e } } as unknown as LaudoCompleto;
+  const html = montarHTML(emitido, "GRATUITO", null);
+  assert.ok(!html.includes("DIAGNOSTICO_ESCRITO_A_MAO"));
+  assert.ok(html.includes("à luz do dia"), "texto fixo antigo preservado");
+});
+
+// --- textos fixos sem afirmações não verificadas ------------------------------
+
+test("textos v2 não afirmam fato não informado", () => {
+  for (const tipo of Object.keys(textosFixos) as (keyof typeof textosFixos)[]) {
+    const t = textosDoLaudo(tipo, 4, { temFotos: false });
+    const tudo = `${t.introducao} ${t.metodologia}`;
+    assert.ok(!/luz do dia/.test(tudo), `${tipo}: "luz do dia"`);
+    assert.ok(!/registrado no CREA/.test(tudo), `${tipo}: exclui CAU`);
+    if (tipo !== "RELATORIO_FOTOGRAFICO") {
+      assert.ok(!/fotogr/i.test(t.metodologia), `${tipo}: afirma foto sem foto`);
+    }
+  }
+});
+
+test("laudo de patologias não afirma ensaios que a ressalva nega", () => {
+  const t = textosDoLaudo("LAUDO_PATOLOGIAS", 4, { temFotos: true });
+  assert.ok(!/ensaio/i.test(t.metodologia));
+});
+
+test("laudo de constatação não cita a NBR 16747", () => {
+  const t = textosDoLaudo("LAUDO_CONSTATACAO", 4, { temFotos: true });
+  assert.ok(!/16747/.test(t.metodologia));
+});
+
+test("com foto, a metodologia registra o registro fotográfico", () => {
+  const t = textosDoLaudo("VISTORIA_CAUTELAR", 4, { temFotos: true });
+  assert.ok(/registro fotográfico/.test(t.metodologia));
+});
+
+test("v1 continua idêntica (laudos emitidos)", () => {
+  assert.equal(textosDoLaudo("VISTORIA_CAUTELAR", 3, { temFotos: false }), textosFixos.VISTORIA_CAUTELAR);
+});
+
+// --- texto cru ----------------------------------------------------------------
+
+test("capitalizar só mexe na primeira letra", () => {
+  assert.equal(capitalizar("piso da garagem com fissuras"), "Piso da garagem com fissuras");
+  assert.equal(capitalizar("  ética"), "Ética");
+  assert.equal(capitalizar(""), "");
+});
+
+test("quadro-resumo corta na palavra inteira", () => {
+  const longo = "Foi constatada trinca inclinada a aproximadamente 45 graus, com abertura aproximada de 2 mm, iniciando no canto";
+  const html = montarHTML(laudo([{ id: "a", texto: longo, criticidade: "minimo" }]), "PERITO", null);
+  assert.ok(!html.includes("2 mm, in…"));
+});

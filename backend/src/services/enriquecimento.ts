@@ -35,6 +35,8 @@ export const EXTENSOES = ["Pontual", "Localizada", "Generalizada"] as const;
  * risco é ato do responsável técnico que assina.
  */
 export const respostaEnriquecimentoSchema = z.object({
+  /** Sugestão de título curto. Só entra na ficha se o perito não escreveu um. */
+  titulo: z.string().optional(),
   constatacao: z.string().min(10),
   diagnostico: z.string().min(5),
   causa_provavel: z.string().min(5),
@@ -52,6 +54,7 @@ const JSON_SCHEMA = {
     type: "object",
     additionalProperties: false,
     properties: {
+      titulo: { type: "string" },
       constatacao: { type: "string" },
       diagnostico: { type: "string" },
       causa_provavel: { type: "string" },
@@ -60,6 +63,7 @@ const JSON_SCHEMA = {
       informacoes_faltantes: { type: "array", items: { type: "string" } },
     },
     required: [
+      "titulo",
       "constatacao",
       "diagnostico",
       "causa_provavel",
@@ -90,6 +94,7 @@ REGRAS DE REDAÇÃO (obrigatórias):
 7. Cite normas brasileiras em normas_aplicaveis apenas quando tiver certeza do número. Formato "NBR 9575". Prefira lista vazia a norma incerta.
 8. Todo dado informado na entrada (ambiente, sistema construtivo, extensão) é FATO verificado em campo pelo perito. Use-o como afirmação e NUNCA ofereça alternativa sobre ele. Se a extensão informada é "Generalizada", escreva "generalizada" — jamais "localizada ou generalizada". O mesmo vale para ambiente e sistema.
 9. NÃO ACRESCENTE FATOS. A constatacao contém SOMENTE o que está na entrada, com redação técnica — nada de elementos, materiais, localização, quantidade, dimensão, idade, histórico, uso ou consequências que o perito não informou. Se o perito escreveu "fissura na parede da sala", não acrescente "com eflorescência", "em alvenaria de bloco cerâmico" nem "próxima à janela". Detalhe que tornaria o texto melhor, mas não foi informado, vira pergunta em informacoes_faltantes.
+10. O laudo é assinado por profissional legalmente habilitado. É PROIBIDO recomendar "contratar", "consultar" ou "avaliação por profissional habilitado", "inspeção por profissional habilitado" ou equivalentes — isso desautoriza quem assina. Prescreva a ação técnica em si. Quando a intervenção exigir projeto ou especialidade, nomeie o serviço: "elaborar projeto de recuperação estrutural", "executar sondagem do solo", "realizar ensaio de estanqueidade".
 
 GRAU DE RISCO: NÃO classifique. O campo criticidade_sugerida foi removido.
 A classificação do grau de risco de cada anomalia é ato privativo do responsável
@@ -99,6 +104,7 @@ campo da sua resposta. Descreva a manifestação, o mecanismo, a causa provável
 a intervenção recomendada — a classificação é do perito.
 
 FORMATO:
+- titulo: identificação curta da anomalia, no máximo 6 palavras, sem ponto final e sem grau de risco. Ex.: "Trinca diagonal em alvenaria", "Armadura exposta em pilar". Use apenas o que está na entrada.
 - constatacao: o que foi observado, reescrito com precisão técnica. Não repita o diagnóstico.
 - diagnostico: a manifestação patológica identificada e seu mecanismo.
 - causa_provavel: origem provável, admitindo hipótese quando for o caso.

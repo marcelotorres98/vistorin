@@ -49,6 +49,10 @@ const RESUMO_MAX = 90;
  * cortá-lo seria desfigurar o que ele redigiu. Sem título, cai no resumo da
  * descrição, que aí sim precisa de corte.
  */
+export function resumirAnomalia(o: AnomaliaPrioridade): string {
+  return resumir(o);
+}
+
 function resumir(o: AnomaliaPrioridade): string {
   const nome = o.titulo?.trim().replace(/\s+/g, " ");
   if (nome) return nome;
@@ -57,7 +61,8 @@ function resumir(o: AnomaliaPrioridade): string {
   if (t.length <= RESUMO_MAX) return t;
   // Corta na última palavra inteira para não truncar no meio de um termo.
   const corte = t.slice(0, RESUMO_MAX);
-  return corte.slice(0, corte.lastIndexOf(" ") || RESUMO_MAX) + "…";
+  // Sem pontuação pendurada antes das reticências ("2 mm,…").
+  return corte.slice(0, corte.lastIndexOf(" ") || RESUMO_MAX).replace(/[\s,;:.\-–—]+$/, "") + "…";
 }
 
 export function planoDePrioridades(

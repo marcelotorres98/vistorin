@@ -277,15 +277,22 @@ export default function ConfiguracoesPage() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
+          {/* Enquanto o perfil carrega, nada de "0 de ∞" nem de botões de
+              assinar piscando para quem já assina. */}
+          {!perfil ? (
+            <p className="text-sm text-cinza-600">Carregando…</p>
+          ) : (
+          <>
           <p className="text-sm text-cinza-700">
             Uso do mês:{" "}
             <span className="font-tech text-tinta">
-              {usados} de {limite == null ? "∞" : limite}
-            </span>{" "}
-            laudos
+              {limite == null ? `${usados} laudos (ilimitado)` : `${usados} de ${limite} laudos`}
+            </span>
           </p>
 
-          {!perfil?.stripeCustomerId ? (
+          {/* Quem cancelou volta ao Gratuito mas continua com stripeCustomerId:
+              antes via só "Gerenciar assinatura" e não tinha como assinar de novo. */}
+          {perfil.plano === "GRATUITO" && (
             <div className="flex flex-col gap-2 sm:flex-row">
               <Button variant="accent" onClick={() => assinar("PROFISSIONAL")} disabled={redirecionando}>
                 Assinar Profissional — R$49/mês
@@ -294,9 +301,10 @@ export default function ConfiguracoesPage() {
                 Assinar Perito — R$99/mês
               </Button>
             </div>
-          ) : (
+          )}
+          {perfil.stripeCustomerId && (
             <div className="space-y-3">
-              {perfil?.planoValidoAte && (
+              {perfil.plano !== "GRATUITO" && perfil.planoValidoAte && (
                 <p className="text-sm text-cinza-700">
                   Próxima cobrança:{" "}
                   <span className="font-tech text-tinta">
@@ -305,9 +313,11 @@ export default function ConfiguracoesPage() {
                 </p>
               )}
               <Button variant="outline" onClick={gerenciarAssinatura} disabled={redirecionando}>
-                Gerenciar assinatura
+                {perfil.plano === "GRATUITO" ? "Faturas e pagamentos anteriores" : "Gerenciar assinatura"}
               </Button>
             </div>
+          )}
+          </>
           )}
         </CardContent>
       </Card>

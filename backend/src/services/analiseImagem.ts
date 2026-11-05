@@ -75,6 +75,8 @@ REGRAS INVIOLÁVEIS:
 4. Não invente medições, percentuais ou resultados de ensaio.
 5. Não cite número de norma. A citação de norma é decisão do perito.
 6. Português do Brasil, técnico, formal e impessoal.
+7. Quando houver observação registrada pelo perito, ela é FATO verificado em campo: a constatação parte dela e a foto só acrescenta o que é visível. Se a imagem parecer não corresponder ao que o perito escreveu, NÃO a substitua — mantenha o registro do perito e pergunte sobre a divergência em informacoes_faltantes.
+8. O laudo é assinado por profissional legalmente habilitado. É PROIBIDO recomendar "contratar", "consultar" ou "avaliação por profissional habilitado". Prescreva a ação técnica; quando exigir projeto ou especialidade, nomeie o serviço.
 
 CAMPOS:
 - titulo: curto, no máximo 6 palavras, identifica a anomalia. Ex.: "Fissura vertical em alvenaria".
@@ -83,7 +85,7 @@ CAMPOS:
 - diagnostico: a manifestação patológica identificada e seu mecanismo.
 - causa_provavel: origem provável. Hipótese diagnóstica honesta é esperada aqui.
 - recomendacao: no máximo 2 frases, na ordem de execução, começando pelo verbo da ação. Sem justificar.
-- ambiente: onde a foto foi tirada, conforme visível. Se não for possível deduzir, use "Não identificado pela imagem".
+- ambiente: onde a foto foi tirada, conforme visível. Se não for possível deduzir, devolva texto vazio — o campo vai para o laudo assinado.
 - sistema: escolha um da lista permitida.
 - extensao: escolha um da lista permitida, conforme o que a imagem mostra.
 - informacoes_faltantes: perguntas curtas ao perito sobre o que a foto não responde. Este campo NUNCA aparece no laudo.`;
@@ -96,6 +98,33 @@ export interface ResultadoAnalise {
 
 export class AnaliseInvalidaError extends Error {}
 
+/** O que o perito já registrou sobre a anomalia. A foto complementa; não desmente. */
+export interface ContextoPerito {
+  titulo?: string;
+  texto?: string;
+  ambiente?: string;
+  sistema?: string;
+}
+
+/**
+ * Mensagem do usuário. Antes a análise recebia só a imagem e, numa foto em que
+ * o perito registrou "tubulação danificada", descreveu "componente com
+ * queima" — e o front sobrescrevia o texto dele. O registro de campo é fato.
+ */
+export function textoDoContexto(tipoLaudo: string, c?: ContextoPerito): string {
+  const linhas = [
+    `Tipo de laudo: ${tipoLaudo}`,
+    c?.titulo?.trim() ? `Título dado pelo perito: ${c.titulo.trim()}` : null,
+    c?.ambiente?.trim() ? `Ambiente/local informado pelo perito: ${c.ambiente.trim()}` : null,
+    c?.sistema?.trim() ? `Sistema informado pelo perito: ${c.sistema.trim()}` : null,
+    c?.texto?.trim()
+      ? `Observação registrada em campo pelo perito (FATO — a análise complementa, nunca contradiz):\n"""${c.texto.trim()}"""`
+      : null,
+    "Analise a fotografia e componha a ficha da anomalia.",
+  ];
+  return linhas.filter(Boolean).join("\n");
+}
+
 /**
  * Analisa a imagem e devolve a ficha. Usa a cadeia de modelos do plano — a
  * mesma disciplina de retentativa do enriquecimento.
@@ -103,6 +132,7 @@ export class AnaliseInvalidaError extends Error {}
 export async function analisarImagem(
   imagemUrl: string,
   tipoLaudo: string,
+  contexto?: ContextoPerito,
 ): Promise<ResultadoAnalise> {
   let ultimoErro: unknown;
 
@@ -114,7 +144,7 @@ export async function analisarImagem(
         usuario: [
           {
             type: "text",
-            text: `Tipo de laudo: ${tipoLaudo}\nAnalise a fotografia e componha a ficha da anomalia.`,
+            text: textoDoContexto(tipoLaudo, contexto),
           },
           { type: "image_url", image_url: { url: imagemUrl } },
         ],

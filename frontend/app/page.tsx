@@ -77,7 +77,7 @@ const PLANOS = [
       "Diagnóstico e recomendação assistidos",
       "Legenda automática das fotos",
       "Emitir em nome da sua empresa",
-      "Mapa, logo e carimbo no documento",
+      "Mapa de localização no documento",
       "PDF sem marca d'água",
     ],
     cta: "Assinar Profissional",

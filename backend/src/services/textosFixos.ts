@@ -15,6 +15,11 @@ export const NOME_LAUDO: Record<TipoLaudo, string> = {
   LAUDO_PATOLOGIAS: "Laudo de Patologias",
 };
 
+/**
+ * Textos fixos VERSÃO 1 — congelados. Valem para laudos emitidos com
+ * layoutVersion < 4, para que um novo download de documento já assinado não
+ * mude de texto. Não editar: corrija em `textosV2`.
+ */
 export const textosFixos: Record<TipoLaudo, TextosLaudo> = {
   VISTORIA_CAUTELAR: {
     introducao: `O presente laudo de Vistoria Cautelar foi elaborado a pedido do solicitante identificado no preâmbulo deste documento, com o objetivo de registrar as condições físicas e o estado de conservação do imóvel vistoriado previamente ao início das obras indicadas. A vistoria foi realizada pelo profissional habilitado abaixo identificado, devidamente registrado no CREA, em conformidade com as normas técnicas brasileiras aplicáveis.`,
@@ -56,3 +61,72 @@ export const textosFixos: Record<TipoLaudo, TextosLaudo> = {
     metodologia: `O diagnóstico foi conduzido por meio de inspeção visual detalhada, ensaios não destrutivos aplicáveis e análise técnica das manifestações identificadas, em conformidade com as normas técnicas brasileiras pertinentes.`,
   },
 };
+
+// --- Versão 2 (layoutVersion >= 4) --------------------------------------------
+//
+// A versão 1 afirmava, em todo laudo, coisas que podiam não ter acontecido:
+// "registro fotográfico de todas as ocorrências" em laudo sem foto, "à luz do
+// dia", "registrado no CREA" (exclui quem tem CAU), "ensaios não destrutivos"
+// no laudo de patologias — contradizendo a ressalva padrão "não foram
+// realizados ensaios" do mesmo documento — e a NBR 16747 (inspeção predial)
+// como base do laudo de constatação. Texto fixo de documento assinado só pode
+// afirmar o que vale para TODO laudo daquele tipo; o resto depende de dado.
+
+export interface ContextoTextos {
+  /** Há ao menos uma foto nas anomalias. */
+  temFotos: boolean;
+}
+
+const fotografico = (c: ContextoTextos, frase: string) => (c.temFotos ? frase : "");
+
+const HABILITADO =
+  "profissional legalmente habilitado identificado neste documento, com registro no respectivo conselho profissional";
+
+function textosV2(tipo: TipoLaudo, c: ContextoTextos): TextosLaudo {
+  switch (tipo) {
+    case "VISTORIA_CAUTELAR":
+      return {
+        introducao: `O presente laudo de Vistoria Cautelar foi elaborado a pedido do solicitante identificado no preâmbulo deste documento, com o objetivo de registrar as condições físicas e o estado de conservação do imóvel vistoriado previamente ao início das obras indicadas. A vistoria foi realizada pelo ${HABILITADO}.`,
+        objetivo: textosFixos.VISTORIA_CAUTELAR.objetivo,
+        metodologia: `A vistoria foi conduzida mediante inspeção visual das partes acessíveis da edificação, sem a utilização de métodos destrutivos ou invasivos${fotografico(c, ", com registro fotográfico das ocorrências identificadas")}. As condições observadas estão descritas nas seções seguintes deste laudo.`,
+      };
+    case "LAUDO_CONSTATACAO":
+      return {
+        introducao: `O presente Laudo de Constatação foi elaborado pelo ${HABILITADO}, a pedido do solicitante, com a finalidade de registrar tecnicamente as condições observadas no imóvel ou elemento construtivo em referência, na data indicada.`,
+        objetivo: textosFixos.LAUDO_CONSTATACAO.objetivo,
+        metodologia: `Os trabalhos de campo foram realizados mediante inspeção visual das partes acessíveis da edificação${fotografico(c, ", com registro fotográfico das ocorrências identificadas")}, observadas as normas técnicas aplicáveis.`,
+      };
+    case "INSPECAO_PREDIAL":
+      return {
+        introducao: textosFixos.INSPECAO_PREDIAL.introducao,
+        objetivo: textosFixos.INSPECAO_PREDIAL.objetivo,
+        metodologia: `A inspeção foi realizada de forma sistêmica e predominantemente sensorial, conforme a metodologia da ABNT NBR 16747:2020, mediante: (a) levantamento e análise da documentação disponibilizada; (b) anamnese junto aos responsáveis pela edificação; (c) vistoria dos sistemas construtivos acessíveis${fotografico(c, ", com registro fotográfico")}; (d) classificação das irregularidades constatadas em anomalias e falhas; (e) classificação de cada item quanto ao grau de risco, conforme a Norma de Inspeção Predial Nacional do IBAPE (2012); (f) recomendação das ações necessárias e sua organização em patamares de prioridade.`,
+      };
+    case "ENTREGA_IMOVEL":
+      return {
+        introducao: `O presente Laudo de Vistoria de Entrega de Imóvel foi elaborado pelo ${HABILITADO}, com o objetivo de registrar as condições físicas do imóvel na data indicada, documentando o estado de conservação dos elementos e sistemas vistoriados.`,
+        objetivo: textosFixos.ENTREGA_IMOVEL.objetivo,
+        metodologia: `A vistoria foi realizada mediante inspeção visual dos ambientes e elementos acessíveis do imóvel${fotografico(c, ", com registro fotográfico")}, com avaliação qualitativa do estado de conservação dos componentes vistoriados.`,
+      };
+    case "RELATORIO_FOTOGRAFICO":
+      return {
+        introducao: `O presente Relatório Fotográfico foi elaborado pelo ${HABILITADO}, com o objetivo de registrar visualmente as condições do objeto de estudo na data indicada.`,
+        objetivo: textosFixos.RELATORIO_FOTOGRAFICO.objetivo,
+        metodologia: textosFixos.RELATORIO_FOTOGRAFICO.metodologia,
+      };
+    case "LAUDO_PATOLOGIAS":
+      return {
+        introducao: `O presente Laudo de Patologias foi elaborado pelo ${HABILITADO}, com o objetivo de diagnosticar as manifestações patológicas identificadas na edificação ou elemento construtivo em referência, investigar suas causas prováveis e prescrever as medidas de recuperação adequadas.`,
+        objetivo: textosFixos.LAUDO_PATOLOGIAS.objetivo,
+        metodologia: `O diagnóstico foi conduzido por meio de inspeção visual detalhada das manifestações identificadas${fotografico(c, ", com registro fotográfico")}, e de sua análise técnica, observadas as normas técnicas brasileiras pertinentes.`,
+      };
+  }
+}
+
+/**
+ * Textos do laudo conforme a versão de layout com que ele foi (ou será)
+ * emitido. Laudo emitido antes da v4 mantém o texto com que foi assinado.
+ */
+export function textosDoLaudo(tipo: TipoLaudo, versao: number, c: ContextoTextos): TextosLaudo {
+  return versao >= 4 ? textosV2(tipo, c) : textosFixos[tipo];
+}

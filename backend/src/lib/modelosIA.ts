@@ -16,7 +16,7 @@ export const MODELO_CONCLUSAO =
   process.env.AI_MODEL_CONCLUSION ?? "openai/gpt-5.6-terra";
 
 /** Versão do prompt — gravada junto do enriquecimento para diagnóstico. */
-export const PROMPT_VERSION = "enriquecimento-v2";
+export const PROMPT_VERSION = "enriquecimento-v3";
 
 export const TIMEOUT_IA_MS = Number(process.env.AI_TIMEOUT_MS ?? 60_000);
 

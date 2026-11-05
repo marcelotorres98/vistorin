@@ -16,11 +16,12 @@ import {
 } from "lucide-react";
 import type { LaudoDB, Plano } from "@/types/laudo";
 import { ENUM_PARA_TIPO, getTemplate } from "@/lib/templates";
-import { problemasDoErro, semCriticidade } from "@/lib/criticidade";
+import { infoCriticidade, problemasDoErro, semCriticidade } from "@/lib/criticidade";
 import { useApi } from "@/lib/useApi";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { formatarDataVistoria } from "@/lib/datas";
 
 export default function LaudoViewPage() {
   const { id } = useParams<{ id: string }>();
@@ -131,7 +132,7 @@ export default function LaudoViewPage() {
             </Button>
           ) : (
             <Button asChild variant="outline" size="sm" title="Disponível no plano Perito">
-              <Link href="/configuracoes">
+              <Link href="/planos" target="_blank" rel="noopener noreferrer">
                 <Lock className="h-3.5 w-3.5" />
                 DOCX — Plano Perito
               </Link>
@@ -192,7 +193,7 @@ export default function LaudoViewPage() {
           <Info label="Endereço" valor={laudo.endereco} className="sm:col-span-2" />
           <Info
             label="Data da vistoria"
-            valor={new Date(laudo.dataVistoria).toLocaleDateString("pt-BR")}
+            valor={formatarDataVistoria(laudo.dataVistoria)}
           />
         </CardContent>
       </Card>
@@ -231,7 +232,12 @@ export default function LaudoViewPage() {
                 <Info label="Registro" valor={obs.textoEnriquecido || obs.texto} />
                 {obs.diagnostico && <Info label="Diagnóstico" valor={obs.diagnostico} />}
                 {obs.recomendacao && <Info label="Recomendação" valor={obs.recomendacao} />}
-                {obs.criticidade && <Info label="Criticidade" valor={obs.criticidade} />}
+                {obs.criticidade && (
+                  <Info
+                    label="Grau de risco"
+                    valor={infoCriticidade(obs.criticidade)?.label ?? obs.criticidade}
+                  />
+                )}
                 {obs.referenciaNBR && <Info label="NBR" valor={obs.referenciaNBR} />}
                 {obs.imagemUrl && (
                   <p className="text-xs text-muted-foreground">📷 {obs.legenda || "Foto anexada"}</p>

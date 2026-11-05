@@ -22,6 +22,20 @@ interface Props {
   onChange: (obs: ObservacaoItem[]) => void;
 }
 
+/**
+ * Junta o resultado da redação à anomalia. O título vem como SUGESTÃO
+ * (`tituloSugerido`) e só ocupa o campo se o perito não escreveu um — sem
+ * título, o quadro-resumo do PDF mostrava o texto cortado.
+ */
+function aplicarRedacao(o: ObservacaoItem, r: Partial<ObservacaoItem> & { tituloSugerido?: string }) {
+  const { tituloSugerido, ...resto } = r;
+  return {
+    ...o,
+    ...resto,
+    titulo: o.titulo?.trim() ? o.titulo : tituloSugerido || o.titulo,
+  };
+}
+
 function novoId() {
   return typeof crypto !== "undefined" && crypto.randomUUID
     ? crypto.randomUUID()
@@ -141,9 +155,36 @@ export function EtapaObservacoes({
     aplicar((lista) => [...lista, { id: novoId(), texto: "" }]);
   }
 
+  /**
+   * Remover com desfazer. Antes, um toque em "Remover" apagava a anomalia —
+   * texto, fotos e redação — e gravava na hora, sem volta. No celular, em
+   * campo, um toque errado perdia o trabalho.
+   */
   function remover(id: string) {
+    const posicao = atual.current.findIndex((o) => o.id === id);
+    const removida = atual.current[posicao];
+    if (!removida) return;
     const arr = aplicar((lista) => lista.filter((o) => o.id !== id));
     persistirArray(arr);
+    const temConteudo =
+      Boolean(removida.texto?.trim() || removida.textoEnriquecido?.trim()) ||
+      Boolean(removida.imagemUrl || removida.imagens?.length);
+    if (!temConteudo) return;
+    toast(`Anomalia ${String(posicao + 1).padStart(2, "0")} removida.`, {
+      duration: 8000,
+      action: {
+        label: "Desfazer",
+        onClick: () => {
+          const restaurada = aplicar((lista) => {
+            if (lista.some((o) => o.id === id)) return lista;
+            const copia = [...lista];
+            copia.splice(Math.min(posicao, copia.length), 0, removida);
+            return copia;
+          });
+          persistirArray(restaurada);
+        },
+      },
+    });
   }
 
   async function enriquecer(id: string, esclarecimentos?: string) {
@@ -170,7 +211,7 @@ export function EtapaObservacoes({
         // Respostas do perito às pendências levantadas na chamada anterior.
         esclarecimentos: esclarecimentos || undefined,
       });
-      aplicar((lista) => lista.map((o) => (o.id === id ? { ...o, ...resultado } : o)));
+      aplicar((lista) => lista.map((o) => (o.id === id ? aplicarRedacao(o, resultado) : o)));
       toast.success("Observação enriquecida.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Falha ao enriquecer com IA.");
@@ -221,7 +262,7 @@ export function EtapaObservacoes({
     await Promise.all([trabalhador(), trabalhador()]);
 
     aplicar((lista) =>
-      lista.map((o) => (resultados.has(o.id) ? { ...o, ...resultados.get(o.id) } : o)),
+      lista.map((o) => (resultados.has(o.id) ? aplicarRedacao(o, resultados.get(o.id)!) : o)),
     );
     setLote(null);
 
@@ -278,15 +319,19 @@ export function EtapaObservacoes({
   }
 
   /**
-   * Análise da foto (plano Perito): preenche a ficha inteira a partir da
-   * imagem. O resultado é RASCUNHO — sobrescreve os campos vazios e os
-   * gerados, mas nunca o grau de risco, que a análise não devolve.
+   * Análise da foto (plano Perito): completa a ficha a partir da imagem.
+   *
+   * Preenche SÓ o que está vazio. Antes ela substituía título, texto técnico,
+   * diagnóstico, causa e recomendação já escritos — e, sem receber o registro
+   * do perito, chegou a descrever "componente com queima" onde ele anotou
+   * "tubulação danificada". Agora o que o perito escreveu vai como contexto
+   * e nada do que está preenchido é tocado. Nunca mexe no grau de risco.
    */
   async function analisarImagem(id: string, indiceFoto: number) {
-    const obs = observacoes.find((o) => o.id === id);
+    const obs = atual.current.find((o) => o.id === id);
     if (!obs) return;
     const fotos = [
-      ...(obs.imagemUrl ? [{ url: obs.imagemUrl }] : []),
+      ...(obs.imagemUrl ? [{ url: obs.imagemUrl, legenda: obs.legenda }] : []),
       ...(obs.imagens ?? []),
     ];
     const alvo = fotos[indiceFoto];
@@ -305,40 +350,60 @@ export function EtapaObservacoes({
         extensao: string;
         informacoes_faltantes: string[];
         analisesRestantes?: number;
-      }>("/api/ia/analisar-imagem", { imagemUrl: alvo.url, tipoLaudo: template.nome });
+      }>("/api/ia/analisar-imagem", {
+        imagemUrl: alvo.url,
+        tipoLaudo: template.nome,
+        contexto: {
+          titulo: obs.titulo || undefined,
+          texto: obs.textoEnriquecido || obs.texto || undefined,
+          ambiente: obs.ambiente || undefined,
+          sistema: obs.sistema || undefined,
+        },
+      });
 
-      const arr = aplicar((lista) => lista.map((o) =>
-        o.id === id
-          ? {
-              ...o,
-              titulo: r.titulo,
-              // O texto do perito é a fonte; se ele já escreveu, não sobrescreve.
-              texto: o.texto.trim() || r.constatacao,
-              textoEnriquecido: r.constatacao,
-              diagnostico: r.diagnostico,
-              causa: r.causa_provavel,
-              recomendacao: r.recomendacao,
-              ambiente: o.ambiente || r.ambiente,
-              sistema: o.sistema || r.sistema,
-              extensao: o.extensao || r.extensao,
-              informacoesFaltantes: r.informacoes_faltantes,
-              ...(indiceFoto === 0 && o.imagemUrl
-                ? { legenda: r.legenda }
-                : {
-                    imagens: (o.imagens ?? []).map((im, j) =>
-                      j === (o.imagemUrl ? indiceFoto - 1 : indiceFoto)
-                        ? { ...im, legenda: r.legenda }
-                        : im,
-                    ),
-                  }),
-            }
-          : o,
-      ));
+      const vazio = (v?: string | null) => !v || !v.trim();
+      let mantidos = 0;
+      const ou = (atualV: string | undefined, novoV: string) => {
+        if (!vazio(atualV)) {
+          mantidos++;
+          return atualV;
+        }
+        return novoV?.trim() ? novoV : atualV;
+      };
+
+      const arr = aplicar((lista) =>
+        lista.map((o) => {
+          if (o.id !== id) return o;
+          const k = o.imagemUrl ? indiceFoto - 1 : indiceFoto;
+          return {
+            ...o,
+            titulo: ou(o.titulo, r.titulo),
+            texto: o.texto.trim() || r.constatacao,
+            textoEnriquecido: ou(o.textoEnriquecido, r.constatacao),
+            diagnostico: ou(o.diagnostico, r.diagnostico),
+            causa: ou(o.causa, r.causa_provavel),
+            recomendacao: ou(o.recomendacao, r.recomendacao),
+            ambiente: o.ambiente || r.ambiente?.trim() || o.ambiente,
+            sistema: o.sistema || r.sistema,
+            extensao: o.extensao || r.extensao,
+            informacoesFaltantes: r.informacoes_faltantes,
+            ...(indiceFoto === 0 && o.imagemUrl
+              ? { legenda: ou(o.legenda, r.legenda) }
+              : {
+                  imagens: (o.imagens ?? []).map((im, j) =>
+                    j === k ? { ...im, legenda: ou(im.legenda, r.legenda) } : im,
+                  ),
+                }),
+          };
+        }),
+      );
       await persistirArray(arr);
+      const restantes =
+        r.analisesRestantes != null ? ` Restam ${r.analisesRestantes} análises este mês.` : "";
       toast.success(
-        r.analisesRestantes != null
-          ? `Ficha preenchida pela foto. Restam ${r.analisesRestantes} análises este mês.`
-          : "Ficha preenchida pela foto. Revise antes de assinar.",
+        mantidos
+          ? `Campos vazios preenchidos pela foto; o que você já tinha escrito foi mantido.${restantes}`
+          : `Ficha preenchida pela foto. Revise antes de assinar.${restantes}`,
       );
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Não foi possível analisar a imagem.");

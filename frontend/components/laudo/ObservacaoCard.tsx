@@ -118,7 +118,10 @@ export function ObservacaoCard({
   }
 
   return (
-    <div className="space-y-4 rounded-md border border-fio border-l-[3px] border-l-accent bg-white p-5 ">
+    <div
+      id={`anomalia-${observacao.id}`}
+      className="scroll-mt-24 space-y-4 rounded-md border border-fio border-l-[3px] border-l-accent bg-white p-5"
+    >
       {/* Cabeçalho identifica a anomalia: número + sistema + ambiente, com a
           criticidade visível em vez de enterrada no rodapé do bloco. */}
       <div className="flex flex-wrap items-center justify-between gap-2">

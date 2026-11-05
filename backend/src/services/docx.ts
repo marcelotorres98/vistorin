@@ -1,5 +1,5 @@
 import axios from "axios";
-import { dataDaEmissao } from "../lib/emissao.js";
+import { dataDaEmissao, emissaoDe, LAYOUT_VERSION } from "../lib/emissao.js";
 import {
   Document,
   Packer,
@@ -15,7 +15,7 @@ import {
   BorderStyle,
 } from "docx";
 import type { Plano } from "@prisma/client";
-import { NOME_LAUDO, textosFixos } from "./textosFixos.js";
+import { NOME_LAUDO, textosDoLaudo } from "./textosFixos.js";
 import type { LaudoCompleto } from "./pdf.js";
 
 interface ObservacaoDocx {
@@ -89,10 +89,11 @@ function celula(texto: string, negrito = false): TableCell {
 }
 
 export async function gerarDOCX(laudo: LaudoCompleto, _plano: Plano): Promise<Buffer> {
-  const textos = textosFixos[laudo.tipo];
   const observacoes: ObservacaoDocx[] = Array.isArray(laudo.observacoes)
     ? (laudo.observacoes as ObservacaoDocx[])
     : [];
+  const versao = emissaoDe(laudo.conteudoGerado)?.layoutVersion ?? LAYOUT_VERSION;
+  const textos = textosDoLaudo(laudo.tipo, versao, { temFotos: observacoes.some((o) => o.imagemUrl) });
 
   const children: (Paragraph | Table)[] = [];
 

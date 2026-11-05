@@ -255,16 +255,59 @@ export function FormularioEtapas({
     const id = await persistir();
     setSalvando(false);
     if (!id) return;
-    toast.success("Rascunho salvo.");
+    toast.success(editando ? "Alterações salvas." : "Rascunho salvo.");
     setPasso((p) => Math.min(p + 1, PASSOS.length - 1));
   }
+
+  /** Salto direto pelo indicador de etapas, validando o que fica para trás. */
+  async function irPara(alvo: number) {
+    if (alvo === passo || salvando) return;
+    if (alvo < passo) {
+      setPasso(alvo);
+      return;
+    }
+    if (passo === 0 && !validarDados()) return;
+    if (passo <= 1 && alvo >= 2 && !validarEspecificos()) return;
+    setSalvando(true);
+    const id = await persistir();
+    setSalvando(false);
+    if (id) setPasso(alvo);
+  }
+
+  // Ao trocar de etapa, volta ao topo: antes a página ficava rolada no fim
+  // (na seção de encerramento) e a primeira anomalia ficava fora da tela.
+  const passoAnterior = useRef(passo);
+  useEffect(() => {
+    if (passoAnterior.current === passo) return;
+    passoAnterior.current = passo;
+    window.scrollTo({ top: 0 });
+  }, [passo]);
+
+  // Link direto para uma etapa/anomalia (?etapa=3&anomalia=<id>) — usado pelo
+  // "Classificar agora" da tela de PDF. Só para laudo que já existe.
+  useEffect(() => {
+    if (!laudoInicial) return;
+    const q = new URLSearchParams(window.location.search);
+    const etapa = Number(q.get("etapa"));
+    if (etapa >= 1 && etapa <= PASSOS.length) setPasso(etapa - 1);
+    const anomalia = q.get("anomalia");
+    if (anomalia) {
+      // Espera a etapa renderizar antes de rolar até a ficha.
+      setTimeout(() => {
+        document
+          .getElementById(`anomalia-${anomalia}`)
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 400);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function salvarRascunho() {
     if (passo === 0 && !validarDados()) return;
     setSalvando(true);
     const id = await persistir();
     setSalvando(false);
-    if (id) toast.success("Rascunho salvo.");
+    if (id) toast.success(editando ? "Alterações salvas." : "Rascunho salvo.");
   }
 
   async function finalizar() {
@@ -278,7 +321,7 @@ export function FormularioEtapas({
 
   return (
     <div className="space-y-6">
-      <Passos passoAtual={passo} />
+      <Passos passoAtual={passo} clicavel={(i) => i < passo || Boolean(laudoId)} onIr={irPara} />
 
       <Blueprint className="bg-white">
         <div className="flex items-center gap-3 border-b border-fio px-5 py-4 sm:px-7">
@@ -377,7 +420,20 @@ export function FormularioEtapas({
  * No celular vira uma célula só ("Etapa 2 de 3") com barra de progresso: três
  * células de 44px não cabem em 375px sem virar sopa de letrinhas.
  */
-function Passos({ passoAtual }: { passoAtual: number }) {
+/**
+ * Indicador de etapas. Etapas já visitadas — ou todas, depois que o rascunho
+ * existe — são clicáveis: antes era preciso clicar "Próximo" duas vezes para
+ * voltar às anomalias.
+ */
+function Passos({
+  passoAtual,
+  clicavel,
+  onIr,
+}: {
+  passoAtual: number;
+  clicavel: (i: number) => boolean;
+  onIr: (i: number) => void;
+}) {
   return (
     <>
       <ol className="hidden border border-fio sm:grid sm:grid-cols-3">
@@ -389,10 +445,20 @@ function Passos({ passoAtual }: { passoAtual: number }) {
               key={label}
               aria-current={ativo ? "step" : undefined}
               className={cn(
-                "flex items-center gap-3 border-fio px-4 py-3.5 [&:not(:first-child)]:border-l",
+                "border-fio [&:not(:first-child)]:border-l",
                 ativo ? "bg-aco-900" : "bg-papel",
               )}
             >
+              <button
+                type="button"
+                onClick={() => onIr(i)}
+                disabled={ativo || !clicavel(i)}
+                className={cn(
+                  "flex w-full items-center gap-3 px-4 py-3.5 text-left",
+                  !ativo && clicavel(i) && "hover:bg-superficie",
+                  "disabled:cursor-default",
+                )}
+              >
               <span
                 className={cn(
                   "flex h-[30px] w-[30px] shrink-0 items-center justify-center border font-display text-[14px] font-semibold",
@@ -421,6 +487,7 @@ function Passos({ passoAtual }: { passoAtual: number }) {
                   {label}
                 </span>
               </span>
+              </button>
             </li>
           );
         })}

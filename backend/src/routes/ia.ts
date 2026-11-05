@@ -7,6 +7,8 @@ import { exigeRecurso } from "../middleware/plano.js";
 import { LIMITES } from "../lib/limites.js";
 import { analisarImagem } from "../services/analiseImagem.js";
 import { hashFonteConclusao } from "../lib/conclusao.js";
+import { camposPreenchidos } from "../services/camposTemplate.js";
+import { NOME_LAUDO } from "../services/textosFixos.js";
 import { gerarLegendaFoto, gerarConclusaoLaudo } from "../services/openrouter.js";
 import {
   enriquecerAnomalia,
@@ -47,6 +49,9 @@ function mapearParaObservacao(
     ...(r.degradado ? { qualidadeDegradada: true } : {}),
     // Uso interno: nunca vai para o PDF (ver validação da Fase 4).
     informacoesFaltantes: d.informacoes_faltantes,
+    // Sugestão, não campo: o front só a aplica se o perito não escreveu título.
+    // Sem título, o quadro-resumo do PDF mostrava o texto cortado.
+    ...(d.titulo?.trim() ? { tituloSugerido: d.titulo.trim().replace(/\.$/, "") } : {}),
   };
 
   if (plano === "GRATUITO") {
@@ -219,9 +224,13 @@ iaRouter.post("/legenda", exigeRecurso("iaLegenda"), async (req, res) => {
 const conclusaoSchema = z.object({ laudoId: z.string().min(1) });
 
 interface ObsConclusao {
+  titulo?: string;
   texto?: string;
   textoEnriquecido?: string;
   criticidade?: string;
+  ambiente?: string;
+  sistema?: string;
+  recomendacao?: string;
 }
 
 iaRouter.post("/conclusao", exigeRecurso("iaConclusao"), async (req, res) => {
@@ -244,14 +253,25 @@ iaRouter.post("/conclusao", exigeRecurso("iaConclusao"), async (req, res) => {
   try {
     const conclusao = await gerarConclusaoLaudo(
       {
-        tipo: laudo.tipo,
+        tipo: NOME_LAUDO[laudo.tipo],
         endereco: laudo.endereco,
         dataVistoria: laudo.dataVistoria.toISOString().slice(0, 10),
+        // Sem o contexto (obra vizinha, tipo de edificação…) a conclusão
+        // presumia fatos — "administração condominial" numa casa — e não
+        // tratava do que motivou a vistoria.
+        caracterizacao: camposPreenchidos(
+          laudo.tipo,
+          laudo.respostasTemplate as Record<string, unknown> | null,
+        ).map(({ label, valor }) => ({ label, valor })),
       },
       observacoes.map((o) => ({
+        titulo: o.titulo,
         texto: o.texto ?? "",
         textoEnriquecido: o.textoEnriquecido,
         criticidade: o.criticidade,
+        ambiente: o.ambiente,
+        sistema: o.sistema,
+        recomendacao: o.recomendacao,
       })),
       usuario.plano,
     );
@@ -283,6 +303,15 @@ iaRouter.post("/conclusao", exigeRecurso("iaConclusao"), async (req, res) => {
 const analiseSchema = z.object({
   imagemUrl: z.string().url(),
   tipoLaudo: z.string().min(1),
+  // O que o perito já escreveu: a análise complementa, não desmente.
+  contexto: z
+    .object({
+      titulo: z.string().max(200).optional(),
+      texto: z.string().max(4000).optional(),
+      ambiente: z.string().max(200).optional(),
+      sistema: z.string().max(100).optional(),
+    })
+    .optional(),
 });
 
 /**
@@ -314,7 +343,11 @@ iaRouter.post("/analisar-imagem", exigeRecurso("iaAnaliseImagem"), async (req, r
   }
 
   try {
-    const r = await analisarImagem(parse.data.imagemUrl, parse.data.tipoLaudo);
+    const r = await analisarImagem(
+      parse.data.imagemUrl,
+      parse.data.tipoLaudo,
+      parse.data.contexto,
+    );
 
     // Só debita quando a análise deu certo: falha do provedor não consome cota.
     await prisma.usuario.update({

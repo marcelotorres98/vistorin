@@ -1,15 +1,34 @@
 import puppeteer from "puppeteer";
 import axios from "axios";
 import type { Plano, TipoLaudo } from "@prisma/client";
-import { NOME_LAUDO, textosFixos } from "./textosFixos.js";
+import { NOME_LAUDO, textosDoLaudo } from "./textosFixos.js";
 import { camposPreenchidos, valorResposta } from "./camposTemplate.js";
 import { grauRiscoGeral, PATAMAR_NBR, ROTULO as ROTULO_CRITICIDADE } from "../lib/criticidade.js";
 import { contextoNormativo } from "../lib/contextoNormativo.js";
 import { normalizarNivel } from "../lib/nivelInspecao.js";
-import { planoDePrioridades } from "../lib/prioridades.js";
+import { planoDePrioridades, resumirAnomalia } from "../lib/prioridades.js";
 import { montarLimitacoes } from "../lib/limitacoes.js";
 import { constatacoesDocumentais } from "../lib/constatacoesDocumentais.js";
-import { dataDaEmissao, emissaoDe } from "../lib/emissao.js";
+import { dataDaEmissao, emissaoDe, LAYOUT_VERSION } from "../lib/emissao.js";
+
+/**
+ * Versão de layout com que o documento é renderizado: a da emissão, se o laudo
+ * já foi emitido; a vigente, caso contrário. Mudanças de conteúdo do PDF ficam
+ * atrás desta versão para que reabrir um laudo assinado não mude o texto dele.
+ */
+function versaoDoLayout(laudo: { conteudoGerado?: unknown }): number {
+  return emissaoDe(laudo.conteudoGerado)?.layoutVersion ?? LAYOUT_VERSION;
+}
+
+/**
+ * Primeira letra maiúscula. Texto que vai cru para o laudo ("piso da garagem
+ * com fissuras…") não começa frase em minúscula num documento assinado. Não
+ * altera nenhuma palavra.
+ */
+export function capitalizar(t: string): string {
+  const s = t.trimStart();
+  return s ? s.charAt(0).toLocaleUpperCase("pt-BR") + s.slice(1) : s;
+}
 
 /**
  * Número impresso no documento. Em revisão traz o sufixo (IP-2026-002-R2),
@@ -246,9 +265,21 @@ async function mapaBase64(lat: number, lng: number): Promise<string | null> {
   }
 }
 
-function obsHtml(obs: ObservacaoPdf, i: number, plano: Plano, numeroFigura: number): string {
-  const prof = RANK[plano] >= RANK.PROFISSIONAL;
-  const perito = RANK[plano] >= RANK.PERITO;
+function obsHtml(
+  obs: ObservacaoPdf,
+  i: number,
+  plano: Plano,
+  numeroFigura: number,
+  versao: number,
+): string {
+  // v4+: imprime todo campo preenchido. O plano define se a IA REDIGE o campo,
+  // não se o texto que o perito escreveu à mão entra no documento — antes o
+  // editor aceitava o diagnóstico no Gratuito e o PDF o descartava calado.
+  // Emissões anteriores mantêm a regra com que foram assinadas.
+  const tudo = versao >= 4;
+  const prof = tudo || RANK[plano] >= RANK.PROFISSIONAL;
+  const perito = tudo || RANK[plano] >= RANK.PERITO;
+  const mostraCriticidadeLegado = RANK[plano] >= RANK.PERITO;
   const nivel = obs.criticidade?.toLowerCase();
   const base = nivel ? CRIT[nivel] : null;
   // Rótulo congelado vence; cores seguem a chave, que não muda.
@@ -265,7 +296,11 @@ function obsHtml(obs: ObservacaoPdf, i: number, plano: Plano, numeroFigura: numb
     ? `Anomalia ${String(i + 1).padStart(2, "0")}${nomeDado ? ` — ${esc(nomeDado)}` : ""}`
     : `Observação ${i + 1}`;
 
-  const mostraCriticidade = FLAG_CRITICIDADE_UNIFICADA ? crit : perito && crit;
+  const mostraCriticidade = FLAG_CRITICIDADE_UNIFICADA ? crit : mostraCriticidadeLegado && crit;
+  const capV = (t: string) => (tudo ? capitalizar(t) : t);
+  const constatacao = tudo
+    ? capitalizar(obs.textoEnriquecido || obs.texto || "")
+    : obs.textoEnriquecido || obs.texto;
 
   // --- Layout anterior (flag desligada) -------------------------------------
   if (!FLAG_PDF_V2) {
@@ -313,10 +348,10 @@ function obsHtml(obs: ObservacaoPdf, i: number, plano: Plano, numeroFigura: numb
       ${mostraCriticidade ? `<span class="ficha-badge criticidade-${nivel}">${crit!.label}</span>` : ""}
     </div>
     <div class="ficha-corpo">
-      <div class="ficha-constatacao">${esc(obs.textoEnriquecido || obs.texto)}</div>
-      ${prof && obs.diagnostico ? bloco("Diagnóstico", obs.diagnostico) : ""}
-      ${perito && obs.causa ? bloco("Causa provável", obs.causa) : ""}
-      ${prof && obs.recomendacao ? bloco("Recomendação", obs.recomendacao) : ""}
+      <div class="ficha-constatacao">${esc(constatacao)}</div>
+      ${prof && obs.diagnostico ? bloco("Diagnóstico", capV(obs.diagnostico)) : ""}
+      ${perito && obs.causa ? bloco("Causa provável", capV(obs.causa)) : ""}
+      ${prof && obs.recomendacao ? bloco("Recomendação", capV(obs.recomendacao)) : ""}
       ${
         fotos.length
           ? `<div class="fotos-grid${fotos.length > 1 ? " multi" : ""}">${fotos
@@ -332,7 +367,7 @@ function obsHtml(obs: ObservacaoPdf, i: number, plano: Plano, numeroFigura: numb
 }
 
 export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | null): string {
-  const textos = textosFixos[laudo.tipo];
+  const versao = versaoDoLayout(laudo);
   const nome = NOME_LAUDO[laudo.tipo];
   const observacoes: ObservacaoPdf[] = Array.isArray(laudo.observacoes)
     ? (laudo.observacoes as ObservacaoPdf[])
@@ -351,6 +386,9 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
     figura += qtd;
   });
   const temFotos = figura > 0;
+  const textos = textosDoLaudo(laudo.tipo, versao, { temFotos });
+  // Respostas de texto livre também vão cruas para o documento.
+  const cap = (t: string) => (versao >= 4 ? capitalizar(t) : t);
 
   // Campos que ganham seção própria (não repetir na Caracterização)
   const idsVcCondicoes = [
@@ -384,7 +422,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
         .map(
           (c) =>
             `<tr><td class="label">${esc(c.label)}</td><td class="valor">${
-              c.multiline ? esc(c.valor).replace(/\n/g, "<br>") : esc(c.valor)
+              c.multiline ? esc(cap(c.valor)).replace(/\n/g, "<br>") : esc(cap(c.valor))
             }</td></tr>`,
         )
         .join("")}</table>`
@@ -492,15 +530,20 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
               if (!(o.textoEnriquecido || o.texto || "").trim()) return "";
               const c = o.criticidade?.toLowerCase();
               const info = c ? CRIT[c] : null;
-              // Título do perito quando existir; senão, resumo do texto.
+              // Título do perito quando existir; senão, resumo do texto. A v4
+              // corta na palavra inteira, como o plano de prioridades já fazia
+              // (antes saía "abertura aproximada de 2 mm, in…").
               const bruto = (o.titulo || o.textoEnriquecido || o.texto || "")
                 .trim()
                 .replace(/\s+/g, " ");
-              const resumo = o.titulo?.trim()
-                ? bruto
-                : bruto.length > 90
-                  ? bruto.slice(0, 90) + "…"
-                  : bruto;
+              const resumo =
+                versao >= 4
+                  ? cap(resumirAnomalia(o))
+                  : o.titulo?.trim()
+                    ? bruto
+                    : bruto.length > 90
+                      ? bruto.slice(0, 90) + "…"
+                      : bruto;
               return `<tr>
                 <td class="num">${String(i + 1).padStart(2, "0")}</td>
                 <td>${esc(resumo)}</td>
@@ -524,7 +567,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
             return `<tr>
               <td class="num">${p.ordem}º</td>
               <td class="num">${String(p.numero).padStart(2, "0")}</td>
-              <td>${esc(p.resumo)}</td>
+              <td>${esc(cap(p.resumo))}</td>
               <td>${esc(p.sistema)}</td>
               <td>${info ? `<span class="chip-crit criticidade-${p.criticidade}">${info.label}</span>` : esc(p.criticidadeRotulo)}</td>
               <td>${esc(p.prazo)}</td>
@@ -585,7 +628,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   secoes.push({
     titulo: "Constatações",
     html: observacoes.length
-      ? observacoes.map((o, i) => obsHtml(o, i, plano, numeroFiguraDe[i])).join("")
+      ? observacoes.map((o, i) => obsHtml(o, i, plano, numeroFiguraDe[i], versao)).join("")
       : `<p class="texto">Nenhuma observação registrada.</p>`,
   });
   // Prioridades imediatamente antes da conclusão, que remete a elas.
@@ -664,7 +707,9 @@ transform='rotate(-32 210 150)'>VISTORIN</text></svg>");
   .doc-id .num { font-size: 13pt; font-weight: bold; color: #1B2A4A; }
   .doc-id .tipo { font-size: 10pt; color: #4a5568; }
   .doc-id .revisao { font-size: 8.5pt; color: #b45309; font-weight: bold; margin-top: 2px; }
-  h2 { font-family: Helvetica, Arial, sans-serif; font-size: 12pt; color: #1B2A4A; border-bottom: 1px solid #cbd5e0; padding-bottom: 4px; margin: 22px 0 10px; }
+  h2 { font-family: Helvetica, Arial, sans-serif; font-size: 12pt; color: #1B2A4A; border-bottom: 1px solid #cbd5e0; padding-bottom: 4px; margin: 22px 0 10px; break-after: avoid; page-break-after: avoid; }
+  /* Título de seção nunca fica sozinho no pé da página, separado do conteúdo. */
+  h2 + * { break-before: avoid; page-break-before: avoid; }
   table.dados { width: 100%; border-collapse: collapse; font-size: 10pt; }
   table.dados td { padding: 5px 8px; border: 1px solid #e2e8f0; vertical-align: top; }
   table.dados td.k { background: #f7fafc; font-weight: bold; width: 22%; color: #4a5568; }

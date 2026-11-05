@@ -21,7 +21,12 @@ const PLANOS: {
     nome: "Gratuito",
     preco: "R$0",
     periodo: "",
-    recursos: ["2 laudos por mês", "3 redações assistidas por laudo", "PDF com marca Vistorin"],
+    recursos: [
+      "2 laudos por mês",
+      "3 redações assistidas por laudo",
+      "Sua logo e carimbo no PDF",
+      "PDF com marca Vistorin",
+    ],
   },
   {
     id: "PROFISSIONAL",
@@ -35,7 +40,7 @@ const PLANOS: {
       "Recomendação por IA",
       "Mapa de localização no PDF",
       "PDF sem marca d'água",
-      "Logo e carimbo no PDF",
+      "Emissão em nome da empresa",
     ],
   },
   {
@@ -67,13 +72,16 @@ const COMPARATIVO: { feature: string; valores: [string, string, string] }[] = [
   { feature: "Recomendação por IA", valores: ["nao", "sim", "sim"] },
   // A classificação é do responsável técnico e vale em todos os planos.
   { feature: "Classificação de grau de risco", valores: ["sim", "sim", "sim"] },
+  // O plano define o que a IA redige; o que você escreve sempre vai para o laudo.
+  { feature: "Diagnóstico, causa e recomendação escritos por você", valores: ["sim", "sim", "sim"] },
   { feature: "Preenchimento da ficha pela foto", valores: ["nao", "nao", "sim"] },
   { feature: "Causa provável da anomalia", valores: ["nao", "nao", "sim"] },
   { feature: "Reescrever respondendo às pendências", valores: ["nao", "nao", "sim"] },
   { feature: "Mapa de localização no PDF", valores: ["nao", "sim", "sim"] },
   { feature: "PDF sem marca d'água", valores: ["nao", "sim", "sim"] },
   { feature: "Exportação DOCX", valores: ["nao", "nao", "sim"] },
-  { feature: "Logo e carimbo no PDF", valores: ["nao", "sim", "sim"] },
+  // O PDF imprime logo e carimbo em todos os planos; a página dizia o contrário.
+  { feature: "Logo e carimbo no PDF", valores: ["sim", "sim", "sim"] },
   { feature: "Upload de fotos nas observações", valores: ["sim", "sim", "sim"] },
   { feature: "Legenda automática de fotos", valores: ["nao", "sim", "sim"] },
   { feature: "Emitir em nome da empresa", valores: ["nao", "sim", "sim"] },
@@ -86,7 +94,7 @@ const FAQ: { p: string; r: string }[] = [
   },
   {
     p: "Preciso de ART para usar o Vistorin?",
-    r: "A ART é obrigação do profissional, independente da ferramenta utilizada. O Vistorin não emite ART, mas o documento gerado é compatível com a emissão de ART junto ao CREA.",
+    r: "A ART é obrigação do profissional, independente da ferramenta utilizada. O Vistorin não emite ART, mas o documento gerado é compatível com a emissão de ART (CREA) ou RRT (CAU).",
   },
   {
     p: "Posso cancelar quando quiser?",
@@ -94,11 +102,11 @@ const FAQ: { p: string; r: string }[] = [
   },
   {
     p: "Os laudos ficam salvos se eu cancelar?",
-    r: "Sim. Seus laudos ficam disponíveis para download mesmo após o cancelamento, porém sem possibilidade de gerar novos.",
+    r: "Sim. Seus laudos continuam na conta e disponíveis para download. Ao cancelar, a conta volta ao plano Gratuito, com 2 laudos por mês.",
   },
   {
     p: "O PDF gerado tem a minha logo?",
-    r: "Sim, para planos Profissional e Perito. Configure sua logo e carimbo em Configurações → Identidade do laudo.",
+    r: "Sim, em todos os planos. Configure sua logo e carimbo em Configurações → Identidade do laudo.",
   },
 ];
 
