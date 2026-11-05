@@ -430,88 +430,99 @@ export function ObservacaoCard({
             planoDaRedacao="PROFISSIONAL"
             onChange={(v) => onUpdate(observacao.id, { recomendacao: v })}
           />
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            {/* Criticidade é ato profissional do perito: disponível em todos os
-                planos. O que é pago é a SUGESTÃO automática da IA. */}
-            <div className="space-y-1.5">
-              <Label className="text-xs">⚠️ Grau de risco</Label>
-              <div className="flex items-center gap-2">
-                <select
-                  value={observacao.criticidade ?? ""}
-                  onChange={(e) =>
-                    onUpdate(observacao.id, {
-                      criticidade: (e.target.value || undefined) as Criticidade | undefined,
-                      criticidadeOrigem: "perito",
-                    })
-                  }
-                  className="h-9 rounded-md border border-input bg-background px-2 text-sm"
-                >
-                  <option value="">Selecione…</option>
-                  {CRITICIDADES.map((c) => (
-                    <option key={c} value={c}>
-                      {CRIT_INFO[c].label}
-                    </option>
-                  ))}
-                </select>
-                {info && (
-                  <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", info.classe)}>
-                    {info.label}
-                  </span>
-                )}
-              </div>
-
-              {/* O critério da norma fica à vista na hora de classificar — é o
-                  que separa marcar um grau de fundamentar um grau. */}
-              {observacao.criticidade && CRIT_INFO[observacao.criticidade] && (
-                <p className="text-xs text-cinza-700">
-                  {CRIT_INFO[observacao.criticidade].criterio}{" "}
-                  <span className="whitespace-nowrap text-ink-tertiary">
-                    (patamar {CRIT_INFO[observacao.criticidade].patamar} — NBR 16747)
-                  </span>
-                </p>
-              )}
-
-              {/* Anomalia gravada antes da correção de terminologia. */}
-              {observacao.criticidade && !CRIT_INFO[observacao.criticidade] && (
-                <p className="flex items-center gap-1.5 text-xs text-warning">
-                  <Sparkles className="h-3 w-3 shrink-0" />
-                  Classificada na escala anterior. Remarque com o grau de risco da norma.
-                </p>
-              )}
-            </div>
-
-            {/* Prazo de intervenção é juízo profissional, não tabela. O valor
-                por criticidade é ponto de partida, não decisão — por isso o
-                campo existe em todos os planos, como a criticidade. */}
-            <div className="space-y-1.5">
-              <Label className="text-xs">⏱️ Prazo de intervenção</Label>
-              <Input
-                value={observacao.prazoIntervencao ?? ""}
-                placeholder={
-                  observacao.criticidade
-                    ? `Padrão: ${PRAZO_PADRAO[observacao.criticidade]}`
-                    : "Defina a criticidade ou escreva o prazo"
-                }
-                onChange={(e) =>
-                  onUpdate(observacao.id, { prazoIntervencao: e.target.value || undefined })
-                }
-              />
-              <p className="text-xs text-cinza-700">
-                {observacao.prazoIntervencao?.trim()
-                  ? "Prazo definido por você — substitui o padrão da criticidade."
-                  : observacao.criticidade
-                    ? `Em branco, o laudo usa "${PRAZO_PADRAO[observacao.criticidade]}".`
-                    : "Sem criticidade, o plano de prioridades registra “A definir”."}
-              </p>
-            </div>
-          </div>
-
-          {/* Campo "NBR aplicável" removido: norma citada errada num laudo
-              assinado custa mais do que a referência agrega. Quando o perito
-              quiser citar norma, escreve no próprio texto. */}
         </div>
       )}
+
+      {/*
+        Grau de risco e prazo ficam SEMPRE visíveis.
+
+        Antes estavam dentro do "Resultado técnico", que só abre depois da
+        redação assistida ou de um clique no link "escrever manualmente". Quem
+        só digitava a observação não via o campo — e o export bloqueava pedindo
+        exatamente ele. O grau é obrigatório para emitir, então não pode
+        depender de a pessoa achar um link discreto.
+      */}
+      <div className="grid gap-4 border border-fio bg-white p-4 sm:grid-cols-2">
+        {/* Criticidade é ato profissional do perito: disponível em todos os
+            planos. O que é pago é a SUGESTÃO automática da IA. */}
+        <div className="space-y-1.5">
+          <Label className="text-xs">
+            ⚠️ Grau de risco <span className="text-danger">*</span>
+          </Label>
+          <div className="flex items-center gap-2">
+            <select
+              value={observacao.criticidade ?? ""}
+              onChange={(e) =>
+                onUpdate(observacao.id, {
+                  criticidade: (e.target.value || undefined) as Criticidade | undefined,
+                  criticidadeOrigem: "perito",
+                })
+              }
+              className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+            >
+              <option value="">Selecione…</option>
+              {CRITICIDADES.map((c) => (
+                <option key={c} value={c}>
+                  {CRIT_INFO[c].label}
+                </option>
+              ))}
+            </select>
+            {info && (
+              <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", info.classe)}>
+                {info.label}
+              </span>
+            )}
+          </div>
+  
+          {/* O critério da norma fica à vista na hora de classificar — é o
+              que separa marcar um grau de fundamentar um grau. */}
+          {observacao.criticidade && CRIT_INFO[observacao.criticidade] && (
+            <p className="text-xs text-cinza-700">
+              {CRIT_INFO[observacao.criticidade].criterio}{" "}
+              <span className="whitespace-nowrap text-ink-tertiary">
+                (patamar {CRIT_INFO[observacao.criticidade].patamar} — NBR 16747)
+              </span>
+            </p>
+          )}
+  
+          {/* Anomalia gravada antes da correção de terminologia. */}
+          {observacao.criticidade && !CRIT_INFO[observacao.criticidade] && (
+            <p className="flex items-center gap-1.5 text-xs text-warning">
+              <Sparkles className="h-3 w-3 shrink-0" />
+              Classificada na escala anterior. Remarque com o grau de risco da norma.
+            </p>
+          )}
+        </div>
+  
+        {/* Prazo de intervenção é juízo profissional, não tabela. O valor
+            por criticidade é ponto de partida, não decisão — por isso o
+            campo existe em todos os planos, como a criticidade. */}
+        <div className="space-y-1.5">
+          <Label className="text-xs">⏱️ Prazo de intervenção</Label>
+          <Input
+            value={observacao.prazoIntervencao ?? ""}
+            placeholder={
+              observacao.criticidade
+                ? `Padrão: ${PRAZO_PADRAO[observacao.criticidade]}`
+                : "Defina a criticidade ou escreva o prazo"
+            }
+            onChange={(e) =>
+              onUpdate(observacao.id, { prazoIntervencao: e.target.value || undefined })
+            }
+          />
+          <p className="text-xs text-cinza-700">
+            {observacao.prazoIntervencao?.trim()
+              ? "Prazo definido por você — substitui o padrão da criticidade."
+              : observacao.criticidade
+                ? `Em branco, o laudo usa "${PRAZO_PADRAO[observacao.criticidade]}".`
+                : "Sem criticidade, o plano de prioridades registra “A definir”."}
+          </p>
+        </div>
+      </div>
+
+      {/* Campo "NBR aplicável" removido: norma citada errada num laudo
+          assinado custa mais do que a referência agrega. Quando o perito
+          quiser citar norma, escreve no próprio texto. */}
 
       {/* Pendências: perguntas que a IA levantou em vez de escrever alternativa
           no texto. Não é erro nem alarme — e nunca entra no PDF. */}

@@ -42,6 +42,25 @@ export function EtapaObservacoes({
   const [lote, setLote] = useState<{ total: number; feitas: number } | null>(null);
   const conclusaoTocada = useRef(false);
 
+  /**
+   * Lista MAIS RECENTE de anomalias.
+   *
+   * As chamadas de IA e de upload levam segundos. Antes, ao voltar, o handler
+   * reconstruía a lista a partir de `observacoes` capturado no INÍCIO da
+   * chamada — e tudo o que o perito digitou nesse meio-tempo (inclusive em
+   * outras anomalias) era sobrescrito em silêncio. Toda escrita agora parte
+   * desta ref, que acompanha o último estado.
+   */
+  const atual = useRef(observacoes);
+  atual.current = observacoes;
+
+  function aplicar(fn: (lista: ObservacaoItem[]) => ObservacaoItem[]) {
+    const arr = fn(atual.current);
+    atual.current = arr; // duas escritas no mesmo tick se compõem
+    onChange(arr);
+    return arr;
+  }
+
   // Pendentes = já têm texto do perito, mas ainda não passaram pela IA.
   const pendentes = observacoes.filter((o) => o.texto.trim() && !o.textoEnriquecido);
 
@@ -115,16 +134,15 @@ export function EtapaObservacoes({
   }
 
   function atualizar(id: string, dados: Partial<ObservacaoItem>) {
-    onChange(observacoes.map((o) => (o.id === id ? { ...o, ...dados } : o)));
+    aplicar((lista) => lista.map((o) => (o.id === id ? { ...o, ...dados } : o)));
   }
 
   function adicionar() {
-    onChange([...observacoes, { id: novoId(), texto: "" }]);
+    aplicar((lista) => [...lista, { id: novoId(), texto: "" }]);
   }
 
   function remover(id: string) {
-    const arr = observacoes.filter((o) => o.id !== id);
-    onChange(arr);
+    const arr = aplicar((lista) => lista.filter((o) => o.id !== id));
     persistirArray(arr);
   }
 
@@ -152,7 +170,7 @@ export function EtapaObservacoes({
         // Respostas do perito às pendências levantadas na chamada anterior.
         esclarecimentos: esclarecimentos || undefined,
       });
-      onChange(observacoes.map((o) => (o.id === id ? { ...o, ...resultado } : o)));
+      aplicar((lista) => lista.map((o) => (o.id === id ? { ...o, ...resultado } : o)));
       toast.success("Observação enriquecida.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Falha ao enriquecer com IA.");
@@ -202,7 +220,9 @@ export function EtapaObservacoes({
 
     await Promise.all([trabalhador(), trabalhador()]);
 
-    onChange(observacoes.map((o) => (resultados.has(o.id) ? { ...o, ...resultados.get(o.id) } : o)));
+    aplicar((lista) =>
+      lista.map((o) => (resultados.has(o.id) ? { ...o, ...resultados.get(o.id) } : o)),
+    );
     setLote(null);
 
     if (falhas) {
@@ -220,16 +240,17 @@ export function EtapaObservacoes({
    * nunca fica vazio com adicionais órfãs penduradas.
    */
   function removerFoto(id: string, indiceFoto: number) {
-    const arr = observacoes.map((o) => {
-      if (o.id !== id) return o;
-      if (indiceFoto === 0 && o.imagemUrl) {
-        const [proxima, ...resto] = o.imagens ?? [];
-        return { ...o, imagemUrl: proxima?.url, legenda: proxima?.legenda, imagens: resto };
-      }
-      const k = o.imagemUrl ? indiceFoto - 1 : indiceFoto;
-      return { ...o, imagens: (o.imagens ?? []).filter((_, j) => j !== k) };
-    });
-    onChange(arr);
+    const arr = aplicar((lista) =>
+      lista.map((o) => {
+        if (o.id !== id) return o;
+        if (indiceFoto === 0 && o.imagemUrl) {
+          const [proxima, ...resto] = o.imagens ?? [];
+          return { ...o, imagemUrl: proxima?.url, legenda: proxima?.legenda, imagens: resto };
+        }
+        const k = o.imagemUrl ? indiceFoto - 1 : indiceFoto;
+        return { ...o, imagens: (o.imagens ?? []).filter((_, j) => j !== k) };
+      }),
+    );
     persistirArray(arr);
     toast.success("Foto removida.");
   }
@@ -237,17 +258,18 @@ export function EtapaObservacoes({
   async function enviarFoto(id: string, files: File[]) {
     try {
       const urls = await Promise.all(files.map(uploadFoto));
-      const arr = observacoes.map((o) => {
-        if (o.id !== id) return o;
-        // A primeira foto ocupa `imagemUrl` (campo antigo); o resto vai para
-        // `imagens`, o que mantém legíveis os laudos gravados antes disso.
-        const [primeira, ...resto] = urls;
-        if (!o.imagemUrl) {
-          return { ...o, imagemUrl: primeira, imagens: [...(o.imagens ?? []), ...resto.map((url) => ({ url }))] };
-        }
-        return { ...o, imagens: [...(o.imagens ?? []), ...urls.map((url) => ({ url }))] };
-      });
-      onChange(arr);
+      const arr = aplicar((lista) =>
+        lista.map((o) => {
+          if (o.id !== id) return o;
+          // A primeira foto ocupa `imagemUrl` (campo antigo); o resto vai para
+          // `imagens`, o que mantém legíveis os laudos gravados antes disso.
+          const [primeira, ...resto] = urls;
+          if (!o.imagemUrl) {
+            return { ...o, imagemUrl: primeira, imagens: [...(o.imagens ?? []), ...resto.map((url) => ({ url }))] };
+          }
+          return { ...o, imagens: [...(o.imagens ?? []), ...urls.map((url) => ({ url }))] };
+        }),
+      );
       await persistirArray(arr);
       toast.success(files.length > 1 ? `${files.length} fotos adicionadas.` : "Foto adicionada.");
     } catch (err) {
@@ -285,7 +307,7 @@ export function EtapaObservacoes({
         analisesRestantes?: number;
       }>("/api/ia/analisar-imagem", { imagemUrl: alvo.url, tipoLaudo: template.nome });
 
-      const arr = observacoes.map((o) =>
+      const arr = aplicar((lista) => lista.map((o) =>
         o.id === id
           ? {
               ...o,
@@ -311,8 +333,7 @@ export function EtapaObservacoes({
                   }),
             }
           : o,
-      );
-      onChange(arr);
+      ));
       await persistirArray(arr);
       toast.success(
         r.analisesRestantes != null
@@ -349,15 +370,16 @@ export function EtapaObservacoes({
         sistema: obs.sistema || undefined,
       });
 
-      const arr = observacoes.map((o) => {
-        if (o.id !== id) return o;
-        if (indiceFoto === 0 && o.imagemUrl) return { ...o, legenda };
-        const extras = [...(o.imagens ?? [])];
-        const k = o.imagemUrl ? indiceFoto - 1 : indiceFoto;
-        extras[k] = { ...extras[k], legenda };
-        return { ...o, imagens: extras };
-      });
-      onChange(arr);
+      const arr = aplicar((lista) =>
+        lista.map((o) => {
+          if (o.id !== id) return o;
+          if (indiceFoto === 0 && o.imagemUrl) return { ...o, legenda };
+          const extras = [...(o.imagens ?? [])];
+          const k = o.imagemUrl ? indiceFoto - 1 : indiceFoto;
+          extras[k] = { ...extras[k], legenda };
+          return { ...o, imagens: extras };
+        }),
+      );
       await persistirArray(arr);
       toast.success("Legenda gerada.");
     } catch (err) {

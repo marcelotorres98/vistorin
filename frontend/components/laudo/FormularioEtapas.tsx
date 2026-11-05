@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Check } from "lucide-react";
@@ -104,6 +104,71 @@ export function FormularioEtapas({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /**
+   * Salvamento automático de verdade.
+   *
+   * O rodapé dizia "Rascunho salvo automaticamente", mas nada era salvo até
+   * um clique em "Salvar"/"Próximo" — editar anomalias e fechar a aba perdia
+   * o trabalho. Agora: com o laudo já criado, qualquer mudança é gravada
+   * 1,5 s depois da última digitação, e o rodapé mostra o estado real.
+   */
+  const [autosave, setAutosave] = useState<"ocioso" | "pendente" | "salvando" | "salvo" | "erro">(
+    "ocioso",
+  );
+  const primeiraRenderizacao = useRef(true);
+
+  useEffect(() => {
+    if (primeiraRenderizacao.current) {
+      primeiraRenderizacao.current = false;
+      return;
+    }
+    if (!laudoId) return; // o laudo só existe depois do primeiro "Próximo"
+    setAutosave("pendente");
+    const t = setTimeout(async () => {
+      setAutosave("salvando");
+      try {
+        await api.put(`/api/laudos/${laudoId}`, payloadParcial());
+        setAutosave("salvo");
+      } catch {
+        setAutosave("erro");
+      }
+    }, 1500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [observacoes, dados, respostas, mapa]);
+
+  // Fechar a aba com alteração não gravada pede confirmação.
+  useEffect(() => {
+    if (autosave !== "pendente" && autosave !== "salvando" && autosave !== "erro") return;
+    const avisar = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", avisar);
+    return () => window.removeEventListener("beforeunload", avisar);
+  }, [autosave]);
+
+  /**
+   * Payload do salvamento automático. Campos obrigatórios vazios (o perito
+   * apagou o cliente para redigitar) ficam de fora em vez de derrubar o
+   * salvamento das anomalias inteiro.
+   */
+  function payloadParcial() {
+    return {
+      ...(dados.cliente.trim() ? { cliente: dados.cliente } : {}),
+      ...(dados.endereco.trim() ? { endereco: dados.endereco } : {}),
+      ...(dados.dataVistoria ? { dataVistoria: dados.dataVistoria } : {}),
+      cpfCnpj: dados.cpfCnpj || undefined,
+      // crea/nomeEngenheiro ficam de fora: no backend eles atualizam o PERFIL,
+      // e isso não deve acontecer a cada tecla — só no salvar explícito.
+      latitude: mapa.latitude,
+      longitude: mapa.longitude,
+      imagemMapa: mapa.imagemMapa,
+      respostasTemplate: respostas,
+      observacoes,
+    };
+  }
+
   function atualizarDado(campo: keyof DadosGeraisForm, valor: string) {
     setDados((d) => ({ ...d, [campo]: valor }));
   }
@@ -171,9 +236,11 @@ export function FormularioEtapas({
           tipo: TIPO_PARA_ENUM[template.tipo],
         });
         setLaudoId(laudo.id);
+        setAutosave("salvo");
         return laudo.id;
       }
       await api.put<LaudoResposta>(`/api/laudos/${laudoId}`, payloadBase);
+      setAutosave("salvo");
       return laudoId;
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erro ao salvar rascunho.");
@@ -262,8 +329,24 @@ export function FormularioEtapas({
           Voltar
         </Button>
 
-        <span className="hidden text-[13px] text-cinza-600 sm:block">
-          Rascunho salvo automaticamente
+        {/* Estado REAL do salvamento — nunca afirmar o que não aconteceu. */}
+        <span
+          role="status"
+          aria-live="polite"
+          className={cn(
+            "order-last w-full text-center text-[13px] sm:order-none sm:w-auto",
+            autosave === "erro" ? "font-medium text-danger" : "text-cinza-600",
+          )}
+        >
+          {!laudoId
+            ? "Clique em “Próximo” para criar o rascunho"
+            : autosave === "pendente" || autosave === "salvando"
+              ? "Salvando…"
+              : autosave === "erro"
+                ? "Não foi possível salvar — clique em “Salvar rascunho”"
+                : autosave === "salvo"
+                  ? "Alterações salvas"
+                  : "Salvamento automático ativo"}
         </span>
 
         <div className="flex flex-wrap gap-2">

@@ -89,6 +89,7 @@ REGRAS DE REDAÇÃO (obrigatórias):
 6. Não invente medições, datas, percentuais ou resultados de ensaio que não estejam na entrada.
 7. Cite normas brasileiras em normas_aplicaveis apenas quando tiver certeza do número. Formato "NBR 9575". Prefira lista vazia a norma incerta.
 8. Todo dado informado na entrada (ambiente, sistema construtivo, extensão) é FATO verificado em campo pelo perito. Use-o como afirmação e NUNCA ofereça alternativa sobre ele. Se a extensão informada é "Generalizada", escreva "generalizada" — jamais "localizada ou generalizada". O mesmo vale para ambiente e sistema.
+9. NÃO ACRESCENTE FATOS. A constatacao contém SOMENTE o que está na entrada, com redação técnica — nada de elementos, materiais, localização, quantidade, dimensão, idade, histórico, uso ou consequências que o perito não informou. Se o perito escreveu "fissura na parede da sala", não acrescente "com eflorescência", "em alvenaria de bloco cerâmico" nem "próxima à janela". Detalhe que tornaria o texto melhor, mas não foi informado, vira pergunta em informacoes_faltantes.
 
 GRAU DE RISCO: NÃO classifique. O campo criticidade_sugerida foi removido.
 A classificação do grau de risco de cada anomalia é ato privativo do responsável
