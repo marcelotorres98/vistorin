@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import type { Plano } from "@prisma/client";
 import { normalizarCriticidade, ROTULO } from "./criticidade.js";
 
 /**
@@ -64,6 +65,18 @@ export interface DadosEmissao {
   conteudoGerado: unknown;
 }
 
+/** Perfil de quem assinou, como estava no momento da emissão. */
+export interface EmitenteCongelado {
+  nome: string | null;
+  crea: string | null;
+  logoUrl: string | null;
+  carimboUrl: string | null;
+  empresaNome: string | null;
+  empresaCnpj: string | null;
+  empresaRegistro: string | null;
+  emitirComoEmpresa: boolean;
+}
+
 export interface Emissao {
   layoutVersion: number;
   emitidoEm: string;
@@ -74,6 +87,22 @@ export interface Emissao {
   /** sha256 do snapshot — detecta adulteração e compara revisões. */
   hash: string;
   snapshot: DadosEmissao;
+  /**
+   * Plano e perfil do signatário NO MOMENTO da emissão.
+   *
+   * O snapshot congelava os dados do laudo, mas o renderizador lia o plano e o
+   * perfil ao vivo: um laudo emitido como Perito, baixado de novo depois de um
+   * cancelamento, saía sem causa provável e com marca d'água; trocar a logo
+   * mudava todos os laudos antigos. Mesmo número, documento diferente.
+   *
+   * Ficam FORA de `snapshot` de propósito: o hash é comparado com os dados
+   * vivos do laudo (que não carregam o usuário) para detectar edição posterior.
+   *
+   * Ausentes nas emissões anteriores a esta correção — nelas o renderizador
+   * cai no plano e no perfil atuais, como sempre fez.
+   */
+  plano?: Plano;
+  emitente?: EmitenteCongelado;
 }
 
 const CAMPOS: (keyof DadosEmissao)[] = [
@@ -174,12 +203,18 @@ export function emissaoDe(
  * Monta o registro de emissão. `revisaoAnterior` vem do laudo (0 se nunca
  * emitido) — a nova revisão é sempre a seguinte, nunca sobrescreve.
  */
+/**
+ * `plano` é obrigatório: se fosse opcional, um chamador que esquecesse de
+ * passá-lo reabriria em silêncio o defeito de o documento mudar com o plano.
+ */
 export function registrarEmissao(
   laudo: Record<string, unknown>,
-  revisaoAnterior = 0,
+  revisaoAnterior: number,
+  plano: Plano,
 ): Emissao {
   const snapshot = montarSnapshot(laudo);
   const revisao = revisaoAnterior + 1;
+  const u = (laudo.usuario ?? null) as Partial<EmitenteCongelado> | null;
   return {
     layoutVersion: LAYOUT_VERSION,
     emitidoEm: new Date().toISOString(),
@@ -187,7 +222,37 @@ export function registrarEmissao(
     numeroExibido: numeroComRevisao(String(laudo.numeroLaudo ?? ""), revisao),
     hash: hashSnapshot(snapshot),
     snapshot,
+    plano,
+    ...(u
+      ? {
+          emitente: {
+            nome: u.nome ?? null,
+            crea: u.crea ?? null,
+            logoUrl: u.logoUrl ?? null,
+            carimboUrl: u.carimboUrl ?? null,
+            empresaNome: u.empresaNome ?? null,
+            empresaCnpj: u.empresaCnpj ?? null,
+            empresaRegistro: u.empresaRegistro ?? null,
+            emitirComoEmpresa: Boolean(u.emitirComoEmpresa),
+          },
+        }
+      : {}),
   };
+}
+
+/** Plano com que o documento deve ser renderizado: o da emissão, se houver. */
+export function planoParaRender(laudo: { conteudoGerado?: unknown }, planoAtual: Plano): Plano {
+  return emissaoDe(laudo.conteudoGerado)?.plano ?? planoAtual;
+}
+
+/**
+ * Data impressa no encerramento do documento: a da emissão.
+ * Antes era `new Date()` — cada novo download de um laudo emitido saía datado
+ * do dia do download.
+ */
+export function dataDaEmissao(conteudoGerado: unknown): Date {
+  const e = emissaoDe(conteudoGerado);
+  return e ? new Date(e.emitidoEm) : new Date();
 }
 
 /**
@@ -205,7 +270,9 @@ export function dadosParaRender<T extends Record<string, unknown>>(
   return {
     ...laudo,
     ...e.snapshot,
-    // Preserva a emissão para o renderizador saber o número exibido.
+    // Perfil de quem assinou, como estava na emissão — não o de hoje.
+    ...(e.emitente ? { usuario: { ...((laudo.usuario as object) ?? {}), ...e.emitente } } : {}),
+    // Preserva a emissão para o renderizador saber o número e a data.
     conteudoGerado: { ...(e.snapshot.conteudoGerado as object), emissao: e },
   } as unknown as T;
 }

@@ -4,6 +4,11 @@ import type Stripe from "stripe";
 import { prisma } from "../lib/prisma.js";
 import { comUsuario } from "../middleware/auth.js";
 import { getStripe, priceIdDoPlano } from "../lib/stripe.js";
+import {
+  atualizacaoDoUsuario,
+  idAssinaturaDaFatura,
+  resumirAssinatura,
+} from "../lib/assinatura.js";
 
 export const stripeRouter = Router();
 
@@ -60,6 +65,41 @@ stripeRouter.get("/portal", comUsuario, async (req, res) => {
   }
 });
 
+/**
+ * Alinha o plano do usuário ao estado ATUAL da assinatura no Stripe.
+ *
+ * Relê a assinatura em vez de usar o corpo do evento: o Stripe não garante a
+ * ordem de entrega, e um `subscription.updated` antigo chegando depois de um
+ * `invoice.paid` regrediria o plano. Lendo a fonte, cada evento só serve de
+ * gatilho, e a ordem deixa de importar.
+ *
+ * Atualiza por `stripeSubscriptionId`: contas sem assinatura (cortesias
+ * concedidas à mão) nunca são tocadas por aqui.
+ */
+async function sincronizarAssinatura(stripe: Stripe, subId: string) {
+  const sub = await stripe.subscriptions.retrieve(subId);
+  const resumo = resumirAssinatura(sub);
+  const precos = {
+    PROFISSIONAL: process.env.STRIPE_PRICE_PROFISSIONAL,
+    PERITO: process.env.STRIPE_PRICE_PERITO,
+  };
+
+  const dados = atualizacaoDoUsuario(resumo, precos);
+  if (!dados) {
+    console.warn(
+      `Assinatura ${subId} (status ${resumo.status}, preço ${resumo.priceId ?? "?"}) sem plano mapeado — usuário mantido como está.`,
+    );
+    return;
+  }
+
+  const r = await prisma.usuario.updateMany({ where: { stripeSubscriptionId: subId }, data: dados });
+  console.log(
+    `Assinatura ${subId} sincronizada: status=${resumo.status} → ${dados.plano ?? "plano mantido"}` +
+      `${dados.planoValidoAte ? `, válido até ${dados.planoValidoAte.toISOString().slice(0, 10)}` : ""}` +
+      ` (${r.count} usuário)`,
+  );
+}
+
 // --- POST /api/stripe/webhook (sem auth, corpo raw) -------------------------
 export async function stripeWebhookHandler(req: Request, res: Response) {
   const sig = req.headers["stripe-signature"];
@@ -109,15 +149,24 @@ export async function stripeWebhookHandler(req: Request, res: Response) {
         }
         break;
       }
+      // Troca de plano pelo portal, cancelamento agendado, passagem para
+      // past_due/unpaid — e também o fim da assinatura.
+      case "customer.subscription.updated":
       case "customer.subscription.deleted": {
         const sub = event.data.object as Stripe.Subscription;
-        await prisma.usuario.updateMany({
-          where: { stripeSubscriptionId: sub.id },
-          data: { plano: "GRATUITO", stripeSubscriptionId: null, planoValidoAte: null },
-        });
+        await sincronizarAssinatura(stripe, sub.id);
+        break;
+      }
+      // Renovação paga: avança a validade. Sem isso a tela de Configurações
+      // seguia mostrando a data do primeiro período depois de renovar.
+      case "invoice.paid": {
+        const subId = idAssinaturaDaFatura(event.data.object);
+        if (subId) await sincronizarAssinatura(stripe, subId);
         break;
       }
       case "invoice.payment_failed": {
+        // O acesso segue durante as retentativas do Stripe (status past_due).
+        // Se elas se esgotarem, chega customer.subscription.updated/deleted.
         const inv = event.data.object as Stripe.Invoice;
         console.warn("Pagamento falhou para o cliente:", inv.customer);
         break;

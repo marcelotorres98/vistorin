@@ -1,4 +1,5 @@
 import axios from "axios";
+import { dataDaEmissao } from "../lib/emissao.js";
 import {
   Document,
   Packer,
@@ -207,7 +208,7 @@ export async function gerarDOCX(laudo: LaudoCompleto, _plano: Plano): Promise<Bu
     new Paragraph({ spacing: { before: 600 }, alignment: AlignmentType.CENTER, children: [new TextRun({ text: "__________________________________", size: 22 })] }),
     new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: laudo.usuario.nome ?? "Responsável Técnico", bold: true, size: 22 })] }),
     new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `CREA/CAU nº ${laudo.usuario.crea ?? "—"}`, size: 20 })] }),
-    new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `Emitido em ${dataBR(new Date())}`, size: 18, color: "475569" })] }),
+    new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `Emitido em ${dataBR(dataDaEmissao(laudo.conteudoGerado))}`, size: 18, color: "475569" })] }),
   );
 
   const doc = new Document({

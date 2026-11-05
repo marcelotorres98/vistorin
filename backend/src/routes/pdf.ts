@@ -7,7 +7,7 @@ import { exigeRecurso } from "../middleware/plano.js";
 import { gerarPDF, type LaudoCompleto } from "../services/pdf.js";
 import { gerarDOCX } from "../services/docx.js";
 import { validarParaExport, type LaudoValidavel } from "../lib/validacaoLaudo.js";
-import { dadosParaRender, emissaoDe, registrarEmissao } from "../lib/emissao.js";
+import { dadosParaRender, emissaoDe, planoParaRender, registrarEmissao } from "../lib/emissao.js";
 
 export const pdfRouter = Router();
 pdfRouter.use(comUsuario);
@@ -61,7 +61,7 @@ pdfRouter.post("/gerar", async (req, res) => {
         laudo as unknown as Record<string, unknown>,
         true,
       ) as unknown as LaudoCompleto;
-      const pdf = await gerarPDF(congelado, usuario.plano);
+      const pdf = await gerarPDF(congelado, planoParaRender(laudo, usuario.plano));
       const numero = emissaoAtual?.numeroExibido || laudo.numeroLaudo || "laudo";
       res.setHeader("Content-Type", "application/pdf");
       res.setHeader("Content-Disposition", `attachment; filename="${numero}.pdf"`);
@@ -87,9 +87,12 @@ pdfRouter.post("/gerar", async (req, res) => {
   try {
     // Congela o que está sendo emitido ANTES de renderizar, para que o
     // documento e o snapshot descrevam exatamente os mesmos dados.
+    // Congela também o plano e o perfil do signatário: são eles que decidem
+    // o que o documento mostra (causa provável, mapa, logo, marca d'água).
     const emissao = registrarEmissao(
       laudo as unknown as Record<string, unknown>,
       emissaoAtual?.revisao ?? 0,
+      usuario.plano,
     );
     const conteudoGerado = {
       ...((laudo.conteudoGerado as object) ?? {}),
@@ -169,7 +172,7 @@ pdfRouter.post("/gerar-docx", exigeRecurso("exportacaoDOCX"), async (req, res) =
     const fonte = jaEmitido
       ? (dadosParaRender(laudo as unknown as Record<string, unknown>, true) as unknown as LaudoCompleto)
       : (laudo as unknown as LaudoCompleto);
-    const docx = await gerarDOCX(fonte, usuario.plano);
+    const docx = await gerarDOCX(fonte, jaEmitido ? planoParaRender(laudo, usuario.plano) : usuario.plano);
     const numero = jaEmitido
       ? emissaoAtual?.numeroExibido || laudo.numeroLaudo
       : laudo.numeroLaudo;

@@ -9,7 +9,7 @@ import { normalizarNivel } from "../lib/nivelInspecao.js";
 import { planoDePrioridades } from "../lib/prioridades.js";
 import { montarLimitacoes } from "../lib/limitacoes.js";
 import { constatacoesDocumentais } from "../lib/constatacoesDocumentais.js";
-import { emissaoDe } from "../lib/emissao.js";
+import { dataDaEmissao, emissaoDe } from "../lib/emissao.js";
 
 /**
  * Número impresso no documento. Em revisão traz o sufixo (IP-2026-002-R2),
@@ -174,9 +174,14 @@ function dataBR(d: Date): string {
   return new Date(d).toLocaleDateString("pt-BR", { timeZone: "UTC" });
 }
 
-/** "14 de agosto de 2026" — praxe no encerramento de laudo. */
+/**
+ * "14 de agosto de 2026" — praxe no encerramento de laudo.
+ * No fuso de Brasília: o servidor roda em UTC, e uma emissão às 22h já seria o
+ * dia seguinte.
+ */
 function dataPorExtenso(d: Date): string {
   return new Date(d).toLocaleDateString("pt-BR", {
+    timeZone: "America/Sao_Paulo",
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -826,7 +831,7 @@ transform='rotate(-32 210 150)'>VISTORIN</text></svg>");
             cidadeDoEndereco(laudo.endereco)
               ? `${esc(cidadeDoEndereco(laudo.endereco))}, `
               : ""
-          }${dataPorExtenso(new Date())}.</div>`
+          }${dataPorExtenso(dataDaEmissao(laudo.conteudoGerado))}.</div>`
         : ""
     }
     ${
@@ -851,7 +856,7 @@ transform='rotate(-32 210 150)'>VISTORIN</text></svg>");
     <div class="credencial">CREA/CAU nº ${esc(laudo.usuario.crea || "—")}${
       gerado?.artRrt ? ` &nbsp;·&nbsp; ART/RRT nº ${esc(gerado.artRrt)}` : ""
     }</div>
-    ${FLAG_PDF_V2 ? "" : `<div>Emitido em ${dataBR(new Date())}</div>`}
+    ${FLAG_PDF_V2 ? "" : `<div>Emitido em ${dataPorExtenso(dataDaEmissao(laudo.conteudoGerado))}</div>`}
   </div>
 
   ${
