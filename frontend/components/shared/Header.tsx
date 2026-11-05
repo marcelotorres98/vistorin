@@ -4,16 +4,14 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { UserButton } from "@clerk/nextjs";
-import { LifeBuoy, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import type { Plano } from "@/types/laudo";
 import { useApi } from "@/lib/useApi";
-import { linkSuporte } from "@/lib/suporte";
 import { cn } from "@/lib/utils";
+// Canal de ajuda sempre à vista: a falta dele foi motivo de cancelamento.
+import { BotaoAjuda } from "./BotaoAjuda";
 import { LockupVistorin } from "./Marca";
 import { PlanoBadge } from "./PlanoBadge";
-
-// Canal de ajuda sempre à vista: a falta dele foi motivo de cancelamento.
-const SUPORTE = linkSuporte();
 
 const LINKS = [
   { href: "/dashboard", label: "Meus laudos" },
@@ -72,17 +70,7 @@ export function Header() {
               </Link>
             );
           })}
-          {SUPORTE && (
-            <a
-              href={SUPORTE}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="ml-2 flex items-center gap-1.5 border border-papel/30 px-3 py-1.5 text-[14px] text-papel transition-colors hover:bg-papel/10"
-            >
-              <LifeBuoy className="h-4 w-4" />
-              Ajuda
-            </a>
-          )}
+          <BotaoAjuda />
           <div className="ml-3">
             <UserButton
               afterSignOutUrl="/"
@@ -120,17 +108,7 @@ export function Header() {
               </Link>
             );
           })}
-          {SUPORTE && (
-            <a
-              href={SUPORTE}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex min-h-[44px] items-center gap-2 border-l-2 border-transparent pl-3 text-[15px] text-papel"
-            >
-              <LifeBuoy className="h-4 w-4" />
-              Ajuda — fale com a gente
-            </a>
-          )}
+          <BotaoAjuda variante="menu" />
           <div className="mt-3 border-t border-papel/[0.16] pt-3">
             <UserButton
               afterSignOutUrl="/"
