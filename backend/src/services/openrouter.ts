@@ -229,7 +229,7 @@ O QUE ESCREVER:
 - Menção às anomalias que demandam atenção prioritária, citando o número e o encaminhamento técnico — sem repetir diagnóstico e recomendação, que já estão detalhados nas fichas.
 - Remissão à tabela de prioridades de intervenção do laudo.
 - Orientação objetiva de encaminhamento ao solicitante.
-- Em Vistoria Cautelar: registre que o laudo documenta o estado pré-existente do imóvel, servindo de referência para comparação posterior, e considere a obra descrita na caracterização ao indicar o encaminhamento.
+- Em Vistoria Cautelar: registre que o laudo documenta o estado pré-existente do imóvel, servindo de referência para comparação posterior, e considere a obra descrita na caracterização ao indicar o encaminhamento (por exemplo, monitoramento durante a execução). É PROIBIDO atribuir as anomalias à obra vizinha ou afirmar que ela já foi executada: elas são condições pré-existentes registradas.
 
 Retorne APENAS o texto da conclusão, em linguagem técnica formal, sem títulos e sem marcadores.`;
 

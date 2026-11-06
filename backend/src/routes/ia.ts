@@ -166,6 +166,7 @@ iaRouter.post("/enriquecer", exigeRecurso("iaEnriquecimento"), async (req, res) 
   // falharem, devolvemos erro SEM gravar nada — o texto do perito fica intacto.
   let resultado: Record<string, unknown>;
   let legendasSugeridas: string[] = [];
+  let analisesDepois = analisesUsadas;
   try {
     const caracterizacao = camposPreenchidos(
       laudo.tipo,
@@ -179,13 +180,17 @@ iaRouter.post("/enriquecer", exigeRecurso("iaEnriquecimento"), async (req, res) 
     if (imagens.length) {
       legendasSugeridas = (r.dados.legendas ?? []).map((l) => l.trim()).slice(0, imagens.length);
       // Debita só depois do sucesso: falha do provedor não consome cota.
-      await prisma.usuario.update({
+      // O valor gravado (incremento atômico) é o que vale para o saldo: no
+      // lote, chamadas paralelas leem o mesmo contador de partida.
+      const u = await prisma.usuario.update({
         where: { id: usuario.id },
         data: {
           analisesImagemMes: usuario.mesReferencia === mesAtual ? { increment: 1 } : 1,
           mesReferencia: mesAtual,
         },
+        select: { analisesImagemMes: true },
       });
+      analisesDepois = u.analisesImagemMes;
     }
   } catch (err) {
     const formatoInvalido = err instanceof EnriquecimentoInvalidoError;
@@ -242,7 +247,7 @@ iaRouter.post("/enriquecer", exigeRecurso("iaEnriquecimento"), async (req, res) 
       ? {
           analisesRestantes: Math.max(
             0,
-            limite.analisesImagemPorMes - analisesUsadas - (imagens.length ? 1 : 0),
+            limite.analisesImagemPorMes - analisesDepois,
           ),
         }
       : {}),

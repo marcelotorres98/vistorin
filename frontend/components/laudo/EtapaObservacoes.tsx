@@ -325,7 +325,7 @@ export function EtapaObservacoes({
           resultados.set(obs.id, r);
           if (r.fotosLidas) fotosLidas++;
           if (r.fotosIgnoradas === "cota") semCotaFoto = true;
-          if (r.analisesRestantes != null) restantes = r.analisesRestantes;
+          if (r.analisesRestantes != null) restantes = Math.min(restantes ?? Infinity, r.analisesRestantes);
         } catch {
           falhas++;
         }
