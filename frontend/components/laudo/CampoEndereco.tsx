@@ -89,7 +89,12 @@ export function CampoEndereco({ value, onChange, onSelecionar, buscando }: Props
         <Button
           type="button"
           variant="outline"
-          onClick={() => onSelecionar(value)}
+          onClick={() => {
+            // O botão fica dentro da caixa, então o "clique fora" não fechava
+            // a lista — e ela cobria o mapa recém-localizado.
+            setAberto(false);
+            onSelecionar(value);
+          }}
           disabled={buscando}
           className="shrink-0"
         >
