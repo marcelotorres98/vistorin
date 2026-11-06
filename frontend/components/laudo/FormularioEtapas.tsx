@@ -112,10 +112,52 @@ export function FormularioEtapas({
    * o trabalho. Agora: com o laudo já criado, qualquer mudança é gravada
    * 1,5 s depois da última digitação, e o rodapé mostra o estado real.
    */
-  const [autosave, setAutosave] = useState<"ocioso" | "pendente" | "salvando" | "salvo" | "erro">(
+  const [autosave, setAutosave] = useState<"ocioso" | "pendente" | "salvando" | "salvo" | "erro" | "invalido">(
     "ocioso",
   );
   const primeiraRenderizacao = useRef(true);
+
+  /*
+   * Nova tentativa automática. Antes, uma falha (servidor reiniciando no
+   * deploy, sinal ruim em campo) deixava "Não foi possível salvar" na tela até
+   * a próxima edição — e quem parasse de digitar ali perdia o que fez.
+   * Agora tenta de novo sozinho, com espera crescente, e na hora em que a
+   * conexão volta. Sempre com o estado MAIS RECENTE do formulário.
+   */
+  const ESPERAS_MS = [3_000, 10_000, 30_000, 60_000];
+  const payloadAtual = useRef(() => ({}) as Record<string, unknown>);
+  const laudoIdAtual = useRef(laudoId);
+  const tentativa = useRef(0);
+  const timerRetry = useRef<ReturnType<typeof setTimeout> | null>(null);
+  laudoIdAtual.current = laudoId;
+
+  function cancelarRetry() {
+    if (timerRetry.current) clearTimeout(timerRetry.current);
+    timerRetry.current = null;
+  }
+
+  async function salvarAgora() {
+    const id = laudoIdAtual.current;
+    if (!id) return;
+    cancelarRetry();
+    setAutosave("salvando");
+    try {
+      await api.put(`/api/laudos/${id}`, payloadAtual.current());
+      tentativa.current = 0;
+      setAutosave("salvo");
+    } catch (err) {
+      // Erro do próprio dado não melhora repetindo: avisa e para. Sessão
+      // expirada (401), timeout (408) e limite (429) são passageiros e repetem.
+      if (err instanceof Error && /^API (400|404|413|422)\b/.test(err.message)) {
+        setAutosave("invalido");
+        return;
+      }
+      const espera = ESPERAS_MS[Math.min(tentativa.current, ESPERAS_MS.length - 1)];
+      tentativa.current++;
+      setAutosave("erro");
+      timerRetry.current = setTimeout(salvarAgora, espera);
+    }
+  }
 
   useEffect(() => {
     if (primeiraRenderizacao.current) {
@@ -123,23 +165,31 @@ export function FormularioEtapas({
       return;
     }
     if (!laudoId) return; // o laudo só existe depois do primeiro "Próximo"
+    // Edição nova: a espera recomeça curta.
+    cancelarRetry();
+    tentativa.current = 0;
     setAutosave("pendente");
-    const t = setTimeout(async () => {
-      setAutosave("salvando");
-      try {
-        await api.put(`/api/laudos/${laudoId}`, payloadParcial());
-        setAutosave("salvo");
-      } catch {
-        setAutosave("erro");
-      }
-    }, 1500);
+    const t = setTimeout(salvarAgora, 1500);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [observacoes, dados, respostas, mapa]);
 
+  // Conexão voltou com algo pendente: tenta já, sem esperar o próximo ciclo.
+  useEffect(() => {
+    const aoVoltar = () => {
+      if (timerRetry.current) salvarAgora();
+    };
+    window.addEventListener("online", aoVoltar);
+    return () => {
+      window.removeEventListener("online", aoVoltar);
+      cancelarRetry();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Fechar a aba com alteração não gravada pede confirmação.
   useEffect(() => {
-    if (autosave !== "pendente" && autosave !== "salvando" && autosave !== "erro") return;
+    if (autosave === "ocioso" || autosave === "salvo") return;
     const avisar = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = "";
@@ -153,7 +203,8 @@ export function FormularioEtapas({
    * apagou o cliente para redigitar) ficam de fora em vez de derrubar o
    * salvamento das anomalias inteiro.
    */
-  function payloadParcial() {
+  payloadAtual.current = payloadParcial;
+  function payloadParcial(): Record<string, unknown> {
     return {
       ...(dados.cliente.trim() ? { cliente: dados.cliente } : {}),
       ...(dados.endereco.trim() ? { endereco: dados.endereco } : {}),
@@ -236,10 +287,12 @@ export function FormularioEtapas({
           tipo: TIPO_PARA_ENUM[template.tipo],
         });
         setLaudoId(laudo.id);
+        cancelarRetry();
         setAutosave("salvo");
         return laudo.id;
       }
       await api.put<LaudoResposta>(`/api/laudos/${laudoId}`, payloadBase);
+      cancelarRetry();
       setAutosave("salvo");
       return laudoId;
     } catch (err) {
@@ -378,7 +431,7 @@ export function FormularioEtapas({
           aria-live="polite"
           className={cn(
             "order-last w-full text-center text-[13px] sm:order-none sm:w-auto",
-            autosave === "erro" ? "font-medium text-danger" : "text-cinza-600",
+            autosave === "erro" || autosave === "invalido" ? "font-medium text-danger" : "text-cinza-600",
           )}
         >
           {!laudoId
@@ -386,7 +439,9 @@ export function FormularioEtapas({
             : autosave === "pendente" || autosave === "salvando"
               ? "Salvando…"
               : autosave === "erro"
-                ? "Não foi possível salvar — clique em “Salvar rascunho”"
+                ? "Sem conexão com o servidor — tentando salvar de novo automaticamente"
+                : autosave === "invalido"
+                  ? "Não foi possível salvar — confira os dados e clique em “Salvar rascunho”"
                 : autosave === "salvo"
                   ? "Alterações salvas"
                   : "Salvamento automático ativo"}

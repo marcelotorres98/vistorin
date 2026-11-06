@@ -111,7 +111,11 @@ export async function chamarIA(opts: OpcoesIA): Promise<RespostaIA> {
     tokensEntrada,
     tokensSaida,
     tokensCache,
-    custoUSD: custoUSD(modelo, tokensEntrada, tokensSaida),
+    // Custo REAL cobrado pelo OpenRouter quando vem na resposta. A tabela de
+    // preços ficava até ~40% abaixo (medido em 11/2026: tokens de raciocínio
+    // e imagem); ela fica só como reserva.
+    custoUSD:
+      typeof uso.cost === "number" ? uso.cost : custoUSD(modelo, tokensEntrada, tokensSaida),
     duracaoMs: Date.now() - inicio,
   };
 }
