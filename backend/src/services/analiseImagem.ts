@@ -47,7 +47,8 @@ const JSON_SCHEMA = {
       causa_provavel: { type: "string" },
       recomendacao: { type: "string" },
       ambiente: { type: "string" },
-      sistema: { type: "string", enum: [...SISTEMAS] },
+      // "" = a foto não permite decidir (ex.: tubulação pluvial ou sanitária?).
+      sistema: { type: "string", enum: [...SISTEMAS, ""] },
       extensao: { type: "string", enum: [...EXTENSOES] },
       informacoes_faltantes: { type: "array", items: { type: "string" } },
     },
@@ -86,7 +87,7 @@ CAMPOS:
 - causa_provavel: origem provável. Hipótese diagnóstica honesta é esperada aqui.
 - recomendacao: no máximo 2 frases, na ordem de execução, começando pelo verbo da ação. Sem justificar.
 - ambiente: onde a foto foi tirada, conforme visível. Se não for possível deduzir, devolva texto vazio — o campo vai para o laudo assinado.
-- sistema: escolha um da lista permitida.
+- sistema: escolha um da lista permitida SOMENTE se a foto ou o registro do perito permitirem decidir. Se não for possível (ex.: não se sabe se a tubulação é pluvial ou sanitária), devolva texto vazio e pergunte em informacoes_faltantes — o campo vai para o laudo assinado.
 - extensao: escolha um da lista permitida, conforme o que a imagem mostra.
 - informacoes_faltantes: perguntas curtas ao perito sobre o que a foto não responde. Este campo NUNCA aparece no laudo.`;
 

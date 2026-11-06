@@ -189,7 +189,7 @@ export function EtapaObservacoes({
 
   async function enriquecer(id: string, esclarecimentos?: string) {
     if (!laudoId) {
-      toast.error("Salve o rascunho antes de enriquecer.");
+      toast.error("Salve o rascunho antes de pedir a redação.");
       return;
     }
     const obs = observacoes.find((o) => o.id === id);
@@ -212,9 +212,9 @@ export function EtapaObservacoes({
         esclarecimentos: esclarecimentos || undefined,
       });
       aplicar((lista) => lista.map((o) => (o.id === id ? aplicarRedacao(o, resultado) : o)));
-      toast.success("Observação enriquecida.");
+      toast.success("Anomalia redigida. Revise antes de assinar.");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Falha ao enriquecer com IA.");
+      toast.error(err instanceof Error ? err.message : "Não foi possível redigir agora. Seu texto foi preservado.");
     }
   }
 
@@ -227,7 +227,7 @@ export function EtapaObservacoes({
    */
   async function enriquecerTodas() {
     if (!laudoId) {
-      toast.error("Salve o rascunho antes de enriquecer.");
+      toast.error("Salve o rascunho antes de pedir a redação.");
       return;
     }
     const fila = [...pendentes];
@@ -268,10 +268,10 @@ export function EtapaObservacoes({
 
     if (falhas) {
       toast.error(
-        `${resultados.size} enriquecida(s), ${falhas} falhou(ram). O texto original foi preservado.`,
+        `${resultados.size} redigida(s); ${falhas} não ${falhas === 1 ? "pôde" : "puderam"} ser redigida(s) agora — o texto original foi preservado.`,
       );
     } else {
-      toast.success(`${resultados.size} observação(ões) enriquecida(s).`);
+      toast.success(`${resultados.size === 1 ? "1 anomalia redigida" : `${resultados.size} anomalias redigidas`}. Revise antes de assinar.`);
     }
   }
 
@@ -491,12 +491,12 @@ export function EtapaObservacoes({
             {lote ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Enriquecendo {lote.feitas}/{lote.total}…
+                Redigindo {lote.feitas}/{lote.total}…
               </>
             ) : (
               <>
                 <Sparkles className="h-4 w-4" />
-                Enriquecer todas ({pendentes.length})
+                Redigir todas ({pendentes.length})
               </>
             )}
           </Button>

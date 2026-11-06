@@ -12,7 +12,8 @@ export type CodigoProblema =
   | "CONCLUSAO_DESATUALIZADA"
   | "CRITICIDADE_AUSENTE"
   | "CRITICIDADE_NAO_CONFIRMADA"
-  | "CONCLUSAO_CLASSIFICA_RISCO";
+  | "CONCLUSAO_CLASSIFICA_RISCO"
+  | "DETERIORACAO_INCOERENTE";
 
 export interface ProblemaValidacao {
   codigo: CodigoProblema;
@@ -27,6 +28,7 @@ export interface ObservacaoValidavel {
   textoEnriquecido?: unknown;
   criticidade?: unknown;
   criticidadeOrigem?: unknown;
+  sistema?: unknown;
 }
 
 export interface LaudoValidavel {
@@ -34,6 +36,38 @@ export interface LaudoValidavel {
   observacoes: ObservacaoValidavel[] | null | undefined;
   conteudoGerado?: { conclusao?: string } | null;
   conclusaoSourceHash?: string | null;
+  tipo?: string;
+  respostasTemplate?: unknown;
+}
+
+/**
+ * Laudo de Patologias tem uma escala própria, de deterioração GERAL
+ * (Baixo/Médio/Alto/Crítico), distinta do grau de risco de cada anomalia
+ * (IBAPE: Crítico/Médio/Mínimo). As duas podem divergir com razão — uma
+ * anomalia crítica não estrutural numa edificação de deterioração média —,
+ * mas há duas combinações que se contradizem no mesmo documento assinado.
+ */
+export function deterioracaoIncoerente(
+  grauGeral: unknown,
+  observacoes: ObservacaoValidavel[],
+): string | null {
+  if (typeof grauGeral !== "string" || !grauGeral.trim()) return null;
+  const g = grauGeral.toLowerCase();
+  const criticas = observacoes.filter((o) => normalizarCriticidade(o?.criticidade) === "critico");
+  if (g.startsWith("crítico") || g.startsWith("critico")) {
+    if (!criticas.length) {
+      return "O grau de deterioração geral é \"Crítico — risco iminente\", mas nenhuma anomalia foi classificada como Crítica. Revise um dos dois.";
+    }
+  }
+  if (g.startsWith("baixo")) {
+    const estruturalCritica = criticas.some(
+      (o) => typeof o?.sistema === "string" && /estrutura|funda/i.test(o.sistema),
+    );
+    if (estruturalCritica) {
+      return "O grau de deterioração geral é \"Baixo — sem comprometimento estrutural\", mas há anomalia estrutural classificada como Crítica. Revise um dos dois.";
+    }
+  }
+  return null;
 }
 
 /**
@@ -116,6 +150,13 @@ export function validarParaExport(
       });
     }
   });
+
+  // 5) Escala de deterioração geral coerente com as anomalias (Patologias)
+  if (laudo.tipo === "LAUDO_PATOLOGIAS") {
+    const respostas = (laudo.respostasTemplate ?? {}) as Record<string, unknown>;
+    const msg = deterioracaoIncoerente(respostas.grauDeterioracao, observacoes);
+    if (msg) problemas.push({ codigo: "DETERIORACAO_INCOERENTE", mensagem: msg });
+  }
 
   // 4) Rede secundária — a conclusão não pode classificar risco em texto
   if (conclusao) {

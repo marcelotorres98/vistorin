@@ -392,7 +392,7 @@ export function ObservacaoCard({
           )}
 
           <div className="space-y-1.5">
-            <Label className="text-xs">📝 Texto enriquecido</Label>
+            <Label className="text-xs">📝 Texto técnico</Label>
             <AutoTextarea
               value={observacao.textoEnriquecido ?? ""}
               onChange={(e) => onUpdate(observacao.id, { textoEnriquecido: e.target.value })}
