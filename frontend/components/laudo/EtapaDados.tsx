@@ -30,6 +30,8 @@ interface Props {
   dados: DadosGeraisForm;
   onChange: (campo: keyof DadosGeraisForm, valor: string) => void;
   plano: Plano;
+  /** Falso enquanto o perfil não chegou: não oferecer upgrade a quem já assina. */
+  planoConfirmado?: boolean;
   mapa: MapaForm;
   onMapaChange: (mapa: MapaForm) => void;
 }
@@ -38,7 +40,14 @@ function caminhoImagemMapa(lat: number, lng: number) {
   return `/api/mapas/imagem?lat=${lat}&lng=${lng}&zoom=17&size=600x300`;
 }
 
-export function EtapaDados({ dados, onChange, plano, mapa, onMapaChange }: Props) {
+export function EtapaDados({
+  dados,
+  onChange,
+  plano,
+  planoConfirmado = true,
+  mapa,
+  onMapaChange,
+}: Props) {
   const api = useApi();
   const [buscando, setBuscando] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -146,9 +155,11 @@ export function EtapaDados({ dados, onChange, plano, mapa, onMapaChange }: Props
                 placeholder="Rua, número, bairro, cidade — UF"
                 onChange={(e) => onChange("endereco", e.target.value)}
               />
-              <Badge variant="outline" className="shrink-0 self-center whitespace-nowrap">
-                📍 Mapa no plano Profissional
-              </Badge>
+              {planoConfirmado && (
+                <Badge variant="outline" className="shrink-0 self-center whitespace-nowrap">
+                  📍 Mapa no plano Profissional
+                </Badge>
+              )}
             </div>
           )}
 

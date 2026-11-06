@@ -90,6 +90,14 @@ export function FormularioEtapas({
   // Pré-preenche dados profissionais e plano a partir do perfil. Com nova
   // tentativa: falha ao carregar não pode virar "plano Gratuito" em silêncio.
   const { perfil, falhou: perfilFalhou } = usePerfil<PerfilResposta>();
+  // A camada de rede já repete GET sozinha: a demora em confirmar o plano
+  // também conta, não só a falha final. 1,5 s evita piscar numa carga normal.
+  const [perfilDemorando, setPerfilDemorando] = useState(false);
+  useEffect(() => {
+    if (perfil) return;
+    const t = setTimeout(() => setPerfilDemorando(true), 1500);
+    return () => clearTimeout(t);
+  }, [perfil]);
   useEffect(() => {
     if (!perfil) return;
     setPlano(perfil.plano);
@@ -372,10 +380,11 @@ export function FormularioEtapas({
     <div className="space-y-6">
       {/* Plano não confirmado: diz isso em vez de mostrar o formulário do
           Gratuito a quem é assinante. A busca se repete sozinha. */}
-      {!perfil && perfilFalhou && (
+      {!perfil && (perfilFalhou || perfilDemorando) && (
         <p role="status" className="border border-warning/40 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
-          Não conseguimos confirmar o seu plano agora — tentando de novo. Você pode continuar
-          preenchendo; recursos do seu plano aparecem assim que a conexão voltar.
+          {perfilFalhou
+            ? "Não conseguimos confirmar o seu plano agora — tentando de novo. Você pode continuar preenchendo; os recursos do seu plano aparecem assim que a conexão voltar."
+            : "Carregando o seu plano… Os recursos dele aparecem em instantes."}
         </p>
       )}
       <Passos passoAtual={passo} clicavel={(i) => i < passo || Boolean(laudoId)} onIr={irPara} />
@@ -395,6 +404,7 @@ export function FormularioEtapas({
               dados={dados}
               onChange={atualizarDado}
               plano={plano}
+              planoConfirmado={Boolean(perfil)}
               mapa={mapa}
               onMapaChange={setMapa}
             />
