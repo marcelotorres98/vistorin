@@ -248,11 +248,18 @@ export function ObservacaoCard({
           variant="accent"
           size="sm"
           onClick={() => executar(() => onEnriquecer(observacao.id), setEnriquecendo)}
-          disabled={enriquecendo || !observacao.texto.trim() || semCotaRedacao}
+          disabled={
+            enriquecendo ||
+            // No Perito a foto basta: a redação lê a imagem.
+            (!observacao.texto.trim() && !(temPlano(plano, "PERITO") && fotos.length > 0)) ||
+            semCotaRedacao
+          }
           title={
             semCotaRedacao
               ? `Seu plano permite ${cotaRedacao} redações automáticas por laudo`
-              : undefined
+              : temPlano(plano, "PERITO") && fotos.length > 0
+                ? "Redige lendo o texto e as fotos"
+                : undefined
           }
         >
           {enriquecendo ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}

@@ -142,3 +142,28 @@ test("deterioração 'Médio' com anomalia crítica não estrutural é aceita", 
   });
   assert.ok(!p.some((x) => x.codigo === "DETERIORACAO_INCOERENTE"));
 });
+
+// --- redação com contexto do laudo e fotos -----------------------------------
+
+test("a redação recebe a caracterização do laudo como contexto", async () => {
+  const { montarMensagemUsuario } = await import("../../services/enriquecimento.js");
+  const m = montarMensagemUsuario({
+    texto: "trinca no muro",
+    tipoLaudo: "Vistoria Cautelar",
+    caracterizacao: [{ label: "Descrição da obra", valor: "escavação\ncom estacas" }],
+  });
+  assert.ok(m.includes("CARACTERIZAÇÃO DO LAUDO"));
+  assert.ok(m.includes("- Descrição da obra: escavação com estacas"));
+  assert.ok(m.includes('"""trinca no muro"""'));
+});
+
+test("sem texto, a redação parte das fotos e pede uma legenda por foto", async () => {
+  const { montarMensagemUsuario, MAX_FOTOS } = await import("../../services/enriquecimento.js");
+  const m = montarMensagemUsuario({
+    texto: "",
+    tipoLaudo: "Laudo de Patologias",
+    imagens: ["https://x/1.jpg", "https://x/2.jpg", "https://x/3.jpg", "https://x/4.jpg"],
+  });
+  assert.ok(m.includes("a constatação parte apenas das fotos"));
+  assert.ok(m.includes(`Fotos anexadas: ${MAX_FOTOS}`));
+});

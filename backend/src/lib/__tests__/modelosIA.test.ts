@@ -11,7 +11,7 @@ import {
 
 test("mapa de planos: enriquecimento", () => {
   assert.equal(cadeiaEnriquecimento("GRATUITO")[0].modelo, MODELO_ENRICH_DEFAULT);
-  assert.equal(cadeiaEnriquecimento("PROFISSIONAL")[0].modelo, MODELO_ENRICH_DEFAULT);
+  assert.equal(cadeiaEnriquecimento("PROFISSIONAL")[0].modelo, MODELO_ENRICH_PREMIUM);
   assert.equal(cadeiaEnriquecimento("PERITO")[0].modelo, MODELO_ENRICH_PREMIUM);
 });
 
@@ -20,8 +20,8 @@ test("conclusão usa o modelo premium em todos os planos", () => {
   assert.equal(MODELO_CONCLUSAO, MODELO_ENRICH_PREMIUM);
 });
 
-test("fallback nunca desce de modelo nos planos não-Perito", () => {
-  for (const plano of ["GRATUITO", "PROFISSIONAL"] as const) {
+test("fallback do Gratuito nunca desce de modelo", () => {
+  for (const plano of ["GRATUITO"] as const) {
     const cadeia = cadeiaEnriquecimento(plano);
     assert.equal(cadeia[0].modelo, MODELO_ENRICH_DEFAULT);
     assert.equal(cadeia[1].modelo, MODELO_ENRICH_PREMIUM, "deve subir, não descer");
@@ -29,8 +29,8 @@ test("fallback nunca desce de modelo nos planos não-Perito", () => {
   }
 });
 
-test("Perito tenta o premium duas vezes antes de degradar", () => {
-  const c = cadeiaEnriquecimento("PERITO");
+test("Perito e Profissional tentam o premium duas vezes antes de degradar", () => {
+  for (const c of [cadeiaEnriquecimento("PERITO"), cadeiaEnriquecimento("PROFISSIONAL")]) {
   assert.equal(c.length, 3);
   assert.deepEqual(
     c.map((x) => [x.modelo, x.degradado]),
@@ -40,6 +40,7 @@ test("Perito tenta o premium duas vezes antes de degradar", () => {
       [MODELO_ENRICH_DEFAULT, true], // degradação nunca é silenciosa
     ],
   );
+  }
 });
 
 test("toda cadeia termina — não há laço infinito e sempre há ao menos 2 tentativas", () => {

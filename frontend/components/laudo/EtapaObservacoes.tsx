@@ -9,7 +9,7 @@ import { uploadFoto } from "@/lib/cloudinary";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { AutoTextarea } from "@/components/ui/auto-textarea";
-import { SeloPlano, temPlano } from "@/components/shared/PlanoGate";
+import { LinkPlanos, SeloPlano, temPlano } from "@/components/shared/PlanoGate";
 import { ObservacaoCard } from "./ObservacaoCard";
 import { EncerramentoLaudo } from "./EncerramentoLaudo";
 
@@ -27,13 +27,45 @@ interface Props {
  * (`tituloSugerido`) e só ocupa o campo se o perito não escreveu um — sem
  * título, o quadro-resumo do PDF mostrava o texto cortado.
  */
-function aplicarRedacao(o: ObservacaoItem, r: Partial<ObservacaoItem> & { tituloSugerido?: string }) {
-  const { tituloSugerido, ...resto } = r;
+type RespostaRedacao = Partial<ObservacaoItem> & {
+  tituloSugerido?: string;
+  legendasSugeridas?: string[];
+  fotosLidas?: number;
+  fotosIgnoradas?: "plano" | "cota";
+  analisesRestantes?: number;
+};
+
+function aplicarRedacao(o: ObservacaoItem, r: RespostaRedacao): ObservacaoItem {
+  // Metadados da resposta não entram na anomalia gravada.
+  const {
+    tituloSugerido,
+    legendasSugeridas = [],
+    fotosLidas: _f,
+    fotosIgnoradas: _i,
+    analisesRestantes: _a,
+    ...resto
+  } = r;
+  // Legendas sugeridas pela leitura das fotos: só onde estiver vazio.
+  const vazia = (l?: string) => !l || !l.trim();
+  let k = 0;
+  const legenda = o.imagemUrl ? (vazia(o.legenda) ? legendasSugeridas[k] || o.legenda : o.legenda) : o.legenda;
+  if (o.imagemUrl) k++;
+  const imagens = o.imagens?.map((im) => {
+    const sugerida = legendasSugeridas[k++];
+    return vazia(im.legenda) && sugerida ? { ...im, legenda: sugerida } : im;
+  });
   return {
     ...o,
     ...resto,
+    legenda,
+    ...(imagens ? { imagens } : {}),
     titulo: o.titulo?.trim() ? o.titulo : tituloSugerido || o.titulo,
   };
+}
+
+/** URLs das fotos da anomalia, na ordem em que aparecem no laudo. */
+function fotosDe(o: ObservacaoItem): string[] {
+  return [...(o.imagemUrl ? [o.imagemUrl] : []), ...(o.imagens ?? []).map((i) => i.url)];
 }
 
 function novoId() {
@@ -75,8 +107,29 @@ export function EtapaObservacoes({
     return arr;
   }
 
-  // Pendentes = já têm texto do perito, mas ainda não passaram pela IA.
-  const pendentes = observacoes.filter((o) => o.texto.trim() && !o.textoEnriquecido);
+  /**
+   * A redação lê as fotos no plano Perito. Nos outros, ela parte só do texto
+   * — e a tela diz isso, em vez de deixar a pessoa achar que a foto foi vista.
+   */
+  const leFotos = plano === "PERITO";
+
+  // Pendentes = ainda não passaram pela IA e têm de onde partir: texto do
+  // perito ou, no Perito, só a foto (o gesto de "jogar as fotos e pedir o laudo").
+  const pendentes = observacoes.filter(
+    (o) => !o.textoEnriquecido?.trim() && (o.texto.trim() || (leFotos && fotosDe(o).length > 0)),
+  );
+  // Fora do Perito, anomalia só com foto não tem entrada para a redação.
+  const soFotoSemLeitura = leFotos
+    ? []
+    : observacoes.filter((o) => !o.texto.trim() && !o.textoEnriquecido?.trim() && fotosDe(o).length);
+  const pendentesComFoto = pendentes.filter((o) => fotosDe(o).length > 0).length;
+
+  // Perguntas que a redação levantou, reunidas num lugar só.
+  const comPerguntas = observacoes
+    .map((o, i) => ({ o, i }))
+    .filter(({ o }) => (o.informacoesFaltantes?.length ?? 0) > 0);
+  const totalPerguntas = comPerguntas.reduce((n, { o }) => n + (o.informacoesFaltantes?.length ?? 0), 0);
+  const painelPerguntas = useRef<HTMLDivElement>(null);
 
   /**
    * Cota de redação automática por laudo (gratuito: 3).
@@ -187,43 +240,66 @@ export function EtapaObservacoes({
     });
   }
 
+  /** Corpo da chamada de redação para uma anomalia. */
+  function payloadRedacao(obs: ObservacaoItem, esclarecimentos?: string) {
+    const fotos = fotosDe(obs);
+    return {
+      laudoId,
+      observacaoId: obs.id,
+      texto: obs.texto,
+      tipoLaudo: template.nome,
+      // Contexto estruturado: é o que evita o texto ambíguo no laudo.
+      ambiente: obs.ambiente || undefined,
+      sistema: obs.sistema || undefined,
+      extensao: obs.extensao || undefined,
+      // Respostas do perito às pendências levantadas na chamada anterior.
+      esclarecimentos: esclarecimentos || undefined,
+      // No Perito a redação lê as fotos junto com o texto.
+      ...(leFotos && fotos.length ? { imagens: fotos } : {}),
+    };
+  }
+
+  function avisoFotos(r: RespostaRedacao): string {
+    if (r.fotosLidas) {
+      return r.analisesRestantes != null
+        ? ` Fotos lidas; restam ${r.analisesRestantes} análises de foto este mês.`
+        : " Fotos lidas.";
+    }
+    if (r.fotosIgnoradas === "cota") return " As análises de foto do mês acabaram: redigida só pelo texto.";
+    return "";
+  }
+
   async function enriquecer(id: string, esclarecimentos?: string) {
     if (!laudoId) {
       toast.error("Salve o rascunho antes de pedir a redação.");
       return;
     }
-    const obs = observacoes.find((o) => o.id === id);
-    if (!obs?.texto.trim()) {
+    const obs = atual.current.find((o) => o.id === id);
+    if (!obs) return;
+    if (!obs.texto.trim() && !(leFotos && fotosDe(obs).length)) {
       toast.error("Escreva a observação primeiro.");
       return;
     }
 
     try {
-      const resultado = await api.post<Partial<ObservacaoItem>>("/api/ia/enriquecer", {
-        laudoId,
-        observacaoId: id,
-        texto: obs.texto,
-        tipoLaudo: template.nome,
-        // Contexto estruturado: é o que evita o texto ambíguo no laudo.
-        ambiente: obs.ambiente || undefined,
-        sistema: obs.sistema || undefined,
-        extensao: obs.extensao || undefined,
-        // Respostas do perito às pendências levantadas na chamada anterior.
-        esclarecimentos: esclarecimentos || undefined,
-      });
+      const resultado = await api.post<RespostaRedacao>(
+        "/api/ia/enriquecer",
+        payloadRedacao(obs, esclarecimentos),
+      );
       aplicar((lista) => lista.map((o) => (o.id === id ? aplicarRedacao(o, resultado) : o)));
-      toast.success("Anomalia redigida. Revise antes de assinar.");
+      toast.success(`Anomalia redigida. Revise antes de assinar.${avisoFotos(resultado)}`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Não foi possível redigir agora. Seu texto foi preservado.");
     }
   }
 
   /**
-   * Enriquece todas as anomalias pendentes.
+   * Redige todas as anomalias pendentes — o gesto de "jogar as fotos e pedir o
+   * laudo", só que com fidelidade ao que o perito viu.
    *
-   * Os resultados são acumulados e aplicados de uma vez: aplicar a cada
-   * resposta usaria o array capturado no início e as chamadas em paralelo
-   * sobrescreveriam umas às outras. Concorrência 2 para não estourar rate limit.
+   * Os resultados são acumulados e aplicados de uma vez, sobre a lista mais
+   * recente. Concorrência 4: com 2, um laudo de 15 anomalias passava de um
+   * minuto de espera.
    */
   async function enriquecerTodas() {
     if (!laudoId) {
@@ -234,24 +310,22 @@ export function EtapaObservacoes({
     if (!fila.length) return;
 
     setLote({ total: fila.length, feitas: 0 });
-    const resultados = new Map<string, Partial<ObservacaoItem>>();
+    const resultados = new Map<string, RespostaRedacao>();
     let falhas = 0;
+    let fotosLidas = 0;
+    let semCotaFoto = false;
+    let restantes: number | undefined;
 
     const trabalhador = async () => {
       for (;;) {
         const obs = fila.shift();
         if (!obs) return;
         try {
-          const r = await api.post<Partial<ObservacaoItem>>("/api/ia/enriquecer", {
-            laudoId,
-            observacaoId: obs.id,
-            texto: obs.texto,
-            tipoLaudo: template.nome,
-            ambiente: obs.ambiente || undefined,
-            sistema: obs.sistema || undefined,
-            extensao: obs.extensao || undefined,
-          });
+          const r = await api.post<RespostaRedacao>("/api/ia/enriquecer", payloadRedacao(obs));
           resultados.set(obs.id, r);
+          if (r.fotosLidas) fotosLidas++;
+          if (r.fotosIgnoradas === "cota") semCotaFoto = true;
+          if (r.analisesRestantes != null) restantes = r.analisesRestantes;
         } catch {
           falhas++;
         }
@@ -259,19 +333,36 @@ export function EtapaObservacoes({
       }
     };
 
-    await Promise.all([trabalhador(), trabalhador()]);
+    await Promise.all(Array.from({ length: Math.min(4, fila.length) }, () => trabalhador()));
 
-    aplicar((lista) =>
+    const final = aplicar((lista) =>
       lista.map((o) => (resultados.has(o.id) ? aplicarRedacao(o, resultados.get(o.id)!) : o)),
     );
     setLote(null);
 
+    const perguntas = final.reduce((n, o) => n + (o.informacoesFaltantes?.length ?? 0), 0);
+    const partes = [
+      resultados.size === 1 ? "1 anomalia redigida" : `${resultados.size} anomalias redigidas`,
+      fotosLidas ? `${fotosLidas} com leitura das fotos` : null,
+      perguntas ? `${perguntas} pergunta(s) para deixar o laudo mais preciso` : null,
+    ].filter(Boolean);
+    const extras = [
+      semCotaFoto ? "As análises de foto do mês acabaram; as demais foram redigidas só pelo texto." : null,
+      restantes != null && fotosLidas ? `Restam ${restantes} análises de foto este mês.` : null,
+    ].filter(Boolean);
+
     if (falhas) {
       toast.error(
-        `${resultados.size} redigida(s); ${falhas} não ${falhas === 1 ? "pôde" : "puderam"} ser redigida(s) agora — o texto original foi preservado.`,
+        `${partes.join(" · ")}. ${falhas} não ${falhas === 1 ? "pôde" : "puderam"} ser redigida(s) agora — o texto original foi preservado.`,
       );
     } else {
-      toast.success(`${resultados.size === 1 ? "1 anomalia redigida" : `${resultados.size} anomalias redigidas`}. Revise antes de assinar.`);
+      toast.success(`${partes.join(" · ")}. Revise antes de assinar.${extras.length ? " " + extras.join(" ") : ""}`, {
+        duration: 8000,
+      });
+    }
+    // Leva às perguntas: é o que transforma a redação em laudo preciso.
+    if (perguntas) {
+      setTimeout(() => painelPerguntas.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 300);
     }
   }
 
@@ -454,6 +545,55 @@ export function EtapaObservacoes({
 
   return (
     <div className="space-y-4">
+      {/*
+        Perguntas da redação, reunidas. É o diferencial frente a "jogar as
+        fotos num chat": em vez de inventar o que não foi informado, a
+        assistência pergunta — e antes as perguntas ficavam espalhadas, uma
+        ficha de cada vez.
+      */}
+      {totalPerguntas > 0 && (
+        <div
+          ref={painelPerguntas}
+          className="scroll-mt-24 rounded-md border border-fio border-l-[3px] border-l-accent bg-superficie p-4"
+        >
+          <p className="font-display font-semibold text-tinta">
+            {totalPerguntas === 1
+              ? "1 pergunta para deixar o laudo mais preciso"
+              : `${totalPerguntas} perguntas para deixar o laudo mais preciso`}
+          </p>
+          <p className="mt-0.5 text-sm text-cinza-700">
+            A redação não supõe o que não foi informado — pergunta.{" "}
+            {temPlano(plano, "PERITO")
+              ? "Responda em cada anomalia e peça para reescrever com as respostas."
+              : "Responda no próprio texto da anomalia."}{" "}
+            As perguntas nunca vão para o laudo.
+          </p>
+          <ul className="mt-3 space-y-3">
+            {comPerguntas.map(({ o, i }) => (
+              <li key={o.id} className="text-sm">
+                <button
+                  type="button"
+                  onClick={() =>
+                    document
+                      .getElementById(`anomalia-${o.id}`)
+                      ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                  }
+                  className="font-medium text-tinta underline-offset-2 hover:underline"
+                >
+                  Anomalia {String(i + 1).padStart(2, "0")}
+                  {o.titulo?.trim() ? ` — ${o.titulo.trim()}` : ""} →
+                </button>
+                <ul className="mt-1 space-y-0.5 text-cinza-700">
+                  {o.informacoesFaltantes!.map((p, j) => (
+                    <li key={j}>• {p}</li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {observacoes.map((obs, i) => (
         <ObservacaoCard
           key={obs.id}
@@ -486,7 +626,11 @@ export function EtapaObservacoes({
             variant="accent"
             onClick={enriquecerTodas}
             disabled={Boolean(lote)}
-            title={`Serão feitas ${pendentes.length} chamadas de IA`}
+            title={
+              leFotos && pendentesComFoto
+                ? `Redige ${pendentes.length} anomalias lendo texto e fotos`
+                : `Redige ${pendentes.length} anomalias a partir do texto`
+            }
           >
             {lote ? (
               <>
@@ -502,6 +646,27 @@ export function EtapaObservacoes({
           </Button>
         )}
       </div>
+
+      {/* O que a redação em lote vai (e não vai) ler — sem deixar a pessoa
+          achar que a foto foi vista quando não foi. */}
+      {pendentes.length > 1 && !lote && (
+        <p className="text-xs text-cinza-700">
+          {leFotos
+            ? pendentesComFoto
+              ? `A redação lê o texto e as fotos de cada anomalia (${pendentesComFoto} com foto; cada uma usa 1 análise de foto do mês).`
+              : "A redação parte do texto de cada anomalia. Com fotos, ela também as lê."
+            : "A redação parte do texto de cada anomalia."}{" "}
+          {!leFotos && observacoes.some((o) => fotosDe(o).length) && (
+            <LinkPlanos>No plano Perito, a redação também lê as fotos →</LinkPlanos>
+          )}
+        </p>
+      )}
+      {soFotoSemLeitura.length > 0 && (
+        <p className="text-xs text-warning">
+          {soFotoSemLeitura.length === 1 ? "1 anomalia tem" : `${soFotoSemLeitura.length} anomalias têm`} só
+          foto, sem texto: escreva o que foi observado para redigi-las.
+        </p>
+      )}
 
       <div className="rounded-md border border-fio bg-superficie p-5">
         <div className="mb-3">

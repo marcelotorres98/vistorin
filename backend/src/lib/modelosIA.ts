@@ -47,7 +47,10 @@ export function custoUSD(modelo: string, tokensEntrada: number, tokensSaida: num
  * UI sinalizar que o trecho merece revisão extra.
  */
 export function cadeiaEnriquecimento(plano: Plano): { modelo: string; degradado: boolean }[] {
-  if (plano === "PERITO") {
+  // Profissional também usa o modelo premium (decisão de 11/2026): nos testes
+  // o menor foi mais lento e mais genérico, e a diferença é ~US$ 0,002 por
+  // anomalia. O que separa o Perito é causa, fotos, pendências e DOCX.
+  if (plano === "PERITO" || plano === "PROFISSIONAL") {
     return [
       { modelo: MODELO_ENRICH_PREMIUM, degradado: false },
       { modelo: MODELO_ENRICH_PREMIUM, degradado: false }, // uma retentativa no mesmo

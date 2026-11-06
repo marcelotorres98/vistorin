@@ -90,9 +90,8 @@ const PLANOS = [
     destaque: false,
     recursos: [
       "Tudo do Profissional",
-      "Preenchimento da ficha pela foto",
+      "Redação que lê as fotos da anomalia",
       "Causa provável de cada anomalia",
-      "Modelo de linguagem premium",
       "Exportação em DOCX",
     ],
     cta: "Assinar Perito",

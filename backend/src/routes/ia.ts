@@ -13,6 +13,7 @@ import { gerarLegendaFoto, gerarConclusaoLaudo } from "../services/openrouter.js
 import {
   enriquecerAnomalia,
   EnriquecimentoInvalidoError,
+  MAX_FOTOS,
   type ResultadoEnriquecimento,
 } from "../services/enriquecimento.js";
 
@@ -24,13 +25,16 @@ iaRouter.use(comUsuario);
 const enriquecerSchema = z.object({
   laudoId: z.string().min(1),
   observacaoId: z.string().min(1),
-  texto: z.string().min(1, "Texto da observação é obrigatório"),
+  // Pode vir vazio quando a anomalia só tem foto (Perito): a foto é a entrada.
+  texto: z.string().default(""),
   tipoLaudo: z.string().min(1),
   // Contexto estruturado (2.3) — ausente em laudos antigos.
   ambiente: z.string().optional(),
   sistema: z.string().optional(),
   extensao: z.string().optional(),
   esclarecimentos: z.string().optional(),
+  /** Fotos da anomalia. Só são lidas no plano com análise de imagem. */
+  imagens: z.array(z.string().url()).max(10).optional(),
 });
 
 /**
@@ -88,6 +92,34 @@ iaRouter.post("/enriquecer", exigeRecurso("iaEnriquecimento"), async (req, res) 
   const { laudoId, observacaoId, texto, tipoLaudo, ambiente, sistema, extensao, esclarecimentos } =
     parse.data;
 
+  /**
+   * Fotos na redação (Perito). Cada anomalia redigida com foto consome UMA
+   * análise de imagem do teto mensal — não uma por foto. Sem cota, a redação
+   * segue só pelo texto e a resposta diz isso; nunca falha por causa da foto.
+   */
+  const limite = LIMITES[usuario.plano];
+  const mesAtual = new Date().toISOString().slice(0, 7);
+  const analisesUsadas = usuario.mesReferencia === mesAtual ? usuario.analisesImagemMes : 0;
+  const fotosPedidas = (parse.data.imagens ?? []).slice(0, MAX_FOTOS);
+  const podeLerFotos =
+    limite.iaAnaliseImagem && analisesUsadas < limite.analisesImagemPorMes;
+  const imagens = podeLerFotos ? fotosPedidas : [];
+  const fotosIgnoradas =
+    fotosPedidas.length > 0 && !imagens.length
+      ? limite.iaAnaliseImagem
+        ? "cota"
+        : "plano"
+      : undefined;
+
+  if (!texto.trim() && !imagens.length) {
+    return res.status(400).json({
+      erro:
+        fotosIgnoradas === "cota"
+          ? "As análises de foto deste mês acabaram. Escreva o que foi observado para redigir esta anomalia."
+          : "Escreva o que foi observado primeiro.",
+    });
+  }
+
   const laudo = await prisma.laudo.findFirst({
     where: { id: laudoId, usuarioId: usuario.id },
   });
@@ -133,12 +165,28 @@ iaRouter.post("/enriquecer", exigeRecurso("iaEnriquecimento"), async (req, res) 
   // A cadeia de modelos já faz as retentativas (sempre para cima). Se todas
   // falharem, devolvemos erro SEM gravar nada — o texto do perito fica intacto.
   let resultado: Record<string, unknown>;
+  let legendasSugeridas: string[] = [];
   try {
+    const caracterizacao = camposPreenchidos(
+      laudo.tipo,
+      laudo.respostasTemplate as Record<string, unknown> | null,
+    ).map(({ label, valor }) => ({ label, valor }));
     const r = await enriquecerAnomalia(
-      { texto, tipoLaudo, ambiente, sistema, extensao, esclarecimentos },
+      { texto, tipoLaudo, ambiente, sistema, extensao, esclarecimentos, caracterizacao, imagens },
       usuario.plano,
     );
     resultado = mapearParaObservacao(r, usuario.plano);
+    if (imagens.length) {
+      legendasSugeridas = (r.dados.legendas ?? []).map((l) => l.trim()).slice(0, imagens.length);
+      // Debita só depois do sucesso: falha do provedor não consome cota.
+      await prisma.usuario.update({
+        where: { id: usuario.id },
+        data: {
+          analisesImagemMes: usuario.mesReferencia === mesAtual ? { increment: 1 } : 1,
+          mesReferencia: mesAtual,
+        },
+      });
+    }
   } catch (err) {
     const formatoInvalido = err instanceof EnriquecimentoInvalidoError;
     console.error("Falha ao enriquecer observação:", err instanceof Error ? err.message : err);
@@ -150,9 +198,16 @@ iaRouter.post("/enriquecer", exigeRecurso("iaEnriquecimento"), async (req, res) 
     });
   }
 
-  // Persiste no array observacoes do laudo (nunca perder dados)
-  const observacoes = Array.isArray(laudo.observacoes)
-    ? [...(laudo.observacoes as Prisma.JsonArray)]
+  // Persiste no array observacoes do laudo (nunca perder dados).
+  // Relê o laudo AGORA, não o lido antes da chamada de IA: na redação em lote
+  // várias chamadas correm em paralelo, e gravar o array lido segundos antes
+  // desfazia o resultado gravado pela chamada vizinha.
+  const atual = await prisma.laudo.findFirst({
+    where: { id: laudoId, usuarioId: usuario.id },
+    select: { observacoes: true },
+  });
+  const observacoes = Array.isArray(atual?.observacoes)
+    ? [...(atual!.observacoes as Prisma.JsonArray)]
     : [];
   const idx = observacoes.findIndex(
     (o) => o && typeof o === "object" && (o as Record<string, unknown>).id === observacaoId,
@@ -177,7 +232,21 @@ iaRouter.post("/enriquecer", exigeRecurso("iaEnriquecimento"), async (req, res) 
     data: { observacoes: observacoes as Prisma.InputJsonValue },
   });
 
-  res.json(resultado);
+  res.json({
+    ...resultado,
+    // Sugestões para o front aplicar só onde a legenda estiver vazia.
+    ...(legendasSugeridas.length ? { legendasSugeridas } : {}),
+    fotosLidas: imagens.length,
+    ...(fotosIgnoradas ? { fotosIgnoradas } : {}),
+    ...(limite.iaAnaliseImagem
+      ? {
+          analisesRestantes: Math.max(
+            0,
+            limite.analisesImagemPorMes - analisesUsadas - (imagens.length ? 1 : 0),
+          ),
+        }
+      : {}),
+  });
 });
 
 // --- POST /api/ia/legenda ---------------------------------------------------

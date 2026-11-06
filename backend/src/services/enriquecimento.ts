@@ -43,6 +43,8 @@ export const respostaEnriquecimentoSchema = z.object({
   recomendacao: z.string().min(5),
   normas_aplicaveis: z.array(z.string()),
   informacoes_faltantes: z.array(z.string()),
+  /** Uma legenda por foto anexada, na mesma ordem. Vazio quando não há foto. */
+  legendas: z.array(z.string()).optional(),
 });
 
 export type RespostaEnriquecimento = z.infer<typeof respostaEnriquecimentoSchema>;
@@ -61,8 +63,10 @@ const JSON_SCHEMA = {
       recomendacao: { type: "string" },
       normas_aplicaveis: { type: "array", items: { type: "string" } },
       informacoes_faltantes: { type: "array", items: { type: "string" } },
+      legendas: { type: "array", items: { type: "string" } },
     },
     required: [
+      "legendas",
       "titulo",
       "constatacao",
       "diagnostico",
@@ -95,6 +99,9 @@ REGRAS DE REDAÇÃO (obrigatórias):
 8. Todo dado informado na entrada (ambiente, sistema construtivo, extensão) é FATO verificado em campo pelo perito. Use-o como afirmação e NUNCA ofereça alternativa sobre ele. Se a extensão informada é "Generalizada", escreva "generalizada" — jamais "localizada ou generalizada". O mesmo vale para ambiente e sistema.
 9. NÃO ACRESCENTE FATOS. A constatacao contém SOMENTE o que está na entrada, com redação técnica — nada de elementos, materiais, localização, quantidade, dimensão, idade, histórico, uso ou consequências que o perito não informou. Se o perito escreveu "fissura na parede da sala", não acrescente "com eflorescência", "em alvenaria de bloco cerâmico" nem "próxima à janela". Detalhe que tornaria o texto melhor, mas não foi informado, vira pergunta em informacoes_faltantes.
 10. O laudo é assinado por profissional legalmente habilitado. É PROIBIDO recomendar "contratar", "consultar" ou "avaliação por profissional habilitado", "inspeção por profissional habilitado" ou equivalentes — isso desautoriza quem assina. Prescreva a ação técnica em si. Quando a intervenção exigir projeto ou especialidade, nomeie o serviço: "elaborar projeto de recuperação estrutural", "executar sondagem do solo", "realizar ensaio de estanqueidade".
+11. FOTOS. Quando houver fotos anexadas, elas também são entrada: descreva SOMENTE o que é visível nelas, sem inventar ambiente, material, medida, idade ou histórico que a imagem não mostre. A observação escrita pelo perito é FATO e prevalece: a foto complementa, nunca desmente. Se a foto parecer não corresponder ao texto, mantenha o texto do perito e pergunte sobre a divergência em informacoes_faltantes. Sem texto do perito, a constatação parte só do que as fotos mostram.
+12. CARACTERIZAÇÃO DO LAUDO (quando informada) é contexto da edificação — tipo, idade, obra vizinha, sistemas. Use-a para orientar diagnóstico, causa e recomendação. NÃO a transcreva para a constatação desta anomalia: a constatação só contém o que foi observado nela.
+13. O diagnóstico NÃO repete a constatação com outras palavras ("infiltração, caracterizada pela entrada de água"; "manifestação fissurativa caracterizada por trinca"). Nomeie a manifestação e explique o MECANISMO — o que está acontecendo no material ou no sistema para produzir o que foi observado.
 
 GRAU DE RISCO: NÃO classifique. O campo criticidade_sugerida foi removido.
 A classificação do grau de risco de cada anomalia é ato privativo do responsável
@@ -109,7 +116,8 @@ FORMATO:
 - diagnostico: a manifestação patológica identificada e seu mecanismo.
 - causa_provavel: origem provável, admitindo hipótese quando for o caso.
 - recomendacao: prescrição objetiva de intervenção ou monitoramento. SEJA DIRETO: no máximo 2 frases. Diga O QUE fazer, na ordem de execução, sem justificar, sem repetir o diagnóstico e sem explicar o mecanismo da patologia. Nada de "recomenda-se avaliar a possibilidade de"; escreva o verbo da ação.
-- informacoes_faltantes: perguntas curtas e objetivas ao perito. Lista vazia se nada faltar. Este campo NUNCA aparece no laudo — é uso interno.`;
+- informacoes_faltantes: perguntas curtas e objetivas ao perito. Lista vazia se nada faltar. Este campo NUNCA aparece no laudo — é uso interno.
+- legendas: uma frase curta por foto anexada, na mesma ordem das fotos, descrevendo o que a figura registra, sem diagnosticar. Não comece com "Figura", "Foto" ou numeração. Lista vazia se não houver foto.`;
 
 interface EntradaEnriquecimento {
   texto: string;
@@ -119,18 +127,36 @@ interface EntradaEnriquecimento {
   extensao?: string;
   /** Respostas do perito a perguntas anteriores de informacoes_faltantes. */
   esclarecimentos?: string;
+  /**
+   * Contexto do laudo (tipo de edificação, idade, obra vizinha…). Antes cada
+   * anomalia era redigida isolada: a IA não sabia que o prédio tinha 30 anos
+   * nem que, na cautelar, havia escavação a 3 m.
+   */
+  caracterizacao?: { label: string; valor: string }[];
+  /** URLs das fotos da anomalia (plano Perito). No máximo MAX_FOTOS. */
+  imagens?: string[];
 }
+
+/** Fotos por anomalia enviadas à IA: custo e latência crescem com cada uma. */
+export const MAX_FOTOS = 3;
 
 /** Parte variável do prompt. Campos ausentes (laudo antigo) são omitidos. */
 export function montarMensagemUsuario(e: EntradaEnriquecimento): string {
+  const carac = (e.caracterizacao ?? [])
+    .map((c) => `- ${c.label}: ${c.valor.replace(/\s+/g, " ").trim()}`)
+    .join("\n");
+  const fotos = Math.min(e.imagens?.length ?? 0, MAX_FOTOS);
   const linhas = [
     `Tipo de laudo: ${e.tipoLaudo}`,
+    carac ? `\nCARACTERIZAÇÃO DO LAUDO (contexto da edificação, não desta anomalia):\n${carac}\n` : null,
     e.ambiente ? `Ambiente/local: ${e.ambiente}` : null,
     e.sistema ? `Sistema construtivo: ${e.sistema}` : null,
     e.extensao ? `Extensão: ${e.extensao}` : null,
     "",
-    `Observação registrada em campo pelo perito:`,
-    `"""${e.texto}"""`,
+    e.texto.trim()
+      ? `Observação registrada em campo pelo perito:\n"""${e.texto}"""`
+      : `O perito não escreveu observação: a constatação parte apenas das fotos anexadas.`,
+    fotos ? `\nFotos anexadas: ${fotos}. Devolva ${fotos} legenda(s), na ordem.` : null,
     e.esclarecimentos ? `\nEsclarecimentos do perito: ${e.esclarecimentos}` : null,
   ].filter((l) => l !== null);
 
@@ -187,7 +213,15 @@ export async function enriquecerAnomalia(
   entrada: EntradaEnriquecimento,
   plano: Plano,
 ): Promise<ResultadoEnriquecimento> {
-  const usuario = montarMensagemUsuario(entrada);
+  const texto = montarMensagemUsuario(entrada);
+  const fotos = (entrada.imagens ?? []).slice(0, MAX_FOTOS);
+  // Com foto, a mensagem é multimodal: o texto e as imagens na mesma chamada.
+  const usuario = fotos.length
+    ? [
+        { type: "text" as const, text: texto },
+        ...fotos.map((url) => ({ type: "image_url" as const, image_url: { url } })),
+      ]
+    : texto;
   let ultimoErro: unknown;
 
   for (const { modelo, degradado } of cadeiaEnriquecimento(plano)) {
@@ -197,7 +231,7 @@ export async function enriquecerAnomalia(
         usuario,
         modelo,
         temperatura: 0.3,
-        maxTokens: 1500,
+        maxTokens: fotos.length ? 2000 : 1500,
         schemaJson: JSON_SCHEMA,
       });
       const dados = parseResposta(r);

@@ -56,9 +56,8 @@ const PLANOS: {
      */
     recursos: [
       "Tudo do Profissional",
-      "Preenchimento da ficha pela foto",
+      "Redação que lê as fotos da anomalia",
       "Causa provável de cada anomalia",
-      "Modelo de linguagem premium",
       "Exportação em DOCX",
     ],
   },
@@ -74,7 +73,7 @@ const COMPARATIVO: { feature: string; valores: [string, string, string] }[] = [
   { feature: "Classificação de grau de risco", valores: ["sim", "sim", "sim"] },
   // O plano define o que a IA redige; o que você escreve sempre vai para o laudo.
   { feature: "Diagnóstico, causa e recomendação escritos por você", valores: ["sim", "sim", "sim"] },
-  { feature: "Preenchimento da ficha pela foto", valores: ["nao", "nao", "sim"] },
+  { feature: "Redação que lê as fotos da anomalia", valores: ["nao", "nao", "sim"] },
   { feature: "Causa provável da anomalia", valores: ["nao", "nao", "sim"] },
   { feature: "Reescrever respondendo às pendências", valores: ["nao", "nao", "sim"] },
   { feature: "Mapa de localização no PDF", valores: ["nao", "sim", "sim"] },
