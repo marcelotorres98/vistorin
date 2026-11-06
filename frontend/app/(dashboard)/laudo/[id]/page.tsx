@@ -22,12 +22,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatarDataVistoria } from "@/lib/datas";
+import { usePerfil } from "@/lib/usePerfil";
 
 export default function LaudoViewPage() {
   const { id } = useParams<{ id: string }>();
   const api = useApi();
   const [laudo, setLaudo] = useState<LaudoDB | null>(null);
-  const [plano, setPlano] = useState<Plano>("GRATUITO");
+  // Plano só é afirmado depois de confirmado (nova tentativa em usePerfil).
+  const { perfil } = usePerfil<{ plano: Plano }>();
+  const plano = perfil?.plano ?? null;
   const [baixandoDocx, setBaixandoDocx] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [problemas, setProblemas] = useState<string[]>([]);
@@ -37,7 +40,6 @@ export default function LaudoViewPage() {
       .get<LaudoDB>(`/api/laudos/${id}`)
       .then(setLaudo)
       .catch(() => setErro("Laudo não encontrado."));
-    api.get<{ plano: Plano }>("/api/usuarios/me").then((m) => setPlano(m.plano)).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
@@ -130,7 +132,7 @@ export default function LaudoViewPage() {
               {baixandoDocx ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileType2 className="h-4 w-4" />}
               Exportar DOCX
             </Button>
-          ) : (
+          ) : plano && (
             <Button asChild variant="outline" size="sm" title="Disponível no plano Perito">
               <Link href="/planos" target="_blank" rel="noopener noreferrer">
                 <Lock className="h-3.5 w-3.5" />

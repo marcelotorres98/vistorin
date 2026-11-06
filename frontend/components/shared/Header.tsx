@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { UserButton } from "@clerk/nextjs";
 import { Menu, X } from "lucide-react";
 import type { Plano } from "@/types/laudo";
-import { useApi } from "@/lib/useApi";
+import { usePerfil } from "@/lib/usePerfil";
 import { cn } from "@/lib/utils";
 // Canal de ajuda sempre à vista: a falta dele foi motivo de cancelamento.
 import { BotaoAjuda } from "./BotaoAjuda";
@@ -27,18 +27,10 @@ const LINKS = [
  * Abaixo de 768px a nav colapsa: o formulário é usado em campo, no celular.
  */
 export function Header() {
-  const api = useApi();
   const pathname = usePathname();
-  const [plano, setPlano] = useState<Plano | null>(null);
+  const { perfil } = usePerfil<{ plano: Plano }>();
+  const plano = perfil?.plano ?? null;
   const [menuAberto, setMenuAberto] = useState(false);
-
-  useEffect(() => {
-    api
-      .get<{ plano: Plano }>("/api/usuarios/me")
-      .then((p) => setPlano(p.plano))
-      .catch((e) => console.error("[Header] falha ao buscar /me:", e));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   // Fecha o menu ao navegar.
   useEffect(() => setMenuAberto(false), [pathname]);

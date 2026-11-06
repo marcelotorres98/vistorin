@@ -77,7 +77,9 @@ export const LIMITES: Record<Plano, LimitePlano> = {
     iaLegenda: true,
     iaEsclarecimentos: true,
     iaAnaliseImagem: true,
-    analisesImagemPorMes: 50,
+    // 300 (11/2026): custo medido de US$ 0,003 a 0,012 por anomalia com foto;
+    // no pior caso ~US$ 3,60/mês por assinante. 50 travava o principal atrativo.
+    analisesImagemPorMes: 300,
     googleMaps: true,
     exportacaoDOCX: true,
     emissaoEmpresa: true,

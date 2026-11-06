@@ -7,6 +7,7 @@ import { Check } from "lucide-react";
 import type { LaudoDB, ObservacaoItem, Plano, Template } from "@/types/laudo";
 import { TIPO_PARA_ENUM } from "@/lib/templates";
 import { useApi } from "@/lib/useApi";
+import { usePerfil } from "@/lib/usePerfil";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Blueprint } from "@/components/ui/blueprint";
@@ -86,23 +87,18 @@ export function FormularioEtapas({
     laudoInicial?.observacoes?.length ? laudoInicial.observacoes : [{ id: novoId(), texto: "" }],
   );
 
-  // Pré-preenche dados profissionais e plano a partir do perfil
+  // Pré-preenche dados profissionais e plano a partir do perfil. Com nova
+  // tentativa: falha ao carregar não pode virar "plano Gratuito" em silêncio.
+  const { perfil, falhou: perfilFalhou } = usePerfil<PerfilResposta>();
   useEffect(() => {
-    api
-      .get<PerfilResposta>("/api/usuarios/me")
-      .then((perfil) => {
-        setPlano(perfil.plano);
-        setDados((d) => ({
-          ...d,
-          nomeEngenheiro: d.nomeEngenheiro || perfil.nome || "",
-          crea: d.crea || perfil.crea || "",
-        }));
-      })
-      .catch(() => {
-        /* perfil será preenchido manualmente */
-      });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (!perfil) return;
+    setPlano(perfil.plano);
+    setDados((d) => ({
+      ...d,
+      nomeEngenheiro: d.nomeEngenheiro || perfil.nome || "",
+      crea: d.crea || perfil.crea || "",
+    }));
+  }, [perfil]);
 
   /**
    * Salvamento automático de verdade.
@@ -374,6 +370,14 @@ export function FormularioEtapas({
 
   return (
     <div className="space-y-6">
+      {/* Plano não confirmado: diz isso em vez de mostrar o formulário do
+          Gratuito a quem é assinante. A busca se repete sozinha. */}
+      {!perfil && perfilFalhou && (
+        <p role="status" className="border border-warning/40 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+          Não conseguimos confirmar o seu plano agora — tentando de novo. Você pode continuar
+          preenchendo; recursos do seu plano aparecem assim que a conexão voltar.
+        </p>
+      )}
       <Passos passoAtual={passo} clicavel={(i) => i < passo || Boolean(laudoId)} onIr={irPara} />
 
       <Blueprint className="bg-white">

@@ -28,26 +28,24 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatarDataVistoria } from "@/lib/datas";
+import { usePerfil } from "@/lib/usePerfil";
 
 export default function PreviewPage() {
   const { id } = useParams<{ id: string }>();
   const api = useApi();
   const [laudo, setLaudo] = useState<LaudoDB | null>(null);
-  const [plano, setPlano] = useState<Plano>("GRATUITO");
+  // Plano só é afirmado depois de confirmado (nova tentativa em usePerfil).
+  const { perfil } = usePerfil<{ plano: Plano }>();
+  const plano = perfil?.plano ?? null;
   const [gerando, setGerando] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
   const [problemas, setProblemas] = useState<string[]>([]);
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([
-      api.get<LaudoDB>(`/api/laudos/${id}`),
-      api.get<{ plano: Plano }>("/api/usuarios/me"),
-    ])
-      .then(([l, perfil]) => {
-        setLaudo(l);
-        setPlano(perfil.plano);
-      })
+    api
+      .get<LaudoDB>(`/api/laudos/${id}`)
+      .then(setLaudo)
       .catch(() => toast.error("Não foi possível carregar o laudo."));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
