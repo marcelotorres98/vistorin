@@ -80,7 +80,7 @@ REGRAS INVIOLÁVEIS:
 
 CAMPOS:
 - titulo: curto, no máximo 6 palavras, identifica a anomalia. Ex.: "Fissura vertical em alvenaria".
-- legenda: uma frase curta descrevendo o que a figura registra. Não diagnostique.
+- legenda: uma frase curta descrevendo o que a figura registra. Não diagnostique. Não comece com "Figura", "Foto", "Imagem" ou numeração — o documento já acrescenta "Figura N —".
 - constatacao: o que se observa, com precisão técnica. Não repita o diagnóstico.
 - diagnostico: a manifestação patológica identificada e seu mecanismo.
 - causa_provavel: origem provável. Hipótese diagnóstica honesta é esperada aqui.

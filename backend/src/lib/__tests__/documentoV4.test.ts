@@ -99,3 +99,11 @@ test("quadro-resumo corta na palavra inteira", () => {
   const html = montarHTML(laudo([{ id: "a", texto: longo, criticidade: "minimo" }]), "PERITO", null);
   assert.ok(!html.includes("2 mm, in…"));
 });
+
+test("legenda não repete 'Figura' depois de 'Figura N —'", async () => {
+  const { legendaLimpa } = await import("../../services/pdf.js");
+  assert.equal(legendaLimpa("Figura registra extremidade de tubulação"), "Registra extremidade de tubulação");
+  assert.equal(legendaLimpa("Foto 2 — fissura na parede"), "Fissura na parede");
+  assert.equal(legendaLimpa("Fissura diagonal na alvenaria"), "Fissura diagonal na alvenaria");
+  assert.equal(legendaLimpa(""), "Registro fotográfico");
+});

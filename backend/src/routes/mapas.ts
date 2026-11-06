@@ -28,8 +28,14 @@ mapasRouter.post("/buscar", async (req, res) => {
       },
     );
 
-    if (data.status !== "OK" || !data.results?.length) {
+    // ZERO_RESULTS é "não achei"; REQUEST_DENIED, OVER_QUERY_LIMIT etc. são
+    // falha do serviço (chave, faturamento) — não podem virar culpa do usuário.
+    if (data.status === "ZERO_RESULTS" || (data.status === "OK" && !data.results?.length)) {
       return res.status(404).json({ erro: "Endereço não encontrado", status: data.status });
+    }
+    if (data.status !== "OK") {
+      console.error("Geocoding indisponível:", data.status, data.error_message);
+      return res.status(503).json({ erro: "Mapa indisponível no momento", status: data.status });
     }
 
     const r = data.results[0];

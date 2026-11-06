@@ -25,6 +25,15 @@ function versaoDoLayout(laudo: { conteudoGerado?: unknown }): number {
  * com fissuras…") não começa frase em minúscula num documento assinado. Não
  * altera nenhuma palavra.
  */
+/**
+ * Legenda sem "Figura"/"Foto" no início: o documento já imprime "Figura N —".
+ * A IA às vezes começava por "Figura registra…", e saía "Figura 1 — Figura registra…".
+ */
+export function legendaLimpa(t: string | undefined | null): string {
+  const s = (t ?? "").trim().replace(/^(figura|foto(grafia)?|imagem)\s*(n?º?\s*\d+)?\s*[—–:-]?\s*/i, "");
+  return s ? capitalizar(s) : "Registro fotográfico";
+}
+
 export function capitalizar(t: string): string {
   const s = t.trimStart();
   return s ? s.charAt(0).toLocaleUpperCase("pt-BR") + s.slice(1) : s;
@@ -357,7 +366,7 @@ function obsHtml(
           ? `<div class="fotos-grid${fotos.length > 1 ? " multi" : ""}">${fotos
               .map(
                 (f, k) =>
-                  `<figure class="obs-foto"><img src="${esc(f.url)}" /><figcaption class="foto-legenda">Figura ${numeroFigura + k} — ${esc(f.legenda || "Registro fotográfico")}</figcaption></figure>`,
+                  `<figure class="obs-foto"><img src="${esc(f.url)}" /><figcaption class="foto-legenda">Figura ${numeroFigura + k} — ${esc(tudo ? legendaLimpa(f.legenda) : f.legenda || "Registro fotográfico")}</figcaption></figure>`,
               )
               .join("")}</div>`
           : ""
@@ -760,7 +769,10 @@ transform='rotate(-32 210 150)'>VISTORIN</text></svg>");
   .anexo-grid figcaption { text-align: center; font-size: 9pt; color: #64748b; font-style: italic; margin-top: 6px; }
   /* O encerramento é o que o leitor associa à assinatura: fica junto, com
      respiro acima e nada solto pendurado no rodapé da página. */
-  .assinatura { margin-top: 46px; padding-top: 22px; border-top: 1px solid #e2e8f0; text-align: center; page-break-inside: avoid; }
+  .assinatura { margin-top: 46px; padding-top: 22px; border-top: 1px solid #e2e8f0; text-align: center; page-break-inside: avoid; break-before: avoid; page-break-before: avoid; }
+  /* A assinatura não fica sozinha numa página em branco: leva consigo o fim
+     da seção anterior. */
+  .lista-limitacoes li:last-child { break-after: avoid; }
   .assinatura .linha { border-top: 1px solid #1a202c; width: 300px; margin: 34px auto 7px; }
   .assinatura .nome { font-weight: bold; font-size: 11.5pt; }
   .assinatura .credencial { font-size: 9.5pt; color: #4a5568; margin-top: 2px; }

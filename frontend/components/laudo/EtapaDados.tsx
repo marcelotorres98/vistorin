@@ -87,17 +87,24 @@ export function EtapaDados({ dados, onChange, plano, mapa, onMapaChange }: Props
         longitude: number;
       }>("/api/mapas/buscar", { endereco });
 
-      onChange("endereco", r.enderecoFormatado);
+      // O endereço digitado é mantido: o formatado do Google costuma perder
+      // bloco e apartamento ("SQS 308 Bloco A apto 304" → "SQS 308 - Asa Sul"),
+      // e é ele que vai para o laudo assinado. Do Google só vêm as coordenadas.
       onMapaChange({
         latitude: r.latitude,
         longitude: r.longitude,
         imagemMapa: caminhoImagemMapa(r.latitude, r.longitude),
       });
-      toast.success("Endereço localizado.");
+      toast.success(`Localizado no mapa: ${r.enderecoFormatado}`);
     } catch (err) {
-      const msg = err instanceof Error && err.message.includes("404")
-        ? "Endereço não encontrado. Revise os dados."
-        : "Falha ao consultar o mapa.";
+      const texto = err instanceof Error ? err.message : "";
+      // 404 = o Google não achou o endereço; 503 = o serviço de mapa está fora.
+      // Antes a indisponibilidade aparecia como "endereço não encontrado".
+      const msg = texto.includes("404")
+        ? "Endereço não encontrado no mapa. Confira bairro e cidade."
+        : texto.includes("503")
+          ? "O mapa está indisponível no momento. O laudo segue sem o mapa — tente localizar mais tarde."
+          : "Falha ao consultar o mapa.";
       toast.error(msg);
     } finally {
       setBuscando(false);
