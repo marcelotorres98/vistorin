@@ -9,7 +9,7 @@ import type { Plano } from "@/types/laudo";
 import { usePerfil } from "@/lib/usePerfil";
 import { cn } from "@/lib/utils";
 // Canal de ajuda sempre à vista: a falta dele foi motivo de cancelamento.
-import { BotaoAjuda } from "./BotaoAjuda";
+import { BotaoAjuda, BotaoSugestao } from "./BotaoAjuda";
 import { LockupVistorin } from "./Marca";
 import { PlanoBadge } from "./PlanoBadge";
 
@@ -24,7 +24,8 @@ const LINKS = [
  * Barra superior em campo escuro — o elemento que ancora a identidade em todas
  * as telas do app. Item ativo em papel com fio de aço embaixo.
  *
- * Abaixo de 768px a nav colapsa: o formulário é usado em campo, no celular.
+ * Abaixo de 1024px a nav colapsa no menu ☰: com Sugestões e Ajuda, os itens
+ * não cabem lado a lado em tablet/notebook pequeno (quebravam em duas linhas).
  */
 export function Header() {
   const pathname = usePathname();
@@ -43,7 +44,7 @@ export function Header() {
         </Link>
         {plano && <PlanoBadge plano={plano} />}
 
-        <nav className="ml-auto hidden items-center gap-1 md:flex">
+        <nav className="ml-auto hidden items-center gap-1 lg:flex">
           {LINKS.map((l) => {
             const ativo = pathname === l.href || (pathname?.startsWith(l.href + "/") ?? false);
             return (
@@ -52,7 +53,7 @@ export function Header() {
                 href={l.href}
                 aria-current={ativo ? "page" : undefined}
                 className={cn(
-                  "px-3 py-2 text-[14px] transition-colors",
+                  "whitespace-nowrap px-3 py-2 text-[14px] transition-colors",
                   ativo
                     ? "border-b-2 border-aco text-papel"
                     : "border-b-2 border-transparent text-aco-200 hover:text-papel",
@@ -62,6 +63,7 @@ export function Header() {
               </Link>
             );
           })}
+          <BotaoSugestao />
           <BotaoAjuda />
           <div className="ml-3">
             <UserButton
@@ -76,14 +78,14 @@ export function Header() {
           onClick={() => setMenuAberto((a) => !a)}
           aria-expanded={menuAberto}
           aria-label={menuAberto ? "Fechar menu" : "Abrir menu"}
-          className="ml-auto flex h-11 w-11 items-center justify-center text-papel md:hidden"
+          className="ml-auto flex h-11 w-11 items-center justify-center text-papel lg:hidden"
         >
           {menuAberto ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
       </div>
 
       {menuAberto && (
-        <nav className="border-t border-papel/[0.16] px-5 pb-4 md:hidden">
+        <nav className="border-t border-papel/[0.16] px-5 pb-4 lg:hidden">
           {LINKS.map((l) => {
             const ativo = pathname === l.href || (pathname?.startsWith(l.href + "/") ?? false);
             return (
@@ -100,6 +102,7 @@ export function Header() {
               </Link>
             );
           })}
+          <BotaoSugestao variante="menu" />
           <BotaoAjuda variante="menu" />
           <div className="mt-3 border-t border-papel/[0.16] pt-3">
             <UserButton

@@ -3,6 +3,7 @@ import { templates } from "@/lib/templates";
 import { IconeLaudo } from "@/components/laudo/IconesLaudo";
 import { LockupVistorin, MarcaVistorin } from "@/components/shared/Marca";
 import { Blueprint } from "@/components/ui/blueprint";
+import { ContatoRodape } from "@/components/shared/PublicoHeader";
 
 /**
  * Landing — direção 1B / campo de aço.
@@ -592,6 +593,7 @@ export default function LandingPage() {
             análise e a responsabilidade técnica pelo documento são integralmente do profissional
             habilitado que o assina.
           </p>
+          <ContatoRodape />
         </div>
       </footer>
     </div>

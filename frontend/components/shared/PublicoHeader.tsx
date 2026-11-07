@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LockupVistorin, MarcaVistorin } from "./Marca";
+import { EMAIL_CONTATO } from "@/lib/suporte";
 
 /**
  * Cabeçalho e rodapé das páginas públicas (blog, exemplo, termos,
@@ -47,6 +48,24 @@ export function PublicoHeader() {
   );
 }
 
+/**
+ * Linha de contato do rodapé: sugestões e dúvidas, com o e-mail à vista.
+ * Texto visível (não só link) para quem quer copiar ou anotar o endereço.
+ */
+export function ContatoRodape() {
+  return (
+    <p className="mt-3 text-[14px] leading-[1.65] text-aco-200">
+      Sugestões de melhoria, dúvidas ou feedback:{" "}
+      <a
+        href={`mailto:${EMAIL_CONTATO}?subject=${encodeURIComponent("Sugestão de melhoria — Vistorin")}`}
+        className="font-medium text-papel underline underline-offset-2 hover:text-aco-100"
+      >
+        {EMAIL_CONTATO}
+      </a>
+    </p>
+  );
+}
+
 export function PublicoFooter() {
   return (
     <footer className="mt-20 bg-aco-900">
@@ -85,6 +104,7 @@ export function PublicoFooter() {
           análise e a responsabilidade técnica pelo documento são integralmente do profissional
           habilitado que o assina.
         </p>
+        <ContatoRodape />
       </div>
     </footer>
   );

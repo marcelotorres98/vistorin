@@ -1,21 +1,54 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, LifeBuoy, Mail, MessageCircle } from "lucide-react";
+import { Check, Copy, LifeBuoy, Lightbulb, Mail, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
-import { canaisSuporte } from "@/lib/suporte";
+import { canaisSuporte, type MotivoContato } from "@/lib/suporte";
 import { cn } from "@/lib/utils";
 
-const CANAIS = canaisSuporte();
+const CONFIG: Record<
+  MotivoContato,
+  { rotulo: string; rotuloMenu: string; icone: typeof LifeBuoy; intro: React.ReactNode }
+> = {
+  ajuda: {
+    rotulo: "Ajuda",
+    rotuloMenu: "Ajuda — fale com a gente",
+    icone: LifeBuoy,
+    intro: "Dúvida ou problema? Fale com a equipe Vistorin.",
+  },
+  sugestao: {
+    rotulo: "Sugestões",
+    rotuloMenu: "Sugestões de melhoria",
+    icone: Lightbulb,
+    intro: (
+      <>
+        Tem uma ideia ou viu algo que pode melhorar? Conte para a gente — lemos todas as
+        mensagens.
+      </>
+    ),
+  },
+};
 
 /**
- * Botão "Ajuda" do cabeçalho: abre um painel com os canais de contato.
+ * Botão de contato do cabeçalho: abre um painel com os canais (Gmail, Outlook,
+ * app de e-mail e o endereço para copiar).
+ *
+ * `motivo` separa Ajuda de Sugestões (assunto do e-mail diferente).
  * `variante="menu"` é a versão do menu mobile (painel inline, sem flutuar).
  */
-export function BotaoAjuda({ variante = "barra" }: { variante?: "barra" | "menu" }) {
+export function BotaoContato({
+  motivo,
+  variante = "barra",
+}: {
+  motivo: MotivoContato;
+  variante?: "barra" | "menu";
+}) {
   const [aberto, setAberto] = useState(false);
   const [copiado, setCopiado] = useState(false);
   const raiz = useRef<HTMLDivElement>(null);
+  const canais = canaisSuporte(motivo);
+  const cfg = CONFIG[motivo];
+  const Icone = cfg.icone;
 
   // Fecha ao clicar fora ou com Esc.
   useEffect(() => {
@@ -32,17 +65,14 @@ export function BotaoAjuda({ variante = "barra" }: { variante?: "barra" | "menu"
     };
   }, [aberto]);
 
-  if (!CANAIS) return null;
-
   async function copiar() {
-    if (!CANAIS?.email) return;
     try {
-      await navigator.clipboard.writeText(CANAIS.email);
+      await navigator.clipboard.writeText(canais.email);
       setCopiado(true);
       toast.success("E-mail copiado.");
       setTimeout(() => setCopiado(false), 2000);
     } catch {
-      toast.error(`Não foi possível copiar. O endereço é ${CANAIS.email}`);
+      toast.error(`Não foi possível copiar. O endereço é ${canais.email}`);
     }
   }
 
@@ -57,49 +87,43 @@ export function BotaoAjuda({ variante = "barra" }: { variante?: "barra" | "menu"
         variante === "barra" ? "absolute right-0 top-full z-50 mt-2 w-72" : "mt-2",
       )}
     >
-      <p className="px-3 pb-2 text-[13px] text-cinza-600">
-        Dúvida, problema ou sugestão? Fale com a equipe Vistorin.
-      </p>
+      <p className="px-3 pb-2 text-[13px] text-cinza-600">{cfg.intro}</p>
 
-      {CANAIS.whatsapp && (
-        <a href={CANAIS.whatsapp} target="_blank" rel="noopener noreferrer" className={opcao}>
+      {canais.whatsapp && (
+        <a href={canais.whatsapp} target="_blank" rel="noopener noreferrer" className={opcao}>
           <MessageCircle className="h-4 w-4 text-success" />
           WhatsApp
         </a>
       )}
 
-      {CANAIS.email && (
-        <>
-          <a href={CANAIS.gmail!} target="_blank" rel="noopener noreferrer" className={opcao}>
-            <Mail className="h-4 w-4 text-aco" />
-            Escrever pelo Gmail
-          </a>
-          <a href={CANAIS.outlook!} target="_blank" rel="noopener noreferrer" className={opcao}>
-            <Mail className="h-4 w-4 text-aco" />
-            Escrever pelo Outlook
-          </a>
-          <a href={CANAIS.mailto!} className={opcao}>
-            <Mail className="h-4 w-4 text-cinza-600" />
-            Abrir no app de e-mail
-          </a>
+      <a href={canais.gmail} target="_blank" rel="noopener noreferrer" className={opcao}>
+        <Mail className="h-4 w-4 text-aco" />
+        Escrever pelo Gmail
+      </a>
+      <a href={canais.outlook} target="_blank" rel="noopener noreferrer" className={opcao}>
+        <Mail className="h-4 w-4 text-aco" />
+        Escrever pelo Outlook
+      </a>
+      <a href={canais.mailto} className={opcao}>
+        <Mail className="h-4 w-4 text-cinza-600" />
+        Abrir no app de e-mail
+      </a>
 
-          <div className="mt-1 border-t border-fio px-3 pt-2">
-            <p className="text-[12px] text-cinza-600">Ou escreva para</p>
-            <button
-              type="button"
-              onClick={copiar}
-              className="mt-1 flex w-full items-center justify-between gap-2 border border-fio px-2.5 py-2 font-tech text-[13px] text-tinta hover:bg-superficie"
-            >
-              <span className="truncate">{CANAIS.email}</span>
-              {copiado ? (
-                <Check className="h-4 w-4 shrink-0 text-success" />
-              ) : (
-                <Copy className="h-4 w-4 shrink-0 text-cinza-600" />
-              )}
-            </button>
-          </div>
-        </>
-      )}
+      <div className="mt-1 border-t border-fio px-3 pt-2">
+        <p className="text-[12px] text-cinza-600">Ou escreva para</p>
+        <button
+          type="button"
+          onClick={copiar}
+          className="mt-1 flex w-full items-center justify-between gap-2 border border-fio px-2.5 py-2 font-tech text-[13px] text-tinta hover:bg-superficie"
+        >
+          <span className="truncate">{canais.email}</span>
+          {copiado ? (
+            <Check className="h-4 w-4 shrink-0 text-success" />
+          ) : (
+            <Copy className="h-4 w-4 shrink-0 text-cinza-600" />
+          )}
+        </button>
+      </div>
     </div>
   );
 
@@ -116,10 +140,19 @@ export function BotaoAjuda({ variante = "barra" }: { variante?: "barra" | "menu"
             : "flex min-h-[44px] w-full items-center gap-2 border-l-2 border-transparent pl-3 text-[15px] text-papel"
         }
       >
-        <LifeBuoy className="h-4 w-4" />
-        {variante === "barra" ? "Ajuda" : "Ajuda — fale com a gente"}
+        <Icone className="h-4 w-4" />
+        {variante === "barra" ? cfg.rotulo : cfg.rotuloMenu}
       </button>
       {aberto && painel}
     </div>
   );
+}
+
+/** Atalhos usados no cabeçalho. */
+export function BotaoAjuda({ variante = "barra" }: { variante?: "barra" | "menu" }) {
+  return <BotaoContato motivo="ajuda" variante={variante} />;
+}
+
+export function BotaoSugestao({ variante = "barra" }: { variante?: "barra" | "menu" }) {
+  return <BotaoContato motivo="sugestao" variante={variante} />;
 }
