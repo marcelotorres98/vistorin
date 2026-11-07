@@ -7,6 +7,15 @@ import { Blueprint } from "@/components/ui/blueprint";
 import { ContatoRodape } from "@/components/shared/PublicoHeader";
 import { TabelaPlanos } from "@/components/shared/TabelaPlanos";
 import { PARA_QUEM } from "@/lib/planos";
+import { VideoYoutube } from "@/components/shared/VideoYoutube";
+
+/* Vídeo de demonstração no YouTube (canal do Vistorin). A capa é local para a
+ * landing não chamar o YouTube antes do clique. */
+const VIDEO = {
+  id: "N8Yp4jgOYlM",
+  titulo: "Como fazer laudo de inspeção predial com IA, do campo ao PDF | Vistorin",
+  capa: "/video/vistorin-video-capa.webp",
+};
 
 /**
  * Landing — direção 1B / campo de aço.
@@ -164,6 +173,16 @@ const jsonLd = {
         { "@type": "Offer", name: "Profissional", price: "49", priceCurrency: "BRL" },
         { "@type": "Offer", name: "Perito", price: "99", priceCurrency: "BRL" },
       ],
+    },
+    {
+      "@type": "VideoObject",
+      name: VIDEO.titulo,
+      description:
+        "Como fazer um laudo de inspeção predial com assistência de IA no Vistorin, do preenchimento em campo ao PDF pronto para assinar.",
+      thumbnailUrl: `https://vistorin.com.br${VIDEO.capa}`,
+      uploadDate: "2026-11-07",
+      embedUrl: `https://www.youtube.com/embed/${VIDEO.id}`,
+      contentUrl: `https://www.youtube.com/watch?v=${VIDEO.id}`,
     },
     {
       "@type": "FAQPage",
@@ -390,6 +409,12 @@ export default function LandingPage() {
             <p className="max-w-[40ch] text-[14px] text-aco-300 lg:text-right">
               Telas reais do Vistorin, com um laudo de demonstração. A mesma anomalia, do campo ao
               PDF.
+            </p>
+          </div>
+          <div className="mx-auto mb-16 max-w-[960px] lg:mb-24">
+            <VideoYoutube id={VIDEO.id} titulo={VIDEO.titulo} capa={VIDEO.capa} />
+            <p className="mt-3 text-center text-[13px] text-aco-300">
+              O fluxo completo em pouco mais de um minuto.
             </p>
           </div>
           <ol className="space-y-16 lg:space-y-24">
