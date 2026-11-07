@@ -7,6 +7,13 @@ import { ArrowRight, ChevronLeft, Clock, Info } from "lucide-react";
 import { buscarPost, listarPosts, rotuloCategoria, formatarData } from "@/lib/blog";
 import { PublicoHeader, PublicoFooter } from "@/components/shared/PublicoHeader";
 
+/** Categoria do artigo → página de modelo do mesmo tema. */
+const MODELO_POR_CATEGORIA: Record<string, string> = {
+  "vistoria-cautelar": "vistoria-cautelar",
+  "inspecao-predial": "inspecao-predial",
+  "laudo-constatacao": "laudo-de-constatacao",
+};
+
 export async function generateMetadata({
   params,
 }: {
@@ -162,6 +169,24 @@ export default async function ArtigoPage({ params }: { params: { slug: string } 
               </p>
             </aside>
           </article>
+
+          {/* Artigo → modelo do mesmo tema. Liga as duas páginas para o Google
+              entender qual é a referência daquele assunto, em vez de dividir
+              a relevância entre elas. */}
+          {MODELO_POR_CATEGORIA[post.categoria] && (
+            <Link
+              href={`/modelo-de-laudo/${MODELO_POR_CATEGORIA[post.categoria]}`}
+              className="mt-8 flex items-center justify-between gap-4 border-l-4 border-l-aco bg-white p-5 transition-colors hover:bg-superficie"
+            >
+              <span>
+                <span className="kicker text-aco-700">Modelo de laudo</span>
+                <span className="mt-1 block font-display text-[20px] font-semibold leading-tight text-tinta">
+                  Veja a estrutura completa, seção por seção, com exemplo de ficha
+                </span>
+              </span>
+              <ArrowRight className="h-5 w-5 shrink-0 text-aco" />
+            </Link>
+          )}
 
           {/* CTA */}
           <div className="mt-8 rounded-md border border-accent/30 bg-accent/5 p-8 text-center">
