@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { listarPosts } from "@/lib/blog";
+import { MODELOS } from "@/lib/modelosLaudo";
 
 const BASE = "https://vistorin.com.br";
 
@@ -14,6 +15,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: BASE, lastModified: agora, changeFrequency: "weekly", priority: 1 },
     { url: `${BASE}/exemplo`, lastModified: agora, changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE}/blog`, lastModified: agora, changeFrequency: "daily", priority: 0.9 },
+    // Modelos de laudo: a porta de entrada de quem produz laudos.
+    { url: `${BASE}/modelo-de-laudo`, lastModified: agora, changeFrequency: "monthly", priority: 0.9 },
+    ...MODELOS.map((m) => ({
+      url: `${BASE}/modelo-de-laudo/${m.slug}`,
+      lastModified: agora,
+      changeFrequency: "monthly" as const,
+      priority: 0.9,
+    })),
     { url: `${BASE}/termos`, lastModified: agora, changeFrequency: "yearly", priority: 0.3 },
     { url: `${BASE}/privacidade`, lastModified: agora, changeFrequency: "yearly", priority: 0.3 },
   ];

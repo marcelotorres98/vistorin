@@ -160,6 +160,7 @@ const jsonLd = {
 const NAV = [
   { href: "#tipos", label: "Tipos de laudo" },
   { href: "#planos", label: "Planos" },
+  { href: "/modelo-de-laudo", label: "Modelos de laudo" },
   { href: "/blog", label: "Blog" },
   { href: "/sign-in", label: "Entrar" },
 ];
@@ -568,6 +569,12 @@ export default function LandingPage() {
               </span>
             </span>
             <nav className="flex flex-wrap items-center gap-[22px] font-display text-[13px] uppercase tracking-[0.1em]">
+              <Link
+                href="/modelo-de-laudo"
+                className="flex min-h-11 items-center text-aco-200 hover:text-papel"
+              >
+                Modelos de laudo
+              </Link>
               <Link href="/blog" className="flex min-h-11 items-center text-aco-200 hover:text-papel">
                 Blog
               </Link>

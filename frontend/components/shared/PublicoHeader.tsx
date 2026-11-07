@@ -20,6 +20,9 @@ export function PublicoHeader() {
           <Link href="/#planos" className="text-[14px] text-aco-200 hover:text-papel">
             Planos
           </Link>
+          <Link href="/modelo-de-laudo" className="text-[14px] text-aco-200 hover:text-papel">
+            Modelos de laudo
+          </Link>
           <Link href="/blog" className="text-[14px] text-aco-200 hover:text-papel">
             Blog
           </Link>
@@ -56,6 +59,12 @@ export function PublicoFooter() {
             </span>
           </span>
           <nav className="flex flex-wrap items-center gap-[22px] font-display text-[13px] uppercase tracking-[0.1em]">
+            <Link
+              href="/modelo-de-laudo"
+              className="flex min-h-11 items-center text-aco-200 hover:text-papel"
+            >
+              Modelos de laudo
+            </Link>
             <Link href="/blog" className="flex min-h-11 items-center text-aco-200 hover:text-papel">
               Blog
             </Link>
