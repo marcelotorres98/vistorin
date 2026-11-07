@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Check, Minus } from "lucide-react";
+import { Check } from "lucide-react";
 import type { Plano } from "@/types/laudo";
 import { useApi } from "@/lib/useApi";
 import { evento, PRECO_PLANO } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { TabelaPlanos } from "@/components/shared/TabelaPlanos";
+import { PARA_QUEM } from "@/lib/planos";
 
 const PLANOS: {
   id: Plano;
@@ -62,29 +64,6 @@ const PLANOS: {
       "Exportação em DOCX",
     ],
   },
-];
-
-const COMPARATIVO: { feature: string; valores: [string, string, string] }[] = [
-  { feature: "Laudos por mês", valores: ["2", "Ilimitados", "Ilimitados"] },
-  { feature: "Tipos de laudo disponíveis", valores: ["6", "6", "6"] },
-  { feature: "Redação técnica assistida", valores: ["3 por laudo", "Ilimitada", "Ilimitada"] },
-  { feature: "Diagnóstico por IA", valores: ["nao", "sim", "sim"] },
-  { feature: "Recomendação por IA", valores: ["nao", "sim", "sim"] },
-  // A classificação é do responsável técnico e vale em todos os planos.
-  { feature: "Classificação de grau de risco", valores: ["sim", "sim", "sim"] },
-  // O plano define o que a IA redige; o que você escreve sempre vai para o laudo.
-  { feature: "Diagnóstico, causa e recomendação escritos por você", valores: ["sim", "sim", "sim"] },
-  { feature: "Redação que lê as fotos da anomalia", valores: ["nao", "nao", "sim"] },
-  { feature: "Causa provável da anomalia", valores: ["nao", "nao", "sim"] },
-  { feature: "Reescrever respondendo às pendências", valores: ["nao", "nao", "sim"] },
-  { feature: "Mapa de localização no PDF", valores: ["nao", "sim", "sim"] },
-  { feature: "PDF sem marca d'água", valores: ["nao", "sim", "sim"] },
-  { feature: "Exportação DOCX", valores: ["nao", "nao", "sim"] },
-  // O PDF imprime logo e carimbo em todos os planos; a página dizia o contrário.
-  { feature: "Logo e carimbo no PDF", valores: ["sim", "sim", "sim"] },
-  { feature: "Upload de fotos nas observações", valores: ["sim", "sim", "sim"] },
-  { feature: "Legenda automática de fotos", valores: ["nao", "sim", "sim"] },
-  { feature: "Emitir em nome da empresa", valores: ["nao", "sim", "sim"] },
 ];
 
 const FAQ: { p: string; r: string }[] = [
@@ -193,7 +172,7 @@ export default function PlanosPage() {
 
       {/* Cards */}
       <div className="grid gap-5 md:grid-cols-3">
-        {PLANOS.map((p) => (
+        {PLANOS.map((p, idx) => (
           <div
             key={p.id}
             className={cn(
@@ -211,6 +190,7 @@ export default function PlanosPage() {
               {p.preco}
               <span className="text-base text-cinza-600">{p.periodo}</span>
             </p>
+            <p className="mt-2 text-[13px] leading-snug text-cinza-700">{PARA_QUEM[idx]}</p>
             <ul className="mt-5 flex-1 space-y-2.5 text-sm text-cinza-700">
               {p.recursos.map((r) => (
                 <li key={r} className="flex items-start gap-2">
@@ -227,35 +207,8 @@ export default function PlanosPage() {
       {/* Comparativo */}
       <div>
         <h2 className="font-display text-[21px] font-semibold text-tinta">Comparativo completo</h2>
-        <div className="mt-4 overflow-x-auto border border-fio bg-white">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-fio bg-superficie text-left">
-                <th className="p-3 font-medium text-cinza-700">Recurso</th>
-                <th className="p-3 text-center font-medium text-cinza-700">Gratuito</th>
-                <th className="p-3 text-center font-medium text-accent">Profissional</th>
-                <th className="p-3 text-center font-medium text-critical">Perito</th>
-              </tr>
-            </thead>
-            <tbody>
-              {COMPARATIVO.map((row) => (
-                <tr key={row.feature} className="border-b border-fio last:border-0">
-                  <td className="p-3 text-ink">{row.feature}</td>
-                  {row.valores.map((v, i) => (
-                    <td key={i} className="p-3 text-center">
-                      {v === "sim" ? (
-                        <Check className="mx-auto h-4 w-4 text-success" />
-                      ) : v === "nao" ? (
-                        <Minus className="mx-auto h-4 w-4 text-cinza-600" />
-                      ) : (
-                        <span className="font-tech text-cinza-700">{v}</span>
-                      )}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="mt-4">
+          <TabelaPlanos />
         </div>
       </div>
 

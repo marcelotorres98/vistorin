@@ -7,7 +7,7 @@ import { PublicoHeader, PublicoFooter } from "@/components/shared/PublicoHeader"
 
 const BASE = "https://vistorin.com.br";
 
-// Conteúdo estático: as três páginas são geradas no build (rápidas e indexáveis).
+// Conteúdo estático: as páginas são geradas no build (rápidas e indexáveis).
 export function generateStaticParams() {
   return MODELOS.map((m) => ({ slug: m.slug }));
 }

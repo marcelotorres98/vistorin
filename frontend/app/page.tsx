@@ -1,9 +1,12 @@
+import Image from "next/image";
 import Link from "next/link";
 import { templates } from "@/lib/templates";
 import { IconeLaudo } from "@/components/laudo/IconesLaudo";
 import { LockupVistorin, MarcaVistorin } from "@/components/shared/Marca";
 import { Blueprint } from "@/components/ui/blueprint";
 import { ContatoRodape } from "@/components/shared/PublicoHeader";
+import { TabelaPlanos } from "@/components/shared/TabelaPlanos";
+import { PARA_QUEM } from "@/lib/planos";
 
 /**
  * Landing — direção 1B / campo de aço.
@@ -15,21 +18,36 @@ import { ContatoRodape } from "@/components/shared/PublicoHeader";
  * caro do que uma landing feia.
  */
 
+/*
+ * Telas REAIS do app, capturadas em produção com um laudo de demonstração
+ * (cliente e responsável fictícios). Os quatro passos seguem a MESMA anomalia,
+ * da anotação de campo até a ficha do PDF — o visitante vê o antes e o depois.
+ * Ao mudar a interface, recapturar: imagem velha é promessa falsa.
+ */
 const PASSOS = [
   {
     n: "01",
     t: "Preencha os dados da vistoria",
-    d: "Cliente, endereço com mapa, data e as informações técnicas específicas do tipo de laudo.",
+    d: "Cliente, endereço com mapa de localização, data e os campos técnicos do tipo de laudo — na inspeção predial, o nível de inspeção, os sistemas inspecionados e os documentos analisados.",
+    img: { src: "/como-funciona/como-funciona-dados.webp", w: 720, h: 684, alt: "Tela de dados gerais do laudo, com cliente, endereço localizado no mapa e data da vistoria" },
   },
   {
     n: "02",
-    t: "Registre suas observações em campo",
-    d: "Descreva o que observou. O Vistorin eleva a linguagem técnica e sugere diagnóstico e recomendação — você revisa e aprova cada item.",
+    t: "Anote em campo, do seu jeito",
+    d: "Descreva a anomalia como você falaria, informe o local e anexe a foto. Funciona no navegador do celular, durante a vistoria.",
+    img: { src: "/como-funciona/como-funciona-anotacao.webp", w: 662, h: 772, alt: "Ficha de anomalia com a anotação de campo informal, o local, o sistema e a foto anexada" },
   },
   {
     n: "03",
-    t: "Classifique e baixe o PDF",
-    d: "Você atribui o grau de risco de cada anomalia. O documento sai estruturado, com mapa de localização e espaço para assinatura e carimbo.",
+    t: "A assistência redige. Você revisa.",
+    d: "O texto volta em linguagem técnica, com diagnóstico e recomendação — e, no plano Perito, causa provável, lendo também a foto. Quando falta informação, a IA pergunta em vez de supor. O grau de risco é sempre seu.",
+    img: { src: "/como-funciona/como-funciona-redacao.webp", w: 620, h: 672, alt: "Resultado técnico redigido: texto técnico, diagnóstico, causa provável, recomendação e grau de risco médio escolhido pelo engenheiro" },
+  },
+  {
+    n: "04",
+    t: "O PDF sai pronto para assinar",
+    d: "Cada anomalia vira uma ficha numerada com foto e legenda. O documento traz quadro-resumo, plano de prioridades, conclusão, limitações e o seu registro CREA/CAU.",
+    img: { src: "/como-funciona/como-funciona-pdf.webp", w: 1100, h: 877, alt: "Ficha da anomalia no PDF, com constatação, diagnóstico, causa provável, recomendação e a foto com legenda numerada" },
   },
 ];
 
@@ -365,30 +383,47 @@ export default function LandingPage() {
       {/* ── 5. Como funciona ─────────────────────────────────────────── */}
       <section className="bg-aco-900">
         <div className="mx-auto max-w-[1280px] px-6 py-16 lg:px-gutter-landing lg:py-[84px]">
-          <h2 className="mb-10 font-display text-[36px] font-semibold tracking-[-0.02em] text-papel lg:text-[48px]">
-            Como funciona
-          </h2>
-          <div className="grid gap-10 lg:grid-cols-3 lg:gap-0">
-            {PASSOS.map((p, i) => (
-              <div
-                key={p.n}
-                className={[
-                  "lg:px-11",
-                  i === 0 && "lg:pl-0",
-                  i === 2 && "lg:pr-0",
-                  i > 0 && "lg:border-l lg:border-papel/[0.22]",
-                ]
-                  .filter(Boolean)
-                  .join(" ")}
-              >
-                <p className="font-display text-[56px] font-semibold leading-none text-aco-300">
-                  {p.n}
-                </p>
-                <h3 className="mt-3 font-display text-[25px] font-semibold text-papel">{p.t}</h3>
-                <p className="mt-2.5 text-[15px] leading-[1.6] text-aco-200">{p.d}</p>
-              </div>
-            ))}
+          <div className="mb-12 flex flex-wrap items-end justify-between gap-4">
+            <h2 className="font-display text-[36px] font-semibold tracking-[-0.02em] text-papel lg:text-[48px]">
+              Como funciona
+            </h2>
+            <p className="max-w-[40ch] text-[14px] text-aco-300 lg:text-right">
+              Telas reais do Vistorin, com um laudo de demonstração. A mesma anomalia, do campo ao
+              PDF.
+            </p>
           </div>
+          <ol className="space-y-16 lg:space-y-24">
+            {PASSOS.map((p, i) => (
+              <li
+                key={p.n}
+                className={`grid items-center gap-8 lg:gap-16 ${
+                  i % 2 === 1 ? "lg:grid-cols-[1.2fr_.8fr]" : "lg:grid-cols-[.8fr_1.2fr]"
+                }`}
+              >
+                <div className={i % 2 === 1 ? "lg:order-2" : ""}>
+                  <p className="font-display text-[56px] font-semibold leading-none text-aco-300">
+                    {p.n}
+                  </p>
+                  <h3 className="mt-3 font-display text-[25px] font-semibold text-papel lg:text-[30px]">
+                    {p.t}
+                  </h3>
+                  <p className="mt-3 max-w-[46ch] text-[15px] leading-[1.65] text-aco-200 lg:text-[16px]">
+                    {p.d}
+                  </p>
+                </div>
+                <div className={i % 2 === 1 ? "lg:order-1" : ""}>
+                  <Image
+                    src={p.img.src}
+                    width={p.img.w}
+                    height={p.img.h}
+                    alt={p.img.alt}
+                    sizes="(min-width: 1024px) 640px, 100vw"
+                    className="mx-auto h-auto w-full max-w-[640px] border border-papel/20 bg-white shadow-[0_24px_60px_-20px_rgba(0,0,0,.55)]"
+                  />
+                </div>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
@@ -434,7 +469,7 @@ export default function LandingPage() {
             </p>
           </div>
           <div className="grid gap-[22px] lg:grid-cols-3">
-            {PLANOS.map((p) =>
+            {PLANOS.map((p, idx) =>
               p.destaque ? (
                 <div key={p.nome} className="flex flex-col gap-[18px] bg-aco-900 px-[26px] py-7">
                   <div className="flex items-center justify-between gap-3">
@@ -449,6 +484,7 @@ export default function LandingPage() {
                     {p.preco}
                     <span className="ml-1 text-[16px] font-normal text-aco-300">{p.periodo}</span>
                   </p>
+                  <p className="-mt-2 text-[14px] leading-snug text-papel/80">{PARA_QUEM[idx]}</p>
                   <ul className="flex-1 space-y-2.5 text-[15px] text-aco-200">
                     {p.recursos.map((r) => (
                       <li key={r} className="flex gap-2.5">
@@ -477,6 +513,7 @@ export default function LandingPage() {
                     {p.preco}
                     <span className="ml-1 text-[16px] font-normal text-cinza-600">{p.periodo}</span>
                   </p>
+                  <p className="-mt-2 text-[14px] leading-snug text-cinza-700">{PARA_QUEM[idx]}</p>
                   <ul className="flex-1 space-y-2.5 text-[15px] text-cinza-800">
                     {p.recursos.map((r) => (
                       <li key={r} className="flex gap-2.5">
@@ -495,6 +532,11 @@ export default function LandingPage() {
               ),
             )}
           </div>
+
+          <h3 className="mb-4 mt-14 font-display text-[25px] font-semibold text-tinta lg:text-[30px]">
+            O que cada plano faz
+          </h3>
+          <TabelaPlanos />
         </div>
       </section>
 

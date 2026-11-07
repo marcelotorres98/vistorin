@@ -417,6 +417,343 @@ export const MODELOS: ModeloLaudo[] = [
       },
     ],
   },
+  {
+    slug: "vistoria-de-entrega-de-imovel",
+    tipoApp: "entrega-imovel",
+    nomeCurto: "Entrega de Imóvel",
+    h1: "Modelo de laudo de vistoria de entrega de imóvel",
+    tituloSeo: "Modelo de Laudo de Vistoria de Entrega de Imóvel — estrutura e checklist",
+    descricao:
+      "Estrutura completa de um laudo de vistoria de entrega ou devolução de imóvel: estado de cada sistema, leituras de medidores, chaves, fichas com fotos e os erros que geram disputa. Para engenheiros e arquitetos.",
+    intro: [
+      "O laudo de vistoria de entrega registra o estado do imóvel no dia em que ele muda de mãos — no início ou no fim de uma locação, numa compra e venda ou na entrega de uma obra. É o documento que responde, meses depois, à pergunta \"isso já estava assim?\".",
+      "Na locação, ele é a base da comparação entre a entrada e a saída do inquilino. Na entrega de obra, registra o que o proprietário recebeu e o que ficou pendente. Abaixo está a estrutura completa, um exemplo de ficha redigida e os erros que mais geram disputa.",
+    ],
+    quandoUsar: [
+      "Início de locação: registro do estado em que o imóvel foi entregue ao inquilino.",
+      "Fim de locação: comparação com a vistoria de entrada para apurar danos além do desgaste natural.",
+      "Compra e venda: registro do estado do imóvel na transferência da posse.",
+      "Entrega de obra: registro do que foi recebido e das pendências a corrigir pela construtora.",
+    ],
+    baseNormativa: [
+      "Lei do Inquilinato (Lei nº 8.245/1991): o locador deve fornecer, se o locatário pedir, descrição minuciosa do estado do imóvel na entrega, com referência aos defeitos existentes (art. 22, V); o locatário deve restituí-lo no estado em que o recebeu, salvo as deteriorações do uso normal (art. 23, III). O laudo de entrada é o que torna essa comparação objetiva.",
+      "Na entrega de obra, o desempenho esperado dos sistemas da edificação é referenciado pela ABNT NBR 15575. Não existe norma ABNT específica para o laudo de vistoria de entrega: valem as boas práticas de vistoria — registro objetivo, fotos identificadas e data clara.",
+    ],
+    estrutura: [
+      {
+        secao: "Dados do solicitante e do imóvel",
+        conteudo:
+          "Solicitante, endereço, data da vistoria, responsável técnico com CREA/CAU e ART/RRT, e a finalidade: entrada, devolução, compra e venda ou entrega de obra.",
+      },
+      {
+        secao: "Introdução, objetivo e metodologia",
+        conteudo:
+          "Para que serve o registro e como a vistoria foi feita: inspeção visual dos ambientes acessíveis, com registro fotográfico e avaliação do estado de conservação.",
+      },
+      {
+        secao: "Caracterização do imóvel",
+        conteudo:
+          "Tipo de imóvel, pavimentos, área privativa e o estado de cada sistema — pintura interna e externa, pisos, esquadrias, instalações elétricas e hidráulicas, cobertura e área externa —, além das chaves entregues e das leituras do hidrômetro e do medidor de energia.",
+      },
+      {
+        secao: "Quadro-resumo das ocorrências",
+        conteudo: "Tabela com todas as ocorrências registradas, o sistema afetado e, quando cabível, o grau de risco.",
+      },
+      {
+        secao: "Fichas das ocorrências",
+        conteudo:
+          "Uma ficha por ocorrência: título, ambiente, constatação, recomendação e fotos com legenda numerada. É a parte que será comparada na próxima vistoria.",
+      },
+      {
+        secao: "Conclusão",
+        conteudo:
+          "Síntese do estado do imóvel na data da vistoria e das pendências registradas, sem extrapolar o que as fichas mostram.",
+      },
+      {
+        secao: "Limitações e ressalvas",
+        conteudo:
+          "Ambientes não acessados, instalações não testadas (\"não testado\" é diferente de \"funcionando\") e itens fora do escopo.",
+      },
+      {
+        secao: "Encerramento e assinatura",
+        conteudo: "Local, data, nome, registro profissional e ART/RRT.",
+      },
+    ],
+    ficha: {
+      titulo: "Porcelanatos trincados na cozinha",
+      contexto: "Revestimentos · cozinha, junto à pia",
+      grau: "Mínimo",
+      constatacao:
+        "Foram observadas três peças de porcelanato trincadas no piso da cozinha, nas proximidades da pia, com emissão de som oco à percussão.",
+      diagnostico:
+        "Trincamento de placas de porcelanato associado à perda de aderência entre o revestimento e a base de assentamento, evidenciada pela resposta sonora oca à percussão.",
+      recomendacao:
+        "Remover as três placas trincadas e o material de assentamento sem aderência. Regularizar a base e reassentar peças compatíveis, com argamassa colante adequada ao porcelanato e rejuntamento das juntas.",
+      nota: "Redigida pelo Vistorin a partir da anotação de campo \"piso da cozinha com 3 peças de porcelanato trincadas perto da pia, som oco quando bate\". A IA também perguntou se há peças de reposição compatíveis — informação que ela não tinha como saber.",
+    },
+    errosComuns: [
+      {
+        erro: "Escrever \"bom estado\" sem detalhar",
+        porque:
+          "Na devolução, \"bom estado\" na entrada não prova nada sobre um risco no piso da sala. Cada ocorrência precisa de local, descrição e foto.",
+      },
+      {
+        erro: "Confundir \"não testado\" com \"funcionando\"",
+        porque:
+          "Se o chuveiro não foi ligado, o laudo deve dizer que não foi testado. Afirmar que funciona sem testar transfere uma responsabilidade que não é sua.",
+      },
+      {
+        erro: "Esquecer medidores e chaves",
+        porque:
+          "Leituras de água e energia e a relação de chaves e controles entregues encerram discussões sobre consumo e acesso que nada têm de técnicas.",
+      },
+      {
+        erro: "Fotos genéricas do ambiente",
+        porque:
+          "Uma foto da sala inteira não mostra a mancha no rodapé. Registre a visão geral e o detalhe de cada ocorrência, com legenda.",
+      },
+    ],
+    faq: [
+      {
+        p: "Vistoria de entrega de imóvel precisa ser feita por engenheiro?",
+        r: "Na locação, a lei não exige profissional habilitado para a descrição do estado do imóvel. Mas um laudo assinado por engenheiro ou arquiteto, com ART ou RRT, tem peso técnico muito maior numa disputa — e é indispensável na entrega de obra.",
+      },
+      {
+        p: "Qual a diferença entre desgaste natural e dano?",
+        r: "Desgaste natural é a deterioração esperada pelo uso normal ao longo do tempo, como pintura envelhecida. Dano é o que vai além disso, como furos, quebras e manchas por mau uso. A comparação com o laudo de entrada é o que permite separar um do outro.",
+      },
+      {
+        p: "O laudo de entrega pode ser usado também na devolução?",
+        r: "O ideal é fazer as duas vistorias com a mesma estrutura: a de saída compara item a item com a de entrada. No Vistorin, a finalidade da vistoria (entrega, devolução, compra e venda ou entrega de obra) fica registrada no documento.",
+      },
+    ],
+  },
+  {
+    slug: "laudo-de-patologias",
+    tipoApp: "laudo-patologias",
+    nomeCurto: "Laudo de Patologias",
+    h1: "Modelo de laudo de patologias na construção civil",
+    tituloSeo: "Modelo de Laudo de Patologias — diagnóstico, causa e recuperação",
+    descricao:
+      "Estrutura completa de um laudo de patologias da construção: caracterização, ensaios, fichas com diagnóstico, causa provável e recuperação, com um exemplo redigido. Para engenheiros e arquitetos.",
+    intro: [
+      "O laudo de patologias investiga manifestações patológicas específicas — fissuras, infiltrações, desplacamentos, corrosão de armaduras — para responder três perguntas: o que está acontecendo, por que está acontecendo e como corrigir.",
+      "É mais profundo que um laudo de constatação, que registra o estado em uma data, e mais focado que uma inspeção predial, que avalia a edificação inteira. Abaixo está a estrutura completa, um exemplo de ficha com diagnóstico e causa provável e os erros que mais enfraquecem esse tipo de laudo.",
+    ],
+    quandoUsar: [
+      "Investigação de fissuras, trincas, infiltrações ou desplacamentos com origem desconhecida.",
+      "Subsídio para projeto de recuperação ou reforço de um elemento construtivo.",
+      "Discussões sobre vícios construtivos entre proprietário, condomínio e construtora.",
+      "Aprofundamento de anomalias apontadas numa inspeção predial.",
+    ],
+    baseNormativa: [
+      "Os trabalhos seguem os princípios das perícias de engenharia na construção civil — como os da ABNT NBR 13752 — e da engenharia diagnóstica.",
+      "As normas de referência dependem do elemento afetado: ABNT NBR 6118 para estruturas de concreto (durabilidade e cobrimento das armaduras), ABNT NBR 9575 para impermeabilização e ABNT NBR 15575 para o desempenho dos sistemas. O laudo deve citar só as que de fato fundamentam a análise.",
+    ],
+    estrutura: [
+      {
+        secao: "Dados do solicitante e da edificação",
+        conteudo:
+          "Solicitante, endereço, data da vistoria, responsável técnico com CREA/CAU e ART/RRT.",
+      },
+      {
+        secao: "Introdução, objetivo e metodologia",
+        conteudo:
+          "O que motivou a investigação e como foi feita: inspeção visual detalhada e os ensaios e instrumentos utilizados — percussão, fissurômetro, medidor de umidade, termografia, fenolftaleína, pacômetro, esclerometria.",
+      },
+      {
+        secao: "Caracterização da edificação",
+        conteudo:
+          "Tipo de edificação, elementos afetados, manifestações identificadas, grau de deterioração geral, hipótese de causa principal e normas de referência.",
+      },
+      {
+        secao: "Quadro-resumo das manifestações",
+        conteudo: "Tabela com cada manifestação, o sistema afetado e o grau de risco.",
+      },
+      {
+        secao: "Fichas das manifestações",
+        conteudo:
+          "Uma ficha por manifestação: constatação, diagnóstico (o mecanismo que produz o sintoma), causa provável, recomendação de recuperação, grau de risco e fotos numeradas.",
+      },
+      {
+        secao: "Plano de prioridades de intervenção",
+        conteudo:
+          "As intervenções ordenadas pela criticidade, com prazo recomendado — o que isolar já e o que pode ser programado.",
+      },
+      {
+        secao: "Conclusão",
+        conteudo:
+          "Síntese do quadro patológico, das causas apuradas e das intervenções prioritárias, coerente com as fichas.",
+      },
+      {
+        secao: "Limitações e ressalvas",
+        conteudo:
+          "Ensaios não realizados, áreas não acessadas e causas que dependem de investigação complementar.",
+      },
+      {
+        secao: "Encerramento e assinatura",
+        conteudo: "Local, data, nome, registro profissional e ART/RRT.",
+      },
+    ],
+    ficha: {
+      titulo: "Descolamento de placas cerâmicas na fachada",
+      contexto: "Revestimentos · fachada norte, 3º andar",
+      grau: "Crítico",
+      constatacao:
+        "Na fachada norte, no 3º andar, observou-se descolamento de placas cerâmicas, com queda prévia de algumas peças e ausência de rejuntamento em vários pontos. A percussão indicou som cavo em toda a faixa inspecionada.",
+      diagnostico:
+        "Desplacamento do revestimento cerâmico de fachada, decorrente da perda de aderência entre as placas cerâmicas e sua camada de assentamento. O som cavo evidencia a existência de vazios ou de regiões sem aderência no sistema de revestimento.",
+      causa:
+        "Deficiência de aderência do revestimento, associada à degradação ou ausência do rejuntamento em diversos pontos, condição que favorece o ingresso de água e a perda progressiva de aderência das placas.",
+      recomendacao:
+        "Isolar a área sujeita à queda de placas e remover as peças soltas ou com som cavo, incluindo a recomposição das camadas de assentamento comprometidas. Reassentar o revestimento cerâmico e executar o rejuntamento integral das juntas.",
+      nota: "Redigida pelo Vistorin (plano Perito, com causa provável) a partir da anotação \"fachada com cerâmica descolando em placas no 3o andar, já caíram algumas peças, junta sem rejunte em vários pontos, percussão com som cavo em toda a faixa\". O grau crítico — queda de peças sobre quem passa — é do engenheiro, não da IA.",
+    },
+    errosComuns: [
+      {
+        erro: "Diagnóstico que repete o sintoma",
+        porque:
+          "\"Fissura causada por fissuração\" não diagnostica nada. O diagnóstico explica o mecanismo: o que gera a tensão, a umidade ou a perda de aderência que produz o sintoma.",
+      },
+      {
+        erro: "Causa afirmada sem ensaio",
+        porque:
+          "\"Carbonatação do concreto\" sem o ensaio de fenolftaleína é hipótese. Registre como causa provável e indique o ensaio que a confirmaria.",
+      },
+      {
+        erro: "Recomendação genérica",
+        porque:
+          "\"Recuperar o elemento\" não orienta ninguém. A recomendação diz o que remover, o que tratar e com que sistema recompor — ou que um projeto de recuperação é necessário.",
+      },
+      {
+        erro: "Normas citadas por enfeite",
+        porque:
+          "Uma lista de dez NBRs que não aparecem na análise enfraquece o laudo. Cite as normas que de fato sustentam o diagnóstico ou a recomendação.",
+      },
+    ],
+    faq: [
+      {
+        p: "Qual a diferença entre laudo de patologias e inspeção predial?",
+        r: "A inspeção predial avalia a edificação como um todo e prioriza as ações de manutenção. O laudo de patologias investiga manifestações específicas a fundo: mecanismo, causa e solução de recuperação.",
+      },
+      {
+        p: "Quais ensaios são necessários num laudo de patologias?",
+        r: "Depende da manifestação. Percussão para revestimentos, fissurômetro para monitorar trincas, medidor de umidade e termografia para infiltrações, fenolftaleína e pacômetro para estruturas de concreto. O laudo registra os que foram feitos e, nas limitações, os que não foram.",
+      },
+      {
+        p: "O laudo de patologias precisa de ART ou RRT?",
+        r: "Sim. Deve ser assinado por profissional habilitado, com ART (CREA) ou RRT (CAU).",
+      },
+      {
+        p: "A IA do Vistorin define a causa da patologia?",
+        r: "Ela sugere uma causa provável a partir da sua anotação e das fotos (plano Perito), e pergunta o que falta em vez de supor. Você revisa e decide o texto final; o grau de risco é sempre atribuído por você.",
+      },
+    ],
+  },
+  {
+    slug: "relatorio-fotografico",
+    tipoApp: "relatorio-fotografico",
+    nomeCurto: "Relatório Fotográfico",
+    h1: "Modelo de relatório fotográfico de engenharia",
+    tituloSeo: "Modelo de Relatório Fotográfico de Obra e Vistoria — estrutura e exemplo",
+    descricao:
+      "Como montar um relatório fotográfico técnico de obra ou vistoria: finalidade, abrangência, fichas com fotos legendadas e comentário técnico. Exemplo redigido. Para engenheiros e arquitetos.",
+    intro: [
+      "O relatório fotográfico registra visualmente, e de forma técnica, as condições de uma obra, edificação ou situação em uma data. É o documento do acompanhamento mensal ao cliente, da medição de etapa, do registro antes de uma intervenção.",
+      "O que o separa de uma pasta de fotos é a organização: cada imagem numerada, com legenda que diz o que mostra e onde, e um comentário técnico quando há algo a apontar. Abaixo está a estrutura completa e um exemplo de ficha redigida.",
+    ],
+    quandoUsar: [
+      "Acompanhamento periódico de obra para o cliente ou investidor.",
+      "Registro de etapa concluída — fundação, estrutura, alvenaria, cobertura, acabamento.",
+      "Documentação do estado de um local antes de uma intervenção.",
+      "Complemento visual de outros laudos e pareceres.",
+    ],
+    baseNormativa: [
+      "Não existe norma ABNT específica para relatório fotográfico. O valor do documento está na identificação de cada imagem — número, local, data — e na objetividade dos comentários técnicos.",
+      "Quando o relatório aponta uma não conformidade de execução, as normas do serviço correspondente — como a ABNT NBR 6118 para estruturas de concreto — podem fundamentar o comentário.",
+    ],
+    estrutura: [
+      {
+        secao: "Dados do solicitante e do local",
+        conteudo:
+          "Solicitante, endereço da obra ou do imóvel, data do registro, responsável técnico com CREA/CAU e ART/RRT.",
+      },
+      {
+        secao: "Introdução, objetivo e metodologia",
+        conteudo:
+          "Finalidade do relatório e como o registro foi feito: inspeção visual e fotográfica sistemática, com legenda técnica de cada imagem.",
+      },
+      {
+        secao: "Caracterização",
+        conteudo:
+          "Finalidade, etapa da obra quando houver e abrangência do registro — área interna, externa, fachada, cobertura, infraestrutura, detalhes construtivos.",
+      },
+      {
+        secao: "Quadro-resumo",
+        conteudo: "Tabela com os itens registrados e o sistema de cada um — o índice do relatório.",
+      },
+      {
+        secao: "Fichas do registro",
+        conteudo:
+          "Uma ficha por item registrado: título, local, descrição técnica, recomendação quando houver algo a corrigir e as fotos numeradas com legenda.",
+      },
+      {
+        secao: "Conclusão",
+        conteudo: "Síntese do que foi registrado e dos pontos que pedem atenção até o próximo relatório.",
+      },
+      {
+        secao: "Limitações e ressalvas",
+        conteudo: "Áreas não acessadas e o caráter visual do registro.",
+      },
+      {
+        secao: "Encerramento e assinatura",
+        conteudo: "Local, data, nome, registro profissional e ART/RRT.",
+      },
+    ],
+    ficha: {
+      titulo: "Ninhos de concretagem na viga V5",
+      contexto: "Estrutura · pavimento térreo, face inferior da viga V5",
+      grau: "Médio",
+      constatacao:
+        "No pavimento térreo, a concretagem da laje encontra-se concluída, com o escoramento mantido. Observam-se ninhos de concretagem na face inferior da viga V5.",
+      diagnostico:
+        "Falha de concretagem caracterizada por vazios no concreto endurecido, decorrentes do preenchimento e do adensamento insuficientes da mistura na região afetada.",
+      recomendacao:
+        "Delimitar a extensão e a profundidade dos ninhos de concretagem e remover o concreto desagregado ou sem aderência. Executar o reparo da viga V5 conforme procedimento técnico de recuperação estrutural, previamente definido para as condições verificadas.",
+      nota: "Redigida pelo Vistorin a partir da anotação \"concretagem da laje do térreo concluída, escoramento ainda no lugar, ninhos de concretagem na face inferior da viga V5\". Antes de fechar o texto, a IA perguntou a extensão e a profundidade dos ninhos e se havia armadura exposta.",
+    },
+    errosComuns: [
+      {
+        erro: "Fotos sem legenda",
+        porque:
+          "Uma foto sem número, local e descrição não serve como registro: ninguém sabe dizer depois de onde ela é.",
+      },
+      {
+        erro: "Legenda que descreve a foto, não o fato",
+        porque:
+          "\"Foto da viga\" não diz nada. \"Ninhos de concretagem na face inferior da viga V5, pavimento térreo\" é registro.",
+      },
+      {
+        erro: "Comentário técnico ausente onde há problema",
+        porque:
+          "Se a foto mostra uma não conformidade, o relatório precisa apontá-la e recomendar a correção. Fotografar e calar transfere a responsabilidade para quem assina.",
+      },
+    ],
+    faq: [
+      {
+        p: "Relatório fotográfico precisa de ART ou RRT?",
+        r: "Quando é um serviço técnico prestado por engenheiro ou arquiteto, sim: a ART (CREA) ou o RRT (CAU) registra a responsabilidade pelo documento.",
+      },
+      {
+        p: "Quantas fotos deve ter um relatório fotográfico?",
+        r: "Não há número mínimo. Cada item relevante precisa de pelo menos uma foto de contexto e uma de detalhe, todas numeradas e legendadas.",
+      },
+      {
+        p: "O Vistorin legenda as fotos automaticamente?",
+        r: "Nos planos Profissional e Perito, a assistência sugere a legenda técnica de cada foto. Você revisa e ajusta antes de emitir.",
+      },
+    ],
+  },
 ];
 
 export function buscarModelo(slug: string): ModeloLaudo | undefined {

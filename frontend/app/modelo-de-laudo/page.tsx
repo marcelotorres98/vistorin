@@ -7,7 +7,7 @@ import { PublicoHeader, PublicoFooter } from "@/components/shared/PublicoHeader"
 export const metadata: Metadata = {
   title: "Modelos de laudo técnico de engenharia — estrutura e exemplos | Vistorin",
   description:
-    "Modelos de laudo de inspeção predial, vistoria cautelar e laudo de constatação: estrutura seção por seção, exemplo de ficha de anomalia e erros comuns. Para engenheiros e arquitetos.",
+    "Modelos de laudo de inspeção predial, vistoria cautelar, constatação, entrega de imóvel, patologias e relatório fotográfico: estrutura seção por seção, exemplo de ficha de anomalia e erros comuns. Para engenheiros e arquitetos.",
   alternates: { canonical: "/modelo-de-laudo" },
 };
 
