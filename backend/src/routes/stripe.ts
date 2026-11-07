@@ -36,7 +36,8 @@ stripeRouter.post("/create-checkout-session", comUsuario, async (req, res) => {
         : { customer_email: usuario.email }),
       metadata: { usuarioId: usuario.id, plano: parse.data.plano },
       subscription_data: { metadata: { usuarioId: usuario.id, plano: parse.data.plano } },
-      success_url: `${FRONTEND()}/dashboard?upgrade=success`,
+      // plano e sessão vão na URL para a conversão de assinatura no Analytics.
+      success_url: `${FRONTEND()}/dashboard?upgrade=success&plano=${parse.data.plano}&sessao={CHECKOUT_SESSION_ID}`,
       cancel_url: `${FRONTEND()}/configuracoes`,
     });
     res.json({ url: session.url });

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Barlow, Barlow_Condensed } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Analytics } from "@vercel/analytics/react";
+import Script from "next/script";
 import { Toaster } from "sonner";
 import "./globals.css";
 
@@ -58,6 +59,19 @@ export default function RootLayout({
           {children}
           <Toaster richColors position="top-right" />
           <Analytics />
+          {/* Tag do Google (GA4 via contêiner GTM-PDD42PBJ). afterInteractive:
+              carrega depois que a página fica utilizável, sem atrasar o app. */}
+          <Script id="google-tag-init" strategy="afterInteractive">
+            {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+window.gtag = gtag;
+gtag('js', new Date());`}
+          </Script>
+          <Script
+            id="google-tag"
+            src="https://www.googletagmanager.com/gtm.js?id=GTM-PDD42PBJ"
+            strategy="afterInteractive"
+          />
         </body>
       </html>
     </ClerkProvider>

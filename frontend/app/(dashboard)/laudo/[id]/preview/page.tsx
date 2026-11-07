@@ -24,6 +24,7 @@ import {
 } from "@/lib/criticidade";
 import { cn } from "@/lib/utils";
 import { useApi } from "@/lib/useApi";
+import { evento } from "@/lib/analytics";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -86,6 +87,7 @@ export default function PreviewPage() {
         toast.success("Revisão emitida.");
       } else {
         toast.success("PDF gerado.");
+        evento("laudo_gerado", { tipo_laudo: laudo?.tipo ?? "", plano: plano ?? "" });
       }
     } catch (err) {
       // 422 = guard de consistência: mostra o que precisa ser corrigido.

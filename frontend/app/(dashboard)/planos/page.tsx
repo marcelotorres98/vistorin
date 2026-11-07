@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Check, Minus } from "lucide-react";
 import type { Plano } from "@/types/laudo";
 import { useApi } from "@/lib/useApi";
+import { evento, PRECO_PLANO } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -130,6 +131,7 @@ export default function PlanosPage() {
       const { url } = await api.post<{ url: string }>("/api/stripe/create-checkout-session", {
         plano: p,
       });
+      evento("begin_checkout", { currency: "BRL", value: PRECO_PLANO[p], items: [{ item_name: p }] });
       window.location.href = url;
     } catch {
       toast.error("Não foi possível iniciar o checkout.");

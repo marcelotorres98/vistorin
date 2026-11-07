@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { ImagePlus, Loader2, Trash2 } from "lucide-react";
 import type { Plano } from "@/types/laudo";
 import { useApi } from "@/lib/useApi";
+import { evento, PRECO_PLANO } from "@/lib/analytics";
 import { uploadFoto } from "@/lib/cloudinary";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -112,6 +113,7 @@ export default function ConfiguracoesPage() {
     setRedirecionando(true);
     try {
       const { url } = await api.post<{ url: string }>("/api/stripe/create-checkout-session", { plano });
+      evento("begin_checkout", { currency: "BRL", value: PRECO_PLANO[plano], items: [{ item_name: plano }] });
       window.location.href = url;
     } catch {
       toast.error("Não foi possível iniciar o checkout. Verifique a configuração do Stripe.");

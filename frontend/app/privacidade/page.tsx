@@ -15,7 +15,7 @@ export default function PrivacidadePage() {
         <h1 className="mt-6 font-display text-[32px] font-semibold tracking-[-0.02em] text-tinta">
           Política de Privacidade
         </h1>
-        <p className="mt-1 text-sm text-cinza-600">Última atualização: junho de 2026</p>
+        <p className="mt-1 text-sm text-cinza-600">Última atualização: novembro de 2026</p>
 
         <div className="mt-8 space-y-6 text-[15px] leading-relaxed text-ink">
           <section>
@@ -30,9 +30,10 @@ export default function PrivacidadePage() {
           <section>
             <h2 className="font-display font-semibold text-tinta">2. Uso dos dados</h2>
             <p className="mt-2">
-              Os dados são utilizados exclusivamente para a prestação do serviço — geração e
-              armazenamento dos seus laudos. Não compartilhamos seus dados com terceiros para fins de
-              marketing nem os vendemos.
+              Os dados são utilizados para a prestação do serviço — geração e armazenamento dos seus
+              laudos — e, de forma agregada, para medir o uso do site e o resultado das nossas
+              campanhas (item 4). Não vendemos seus dados, e o conteúdo dos seus laudos nunca é
+              usado para publicidade.
             </p>
           </section>
 
@@ -41,16 +42,33 @@ export default function PrivacidadePage() {
             <p className="mt-2">
               Os dados dos laudos são armazenados em banco de dados gerenciado (Supabase) e as imagens
               em serviço de mídia (Cloudinary). A autenticação é gerida pelo Clerk. O processamento de
-              texto por IA utiliza a OpenRouter, recebendo apenas o conteúdo necessário para o
-              enriquecimento solicitado.
+              texto e de fotos por IA utiliza a OpenRouter, recebendo apenas o conteúdo necessário
+              para a redação solicitada. Os pagamentos são processados pelo Stripe; não armazenamos
+              dados de cartão.
             </p>
           </section>
 
           <section>
-            <h2 className="font-display font-semibold text-tinta">4. Seus direitos</h2>
+            <h2 className="font-display font-semibold text-tinta">4. Cookies e métricas de uso</h2>
+            <p className="mt-2">
+              Usamos o Google Analytics (Google) e o Vercel Analytics para entender como o site é
+              usado — páginas visitadas, origem do acesso e ações como cadastro, assinatura e
+              geração de laudo —, e para medir o resultado de anúncios. O Google Analytics grava
+              cookies no seu navegador para isso. Essas ferramentas não recebem o conteúdo dos seus
+              laudos, as fotos nem os dados dos seus clientes. Você pode bloquear ou apagar cookies
+              nas configurações do seu navegador.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="font-display font-semibold text-tinta">5. Seus direitos</h2>
             <p className="mt-2">
               Você pode acessar, corrigir e solicitar a exclusão dos seus dados a qualquer momento.
-              Para exclusão da conta e dos dados associados, entre em contato pelo e-mail de suporte.
+              Para exclusão da conta e dos dados associados, escreva para{" "}
+              <a href="mailto:contato@vistorin.com.br" className="text-accent underline">
+                contato@vistorin.com.br
+              </a>
+              .
             </p>
           </section>
         </div>

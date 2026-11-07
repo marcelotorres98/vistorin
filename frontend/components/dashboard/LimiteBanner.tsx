@@ -6,8 +6,11 @@ import { toast } from "sonner";
 import { AlertTriangle } from "lucide-react";
 import type { Plano } from "@/types/laudo";
 import { useApi } from "@/lib/useApi";
+import { eventoUmaVez, PRECO_PLANO } from "@/lib/analytics";
 
 interface MeResposta {
+  id: string;
+  criadoEm?: string;
   plano: Plano;
   laudosMes: number;
   mesReferencia?: string | null;
@@ -21,11 +24,24 @@ export function LimiteBanner() {
   useEffect(() => {
     if (typeof window !== "undefined" && window.location.search.includes("upgrade=success")) {
       toast.success("Assinatura ativada! Bem-vindo ao novo plano.");
+      // Conversão de assinatura, uma vez por sessão de checkout do Stripe.
+      const q = new URLSearchParams(window.location.search);
+      const plano = q.get("plano") ?? "";
+      eventoUmaVez(`vistorin_purchase_${q.get("sessao") ?? Date.now()}`, "purchase", {
+        currency: "BRL",
+        value: PRECO_PLANO[plano] ?? 0,
+        transaction_id: q.get("sessao") ?? undefined,
+        items: [{ item_name: plano || "assinatura", price: PRECO_PLANO[plano] ?? 0, quantity: 1 }],
+      });
       window.history.replaceState({}, "", "/dashboard");
     }
     api
       .get<MeResposta>("/api/usuarios/me")
       .then((me) => {
+        // Conversão de cadastro: conta criada há pouco, contada uma vez.
+        if (me.criadoEm && Date.now() - new Date(me.criadoEm).getTime() < 30 * 60_000) {
+          eventoUmaVez(`vistorin_signup_${me.id}`, "sign_up", { method: "clerk" });
+        }
         const mesAtual = new Date().toISOString().slice(0, 7);
         const limite = me.limites?.laudosPorMes;
         const usados = me.mesReferencia === mesAtual ? me.laudosMes : 0;
