@@ -167,3 +167,28 @@ test("sem texto, a redação parte das fotos e pede uma legenda por foto", async
   assert.ok(m.includes("a constatação parte apenas das fotos"));
   assert.ok(m.includes(`Fotos anexadas: ${MAX_FOTOS}`));
 });
+
+// --- sumário -----------------------------------------------------------------
+
+const cincoComTitulo = () =>
+  [1, 2, 3, 4, 5].map((n) => ({
+    id: `a${n}`,
+    titulo: `Titulo da anomalia ${n}`,
+    texto: `descricao longa da anomalia numero ${n} que nao deve aparecer no sumario`,
+    criticidade: "minimo",
+    imagemUrl: n === 1 ? "https://x/foto.jpg" : undefined,
+  }));
+
+test("sumário usa o título da anomalia, não a descrição cortada", () => {
+  const html = montarHTML(laudo(cincoComTitulo()), "PERITO", null);
+  const sumario = html.slice(html.indexOf("<h2>Sumário</h2>"), html.indexOf("</table>", html.indexOf("<h2>Sumário</h2>")));
+  assert.ok(sumario.includes("Anomalia 01 — Titulo da anomalia 1"));
+  assert.ok(!sumario.includes("descricao longa"));
+});
+
+test("sumário não lista Anexo Fotográfico que o documento não tem", () => {
+  const html = montarHTML(laudo(cincoComTitulo()), "PERITO", null);
+  const sumario = html.slice(html.indexOf("<h2>Sumário</h2>"), html.indexOf("</table>", html.indexOf("<h2>Sumário</h2>")));
+  assert.ok(!sumario.includes("Anexo Fotográfico"));
+  assert.ok(!html.includes("<h2>Anexo Fotográfico</h2>"));
+});

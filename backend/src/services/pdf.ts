@@ -661,7 +661,12 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
             if (s.titulo !== "Constatações") return linha;
             const subs = observacoes
               .map((o, j) => {
-                const resumo = (o.textoEnriquecido || o.texto || "").slice(0, 40);
+                // v5: o título da anomalia, como no quadro-resumo e na ficha
+                // (antes saía o começo da descrição cortado no meio).
+                const resumo =
+                  versao >= 5
+                    ? cap(resumirAnomalia(o))
+                    : (o.textoEnriquecido || o.texto || "").slice(0, 40);
                 const rotulo = FLAG_ANOMALIA_NUMERADA
                   ? `Anomalia ${String(j + 1).padStart(2, "0")}`
                   : `Observação ${j + 1}`;
@@ -671,7 +676,9 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
             return linha + subs;
           })
           .join("")}${
-          temFotos ? `<tr><td>Anexo Fotográfico</td></tr>` : ""
+          // O anexo só existe no layout anterior (sem FLAG_PDF_V2): no atual as
+          // fotos ficam em cada ficha, e o sumário listava uma seção inexistente.
+          temFotos && (!FLAG_PDF_V2 || versao < 5) ? `<tr><td>Anexo Fotográfico</td></tr>` : ""
         }</table>`
       : "";
 

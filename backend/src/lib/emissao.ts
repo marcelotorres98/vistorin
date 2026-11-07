@@ -34,8 +34,10 @@ import { normalizarCriticidade, ROTULO } from "./criticidade.js";
  * v4: o PDF imprime todo campo que o perito preencheu, em qualquer plano (o
  * plano limita a redação automática, não o documento); textos fixos sem
  * afirmações não verificadas (textosFixos v2). Emissões < 4 seguem a regra antiga.
+ * v5: sumário com o título de cada anomalia e sem "Anexo Fotográfico" no layout
+ * atual (as fotos ficam nas fichas). Emissões < 5 mantêm o sumário com que saíram.
  */
-export const LAYOUT_VERSION = 4;
+export const LAYOUT_VERSION = 5;
 
 /**
  * Versão da escala de grau de risco vigente na emissão.
