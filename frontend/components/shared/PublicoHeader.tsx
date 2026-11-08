@@ -62,9 +62,31 @@ export function ContatoRodape() {
       >
         {EMAIL_CONTATO}
       </a>
+      <span className="mt-1 block">
+        Acompanhe o Vistorin:{" "}
+        {REDES.map((r, i) => (
+          <span key={r.href}>
+            {i > 0 && " · "}
+            <a
+              href={r.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-papel underline underline-offset-2 hover:text-aco-100"
+            >
+              {r.nome}
+            </a>
+          </span>
+        ))}
+      </span>
     </p>
   );
 }
+
+/** Perfis oficiais — também vão no `sameAs` do JSON-LD da landing. */
+export const REDES = [
+  { nome: "Instagram", href: "https://www.instagram.com/vistorinbr/" },
+  { nome: "YouTube", href: "https://www.youtube.com/@Vistorin" },
+];
 
 export function PublicoFooter() {
   return (

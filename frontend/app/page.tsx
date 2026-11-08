@@ -4,7 +4,7 @@ import { templates } from "@/lib/templates";
 import { IconeLaudo } from "@/components/laudo/IconesLaudo";
 import { LockupVistorin, MarcaVistorin } from "@/components/shared/Marca";
 import { Blueprint } from "@/components/ui/blueprint";
-import { ContatoRodape } from "@/components/shared/PublicoHeader";
+import { ContatoRodape, REDES } from "@/components/shared/PublicoHeader";
 import { TabelaPlanos } from "@/components/shared/TabelaPlanos";
 import { PARA_QUEM } from "@/lib/planos";
 import { VideoYoutube } from "@/components/shared/VideoYoutube";
@@ -159,6 +159,7 @@ const jsonLd = {
       name: "Vistorin",
       url: "https://vistorin.com.br",
       logo: "https://vistorin.com.br/og.png",
+      sameAs: REDES.map((r) => r.href),
     },
     {
       "@type": "SoftwareApplication",
