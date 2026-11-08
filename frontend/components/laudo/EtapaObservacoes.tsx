@@ -5,7 +5,7 @@ import { AlertTriangle, Loader2, Plus, RefreshCw, Sparkles } from "lucide-react"
 import { toast } from "sonner";
 import type { ObservacaoItem, Plano, Template } from "@/types/laudo";
 import { useApi } from "@/lib/useApi";
-import { uploadFoto } from "@/lib/cloudinary";
+import { uploadFotoVistoria } from "@/lib/cloudinary";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { AutoTextarea } from "@/components/ui/auto-textarea";
@@ -389,7 +389,7 @@ export function EtapaObservacoes({
 
   async function enviarFoto(id: string, files: File[]) {
     try {
-      const urls = await Promise.all(files.map(uploadFoto));
+      const urls = await Promise.all(files.map(uploadFotoVistoria));
       const arr = aplicar((lista) =>
         lista.map((o) => {
           if (o.id !== id) return o;
