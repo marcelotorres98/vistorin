@@ -1,0 +1,80 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=Barlow:wght@400;500&display=block" rel="stylesheet">
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1080px; background: transparent; }
+  .post { width: 1080px; height: 1920px; position: relative; overflow: hidden; background: #1d2d3d; }
+  .grade { position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(181,217,253,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(181,217,253,.07) 1px, transparent 1px);
+    background-size: 90px 90px; background-position: 0 0; }
+  .vinheta { position: absolute; inset: 0; background: radial-gradient(circle 760px at 50% 46%, rgba(29,45,61,0), rgba(20,32,44,.9)); }
+  .canto { position: absolute; width: 70px; height: 70px; border: 0 solid rgba(181,217,253,.45); }
+  .c1 { left: 160px; top: 560px; border-width: 3px 0 0 3px; } .c2 { right: 160px; top: 560px; border-width: 3px 3px 0 0; }
+  .c3 { left: 160px; top: 1250px; border-width: 0 0 3px 3px; } .c4 { right: 160px; top: 1250px; border-width: 0 3px 3px 0; }
+  .centro { position: absolute; left: 0; right: 0; top: 0; height: 1920px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .marca { width: 300px; }
+  .nome { margin-top: 56px; font-family: "Barlow Condensed"; font-weight: 600; font-size: 132px; letter-spacing: .11em; color: #f2f2f3; line-height: 1; padding-left: .11em; }
+  .tag { margin-top: 22px; font-family: "Barlow Condensed"; font-weight: 500; font-size: 40px; letter-spacing: .3em; color: #b5d9fd; padding-left: .3em; }
+  /* encerramento */
+  .final .centro { justify-content: flex-start; padding-top: 520px; }
+  .final .marca { width: 230px; }
+  .final .nome { font-size: 112px; margin-top: 44px; }
+  .final .canto { display: none; }
+  .cta { margin-top: 110px; background: #f2f2f3; color: #1d2d3d; padding: 30px 64px; text-align: center; }
+  .cta b { display: block; font-family: "Barlow Condensed"; font-weight: 700; font-size: 74px; text-transform: uppercase; letter-spacing: .02em; line-height: 1; }
+  .cta span { display: block; margin-top: 10px; font-family: "Barlow"; font-size: 34px; color: #416180; }
+  .handle { margin-top: 44px; font-family: "Barlow Condensed"; font-weight: 600; font-size: 46px; letter-spacing: .08em; color: #d6ebff; }
+  /* transparente */
+  .solo { width: fit-content; height: 360px; display: flex; align-items: center; gap: 56px; padding: 0 40px; }
+  .solo svg { width: 230px; }
+  .solo .nome { margin: 0; font-size: 150px; padding: 0; }
+  .solo .tag { font-size: 44px; margin-top: 14px; padding: 0; }
+  .escura .nome { color: #1d2d3d; } .escura .tag { color: #416180; }
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <g id="m"><g transform="translate(0 1)">
+    <path d="M11.5 2h5v12h-5V2Z" stroke="#f2f2f3" stroke-width="1.2" stroke-opacity=".75" fill="none"/>
+    <path d="M12.8 4.4h2.4M12.8 6.6h2.4M12.8 8.8h2.4M12.8 11h2.4" stroke="#f2f2f3" stroke-width="1" stroke-opacity=".5"/>
+    <path d="M0 2h6.8l6.7 18L20.2 2H27L16.9 28h-6.8L0 2Z" fill="#f2f2f3"/>
+    <path d="M9.4 13.4l4.2 5.4L22.4 4.6" stroke="#5980a6" stroke-width="3.4" stroke-linecap="square" fill="none"/>
+  </g></g>
+  <g id="md"><g transform="translate(0 1)">
+    <path d="M11.5 2h5v12h-5V2Z" stroke="#1d2d3d" stroke-width="1.2" fill="none"/>
+    <path d="M12.8 4.4h2.4M12.8 6.6h2.4M12.8 8.8h2.4M12.8 11h2.4" stroke="#1d2d3d" stroke-width="1" stroke-opacity=".5"/>
+    <path d="M0 2h6.8l6.7 18L20.2 2H27L16.9 28h-6.8L0 2Z" fill="#1d2d3d"/>
+    <path d="M9.4 13.4l4.2 5.4L22.4 4.6" stroke="#5980a6" stroke-width="3.4" stroke-linecap="square" fill="none"/>
+  </g></g>
+</defs></svg>
+
+<section class="post" id="reels-abertura">
+  <div class="grade"></div><div class="vinheta"></div>
+  <div class="canto c1"></div><div class="canto c2"></div><div class="canto c3"></div><div class="canto c4"></div>
+  <div class="centro">
+    <svg class="marca" viewBox="0 0 27 30"><use href="#m"/></svg>
+    <p class="nome">VISTORIN</p>
+    <p class="tag">LAUDOS E INSPEÇÕES</p>
+  </div>
+</section>
+
+<section class="post final" id="reels-encerramento">
+  <div class="grade"></div><div class="vinheta"></div>
+  <div class="centro">
+    <svg class="marca" viewBox="0 0 27 30"><use href="#m"/></svg>
+    <p class="nome">VISTORIN</p>
+    <p class="tag">LAUDOS E INSPEÇÕES</p>
+    <div class="cta"><b>Teste grátis</b><span>link na bio · vistorin.com.br</span></div>
+    <p class="handle">@VISTORINBR</p>
+  </div>
+</section>
+
+<section class="solo" id="logo-transparente">
+  <svg viewBox="0 0 27 30"><use href="#m"/></svg>
+  <div><p class="nome">VISTORIN</p><p class="tag">LAUDOS E INSPEÇÕES</p></div>
+</section>
+<section class="solo escura" id="logo-transparente-escura">
+  <svg viewBox="0 0 27 30"><use href="#md"/></svg>
+  <div><p class="nome">VISTORIN</p><p class="tag">LAUDOS E INSPEÇÕES</p></div>
+</section>
+</body></html>

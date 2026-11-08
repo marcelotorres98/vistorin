@@ -1,0 +1,161 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500&display=block" rel="stylesheet">
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1080px; background: #000; font-family: "Barlow", sans-serif; }
+  .post { width: 1080px; height: 1920px; position: relative; overflow: hidden; background: #1d2d3d; color: #f2f2f3; }
+  .grade { position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(181,217,253,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(181,217,253,.07) 1px, transparent 1px);
+    background-size: 90px 90px; }
+  .vinheta { position: absolute; inset: 0; background: radial-gradient(ellipse 80% 60% at 50% 45%, rgba(29,45,61,0), rgba(20,32,44,.88)); }
+  /* Área segura: o Instagram cobre ~250 px no topo e ~250 px embaixo. */
+  .in { position: absolute; left: 90px; right: 90px; top: 270px; bottom: 290px; display: flex; flex-direction: column; }
+  .kicker { display: flex; align-items: center; gap: 16px; font-family: "Barlow Condensed"; font-weight: 600; font-size: 32px;
+    letter-spacing: .2em; text-transform: uppercase; color: #b5d9fd; }
+  .kicker i { display: inline-block; width: 48px; height: 3px; background: currentColor; }
+  .kicker span { margin-left: auto; color: rgba(181,217,253,.6); }
+  h2 { margin-top: 30px; font-family: "Barlow Condensed"; font-weight: 700; font-size: 104px; line-height: .95; text-transform: uppercase; }
+  h2 em { font-style: normal; color: #b5d9fd; }
+  .rodape { margin-top: auto; display: flex; align-items: center; justify-content: space-between;
+    font-family: "Barlow Condensed"; font-weight: 600; font-size: 36px; letter-spacing: .1em; color: #d6ebff; }
+  .rodape svg { width: 50px; }
+
+  /* Planos */
+  .planos { margin-top: 40px; display: flex; flex-direction: column; gap: 20px; }
+  .rodape { padding-top: 28px; }
+  #story-planos-2 h2 { margin-top: auto; }
+  .plano { padding: 28px 34px 30px; border: 2px solid rgba(181,217,253,.3); background: rgba(242,242,243,.04); }
+  .plano.dest { background: #f2f2f3; color: #1d2d3d; border-color: #f2f2f3; }
+  .plano header { display: flex; align-items: baseline; justify-content: space-between; }
+  .plano h3 { font-family: "Barlow Condensed"; font-weight: 700; font-size: 50px; text-transform: uppercase; letter-spacing: .02em; }
+  .plano .preco { font-family: "Barlow Condensed"; font-weight: 700; font-size: 58px; }
+  .plano .preco small { font-size: 30px; font-weight: 500; opacity: .7; }
+  .plano ul { margin-top: 12px; list-style: none; padding: 0; display: grid; gap: 6px; }
+  .plano li { font-size: 31px; line-height: 1.3; padding-left: 34px; position: relative; color: #d6ebff; }
+  .plano.dest li { color: #2b3f52; }
+  .plano li::before { content: ""; position: absolute; left: 2px; top: 13px; width: 14px; height: 14px; background: #5980a6; }
+  .selo { font-family: "Barlow Condensed"; font-weight: 700; font-size: 24px; letter-spacing: .14em; background: #5980a6; color: #fff;
+    padding: 4px 12px; margin-left: 16px; vertical-align: middle; }
+  .regra { margin-top: 34px; padding: 24px 30px; border-left: 6px solid #5980a6; background: rgba(89,128,166,.16);
+    font-size: 33px; line-height: 1.35; color: #d6ebff; }
+  .regra strong { color: #f2f2f3; font-weight: 500; }
+
+  /* Para quem */
+  .quem { margin-top: 60px; display: flex; flex-direction: column; gap: 34px; }
+  .quem div { padding-left: 34px; border-left: 6px solid #5980a6; }
+  .quem div.dest { border-color: #b5d9fd; }
+  .quem h3 { font-family: "Barlow Condensed"; font-weight: 700; font-size: 56px; text-transform: uppercase; }
+  .quem h3 small { font-weight: 600; font-size: 40px; color: #b5d9fd; margin-left: 14px; }
+  .quem p { margin-top: 8px; font-size: 38px; line-height: 1.32; color: #d6ebff; }
+
+  /* Dúvidas */
+  .q { margin-top: auto; font-family: "Barlow Condensed"; font-weight: 700; font-size: 112px; line-height: .97; }
+  .r { margin: 70px 0 auto; padding: 40px 44px; background: #f2f2f3; color: #1d2d3d; position: relative; }
+  .r b { display: inline-block; font-family: "Barlow Condensed"; font-weight: 700; font-size: 34px; letter-spacing: .14em; color: #5980a6; }
+  .r p { margin-top: 14px; font-size: 42px; line-height: 1.34; }
+  .r p strong { font-weight: 500; color: #1d2d3d; background: linear-gradient(transparent 62%, #d6ebff 62%); }
+  .seta { margin: 44px 0 auto; font-size: 32px; color: #b5d9fd; }
+</style></head>
+<body>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+  <g id="m"><g transform="translate(0 1)">
+    <path d="M11.5 2h5v12h-5V2Z" stroke="#f2f2f3" stroke-width="1.2" stroke-opacity=".75" fill="none"/>
+    <path d="M0 2h6.8l6.7 18L20.2 2H27L16.9 28h-6.8L0 2Z" fill="#f2f2f3"/>
+    <path d="M9.4 13.4l4.2 5.4L22.4 4.6" stroke="#5980a6" stroke-width="3.4" stroke-linecap="square" fill="none"/>
+  </g></g>
+</defs></svg>
+
+<!-- ───── PLANOS 1 ───── -->
+<section class="post" id="story-planos-1">
+  <div class="grade"></div><div class="vinheta"></div>
+  <div class="in">
+    <p class="kicker"><i></i>Planos<span>1/2</span></p>
+    <h2>Comece grátis.<br><em>Cresça depois.</em></h2>
+    <div class="planos">
+      <div class="plano">
+        <header><h3>Gratuito</h3><span class="preco">R$0</span></header>
+        <ul><li>2 laudos por mês</li><li>3 redações assistidas por laudo</li><li>PDF completo, com a marca Vistorin</li></ul>
+      </div>
+      <div class="plano dest">
+        <header><h3>Profissional<span class="selo">RECOMENDADO</span></h3><span class="preco">R$49<small>/mês</small></span></header>
+        <ul><li>Laudos e redação sem limite</li><li>Diagnóstico e recomendação redigidos</li><li>PDF sem marca d'água, em nome da empresa</li></ul>
+      </div>
+      <div class="plano">
+        <header><h3>Perito</h3><span class="preco">R$99<small>/mês</small></span></header>
+        <ul><li>Tudo do Profissional</li><li>Ficha preenchida a partir da foto</li><li>Causa provável e exportação em DOCX</li></ul>
+      </div>
+    </div>
+    <p class="regra"><strong>O plano limita a ajuda da IA, nunca o documento.</strong> O que você escreve sai no PDF em qualquer plano.</p>
+    <div class="rodape"><span>VISTORIN.COM.BR</span><svg viewBox="0 0 27 30"><use href="#m"/></svg></div>
+  </div>
+</section>
+
+<!-- ───── PLANOS 2 ───── -->
+<section class="post" id="story-planos-2">
+  <div class="grade"></div><div class="vinheta"></div>
+  <div class="in">
+    <p class="kicker"><i></i>Planos<span>2/2</span></p>
+    <h2>Qual plano<br><em>é o seu?</em></h2>
+    <div class="quem">
+      <div><h3>Gratuito<small>R$0</small></h3><p>Para conhecer a ferramenta ou para quem emite até 2 laudos por mês.</p></div>
+      <div class="dest"><h3>Profissional<small>R$49/mês</small></h3><p>Para quem emite laudos todo mês e quer o texto técnico pronto para revisar.</p></div>
+      <div><h3>Perito<small>R$99/mês</small></h3><p>Para quem fotografa muito em campo e quer a ficha preenchida pela foto, com causa provável.</p></div>
+    </div>
+    <p class="seta">Comparativo completo em vistorin.com.br/#planos</p>
+    <div class="rodape"><span>VISTORIN.COM.BR</span><svg viewBox="0 0 27 30"><use href="#m"/></svg></div>
+  </div>
+</section>
+
+<!-- ───── DÚVIDAS ───── -->
+<section class="post" id="story-duvidas-1">
+  <div class="grade"></div><div class="vinheta"></div>
+  <div class="in">
+    <p class="kicker"><i></i>Dúvidas<span>1/5</span></p>
+    <p class="q">A IA faz o laudo sozinha?</p>
+    <div class="r"><b>NÃO.</b><p>Você descreve o que viu em campo; a ferramenta eleva a redação técnica e organiza o documento. <strong>Cada item é revisado e aprovado por você</strong> antes de entrar no laudo.</p></div>
+    <div class="rodape"><span>VISTORIN.COM.BR</span><svg viewBox="0 0 27 30"><use href="#m"/></svg></div>
+  </div>
+</section>
+
+<section class="post" id="story-duvidas-2">
+  <div class="grade"></div><div class="vinheta"></div>
+  <div class="in">
+    <p class="kicker"><i></i>Dúvidas<span>2/5</span></p>
+    <p class="q">E o grau de risco, quem define?</p>
+    <div class="r"><b>VOCÊ. SEMPRE.</b><p>A IA não classifica risco, em nenhum plano. <strong>A responsabilidade técnica é integralmente sua</strong>: o laudo sai com o seu nome e o seu registro CREA/CAU, e pode ir acompanhado da ART.</p></div>
+    <div class="rodape"><span>VISTORIN.COM.BR</span><svg viewBox="0 0 27 30"><use href="#m"/></svg></div>
+  </div>
+</section>
+
+<section class="post" id="story-duvidas-3">
+  <div class="grade"></div><div class="vinheta"></div>
+  <div class="in">
+    <p class="kicker"><i></i>Dúvidas<span>3/5</span></p>
+    <p class="q">Os modelos seguem norma técnica?</p>
+    <div class="r"><b>SIM.</b><p>Cada tipo de laudo segue a estrutura e as normas do seu escopo. A inspeção predial, por exemplo, segue a <strong>ABNT NBR 16747:2020</strong> e a Norma de Inspeção Predial Nacional do IBAPE.</p></div>
+    <div class="rodape"><span>VISTORIN.COM.BR</span><svg viewBox="0 0 27 30"><use href="#m"/></svg></div>
+  </div>
+</section>
+
+<section class="post" id="story-duvidas-4">
+  <div class="grade"></div><div class="vinheta"></div>
+  <div class="in">
+    <p class="kicker"><i></i>Dúvidas<span>4/5</span></p>
+    <p class="q">Funciona no celular, em campo?</p>
+    <div class="r"><b>SIM.</b><p>O registro de observações e fotos foi feito para ser usado durante a vistoria, <strong>direto do navegador do celular</strong>. Sem instalar nada.</p></div>
+    <div class="rodape"><span>VISTORIN.COM.BR</span><svg viewBox="0 0 27 30"><use href="#m"/></svg></div>
+  </div>
+</section>
+
+<section class="post" id="story-duvidas-5">
+  <div class="grade"></div><div class="vinheta"></div>
+  <div class="in">
+    <p class="kicker"><i></i>Dúvidas<span>5/5</span></p>
+    <p class="q">Posso testar antes de assinar?</p>
+    <div class="r"><b>PODE.</b><p>O plano Gratuito tem <strong>2 laudos por mês</strong>, com PDF completo. Quando precisar de mais, você muda de plano.</p></div>
+    <div class="rodape"><span>VISTORIN.COM.BR</span><svg viewBox="0 0 27 30"><use href="#m"/></svg></div>
+  </div>
+</section>
+</body></html>

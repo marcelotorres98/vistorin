@@ -1,0 +1,63 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1080px; background: #000; }
+  .post { width: 1080px; height: 1920px; position: relative; overflow: hidden; background: #1d2d3d; }
+  .grade { position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(181,217,253,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(181,217,253,.07) 1px, transparent 1px);
+    background-size: 90px 90px; background-position: 0 0; }
+  .vinheta { position: absolute; inset: 0; background: radial-gradient(circle 700px at 50% 50%, rgba(29,45,61,0), rgba(20,32,44,.9)); }
+  /* Instagram recorta o centro em círculo: o ícone fica dentro de ~420 px. */
+  .icone { position: absolute; left: 50%; top: 50%; width: 400px; height: 400px; transform: translate(-50%, -50%); }
+  .icone svg { width: 100%; height: 100%; overflow: visible; }
+</style></head>
+<body>
+<!-- Traço: papel (#f2f2f3); destaque: aço (#5980a6) — a mesma dupla da marca. -->
+
+<section class="post" id="destaque-como-funciona">
+  <div class="grade"></div><div class="vinheta"></div>
+  <div class="icone"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="square" stroke-linejoin="miter">
+    <rect x="2" y="4" width="20" height="14" stroke="#f2f2f3" stroke-width="1.6"/>
+    <path d="M10 8.2v5.6l4.8-2.8z" fill="#5980a6" stroke="#5980a6" stroke-width="1.2"/>
+    <path d="M7 21.5h10" stroke="#f2f2f3" stroke-width="1.6"/>
+  </svg></div>
+</section>
+
+<section class="post" id="destaque-tipos-de-laudo">
+  <div class="grade"></div><div class="vinheta"></div>
+  <div class="icone"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="square" stroke-linejoin="miter">
+    <path d="M4.5 1.5h10l5 5v16h-15z" stroke="#f2f2f3" stroke-width="1.6"/>
+    <path d="M14.5 1.5v5h5" stroke="#f2f2f3" stroke-width="1.6"/>
+    <path d="M8 11h8M8 14.5h8M8 18h4.5" stroke="#5980a6" stroke-width="1.6"/>
+  </svg></div>
+</section>
+
+<section class="post" id="destaque-planos">
+  <div class="grade"></div><div class="vinheta"></div>
+  <div class="icone"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="square" stroke-linejoin="miter">
+    <rect x="2" y="13" width="5.5" height="9" stroke="#f2f2f3" stroke-width="1.6"/>
+    <rect x="9.25" y="8" width="5.5" height="14" stroke="#f2f2f3" stroke-width="1.6"/>
+    <rect x="16.5" y="3" width="5.5" height="19" fill="#5980a6" stroke="#5980a6" stroke-width="1.6"/>
+  </svg></div>
+</section>
+
+<section class="post" id="destaque-duvidas">
+  <div class="grade"></div><div class="vinheta"></div>
+  <div class="icone"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="square" stroke-linejoin="miter">
+    <path d="M2 3h20v14H11l-5 4.5V17H2z" stroke="#f2f2f3" stroke-width="1.6"/>
+    <path d="M9.6 7.9c.3-1.2 1.2-1.9 2.4-1.9 1.4 0 2.4.9 2.4 2.1 0 1.6-2.4 1.8-2.4 3.4" stroke="#5980a6" stroke-width="1.6"/>
+    <path d="M12 14.2v.2" stroke="#5980a6" stroke-width="2"/>
+  </svg></div>
+</section>
+
+<section class="post" id="destaque-sobre">
+  <div class="grade"></div><div class="vinheta"></div>
+  <div class="icone"><svg viewBox="0 0 27 30" fill="none"><g transform="translate(0 1)">
+    <path d="M11.5 2h5v12h-5V2Z" stroke="#f2f2f3" stroke-width="1.2" stroke-opacity=".75"/>
+    <path d="M12.8 4.4h2.4M12.8 6.6h2.4M12.8 8.8h2.4M12.8 11h2.4" stroke="#f2f2f3" stroke-width="1" stroke-opacity=".5"/>
+    <path d="M0 2h6.8l6.7 18L20.2 2H27L16.9 28h-6.8L0 2Z" fill="#f2f2f3"/>
+    <path d="M9.4 13.4l4.2 5.4L22.4 4.6" stroke="#5980a6" stroke-width="3.4" stroke-linecap="square"/>
+  </g></svg></div>
+</section>
+</body></html>

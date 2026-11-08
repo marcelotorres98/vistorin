@@ -1,0 +1,55 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=Barlow:wght@400;500&display=block" rel="stylesheet">
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 2560px; height: 1440px; background: #1d2d3d; overflow: hidden; position: relative; font-family: "Barlow", sans-serif; }
+  /* grade técnica */
+  .grade { position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(181,217,253,.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(181,217,253,.07) 1px, transparent 1px),
+      linear-gradient(rgba(181,217,253,.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(181,217,253,.035) 1px, transparent 1px);
+    background-size: 160px 160px, 160px 160px, 32px 32px, 32px 32px;
+    background-position: -1px -1px; }
+  .vinheta { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 55% at 50% 50%, rgba(29,45,61,.0) 0%, rgba(29,45,61,.55) 70%, rgba(20,32,44,.9) 100%); }
+  /* área segura do YouTube: 1546 x 423 centralizada */
+  .seguro { position: absolute; left: 507px; top: 508px; width: 1546px; height: 423px;
+    display: flex; align-items: center; gap: 60px; padding: 0 30px; }
+  .marca svg { width: 220px; height: auto; display: block; }
+  .div { width: 2px; height: 300px; background: rgba(181,217,253,.35); }
+  .texto { flex: 1; }
+  .kicker { font-family: "Barlow Condensed"; font-weight: 500; font-size: 30px; letter-spacing: .22em; color: #b5d9fd; text-transform: uppercase; display: flex; align-items: center; gap: 18px; }
+  .kicker span { display: inline-block; width: 48px; height: 2px; background: #b5d9fd; }
+  h1 { margin-top: 22px; font-family: "Barlow Condensed"; font-weight: 600; font-size: 104px; line-height: .96; letter-spacing: -.01em; color: #f2f2f3; }
+  .sub { margin-top: 26px; font-size: 32px; color: #d6ebff; display: flex; gap: 22px; align-items: center; white-space: nowrap; }
+  .sub b { font-family: "Barlow Condensed"; font-weight: 600; letter-spacing: .08em; color: #f2f2f3; font-size: 34px; }
+  .ponto { width: 8px; height: 8px; background: #5980a6; }
+  /* cantos de prancha */
+  .canto { position: absolute; width: 56px; height: 56px; border-color: rgba(181,217,253,.45); border-style: solid; }
+  .c1 { left: 467px; top: 468px; border-width: 2px 0 0 2px; } .c2 { right: 467px; top: 468px; border-width: 2px 2px 0 0; }
+  .c3 { left: 467px; bottom: 469px; border-width: 0 0 2px 2px; } .c4 { right: 467px; bottom: 469px; border-width: 0 2px 2px 0; }
+</style></head>
+<body>
+  <div class="grade"></div><div class="vinheta"></div>
+  <div class="canto c1"></div><div class="canto c2"></div><div class="canto c3"></div><div class="canto c4"></div>
+  <div class="seguro">
+    <div class="marca">
+      <svg viewBox="0 0 27 30" fill="none">
+        <g transform="translate(0 1)">
+          <path d="M11.5 2h5v12h-5V2Z" stroke="#f2f2f3" stroke-width="1.2" stroke-opacity=".75"/>
+          <path d="M12.8 4.4h2.4M12.8 6.6h2.4M12.8 8.8h2.4M12.8 11h2.4" stroke="#f2f2f3" stroke-width="1" stroke-opacity=".5"/>
+          <path d="M0 2h6.8l6.7 18L20.2 2H27L16.9 28h-6.8L0 2Z" fill="#f2f2f3"/>
+          <path d="M9.4 13.4l4.2 5.4L22.4 4.6" stroke="#5980a6" stroke-width="3.4" stroke-linecap="square"/>
+        </g>
+      </svg>
+    </div>
+    <div class="div"></div>
+    <div class="texto">
+      <p class="kicker"><span></span>Vistorin · Laudos e inspeções</p>
+      <h1>Do campo ao laudo assinado.</h1>
+      <p class="sub">Laudos técnicos de engenharia com assistência de IA <i class="ponto"></i> <b>VISTORIN.COM.BR</b></p>
+    </div>
+  </div>
+</body></html>

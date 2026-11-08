@@ -1,0 +1,82 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:ital,wght@0,400;0,500;1,500&display=block" rel="stylesheet">
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1080px; background: #000; font-family: "Barlow", sans-serif; }
+  .post { width: 1080px; height: 1350px; position: relative; overflow: hidden; background: #1d2d3d; color: #f2f2f3; }
+  .grade { position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(181,217,253,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(181,217,253,.07) 1px, transparent 1px);
+    background-size: 90px 90px; }
+  .vinheta { position: absolute; inset: 0; background: radial-gradient(ellipse 80% 70% at 50% 45%, rgba(29,45,61,0), rgba(20,32,44,.85)); }
+  .in { position: absolute; left: 80px; right: 80px; top: 76px; bottom: 76px; display: flex; flex-direction: column; }
+  .kicker { display: flex; align-items: center; gap: 16px; font-family: "Barlow Condensed"; font-weight: 600; font-size: 28px;
+    letter-spacing: .2em; text-transform: uppercase; color: #b5d9fd; }
+  .kicker i { display: inline-block; width: 48px; height: 3px; background: currentColor; }
+  h1 { margin-top: 24px; font-family: "Barlow Condensed"; font-weight: 700; font-size: 92px; line-height: .95; text-transform: uppercase; }
+  h1 em { font-style: normal; color: #b5d9fd; }
+
+  /* Antes: foto + anotação */
+  .antes { margin-top: 40px; display: flex; gap: 24px; align-items: stretch; }
+  .foto { flex: none; width: 250px; height: 190px; border: 5px solid #fff; background-color: #fff;
+    background-image: url("file:///D:/Marcelo/Documents/LaudoIA/frontend/public/como-funciona/como-funciona-pdf.webp");
+    background-size: 578px auto; background-position: -170px -250px; box-shadow: 0 14px 30px rgba(0,0,0,.4); transform: rotate(-2deg); }
+  .nota { flex: 1; background: #fff8d6; padding: 18px 26px; box-shadow: 0 14px 30px rgba(0,0,0,.4); transform: rotate(1deg);
+    display: flex; flex-direction: column; justify-content: center; }
+  .nota small { font-family: "Barlow Condensed"; font-weight: 600; font-size: 22px; letter-spacing: .14em; color: #8a6d1a; }
+  .nota p { margin-top: 4px; font-style: italic; font-weight: 500; font-size: 34px; line-height: 1.18; color: #3a3220; }
+
+  .seta { align-self: center; margin: 22px 0 16px; display: flex; align-items: center; gap: 18px;
+    font-family: "Barlow Condensed"; font-weight: 600; font-size: 26px; letter-spacing: .16em; color: #b5d9fd; }
+
+  /* Depois: ficha técnica */
+  .ficha { background: #fff; color: #1d2d3d; box-shadow: 0 24px 50px rgba(0,0,0,.5); }
+  .ficha header { background: #1d2d3d; border: 4px solid #fff; border-bottom: 0; color: #f2f2f3; padding: 16px 24px;
+    display: flex; justify-content: space-between; align-items: center; font-weight: 500; font-size: 27px; }
+  .ficha header b { background: #fdf0b5; color: #7a5b00; font-family: "Barlow Condensed"; font-weight: 700; font-size: 22px;
+    letter-spacing: .1em; padding: 3px 14px; border-radius: 99px; }
+  .campo { display: grid; grid-template-columns: 210px 1fr; gap: 18px; padding: 16px 24px; border-top: 2px solid #e6ebf0; }
+  .campo:first-of-type { border-top: 0; }
+  .campo dt { font-family: "Barlow Condensed"; font-weight: 700; font-size: 23px; letter-spacing: .1em; color: #5980a6; padding-top: 5px; }
+  .campo dd { font-size: 29px; line-height: 1.28; color: #22313f; }
+
+  .regra { margin-top: 26px; font-size: 30px; color: #d6ebff; text-align: center; }
+  .regra strong { color: #f2f2f3; font-weight: 500; }
+  .cta { margin-top: auto; display: flex; align-items: center; justify-content: space-between; background: #f2f2f3; color: #1d2d3d; padding: 22px 32px; }
+  .cta span { font-family: "Barlow Condensed"; font-weight: 700; font-size: 42px; text-transform: uppercase; }
+  .cta span small { display: block; font-family: "Barlow"; font-weight: 400; font-size: 24px; text-transform: none; color: #5980a6; margin-top: 2px; }
+  .cta b { font-family: "Barlow Condensed"; font-weight: 600; font-size: 32px; letter-spacing: .08em; color: #5980a6; }
+</style></head>
+<body>
+<section class="post" id="anuncio">
+  <div class="grade"></div><div class="vinheta"></div>
+  <div class="in">
+    <p class="kicker"><i></i>Para engenheiros e arquitetos</p>
+    <h1>Você anota em campo.<br><em>O laudo sai técnico.</em></h1>
+
+    <div class="antes">
+      <div class="foto"></div>
+      <div class="nota">
+        <small>SUA ANOTAÇÃO</small>
+        <p>“teto da marquise com pintura descascando, parece umidade”</p>
+      </div>
+    </div>
+
+    <p class="seta">
+      <svg width="34" height="40" viewBox="0 0 34 40" fill="none"><path d="M17 2v28" stroke="#b5d9fd" stroke-width="6"/><path d="M4 20l13 13 13-13" stroke="#b5d9fd" stroke-width="6" stroke-linecap="square"/></svg>
+      A IA REDIGE
+    </p>
+
+    <dl class="ficha">
+      <header>Descascamento de pintura em marquise <b>MÉDIO</b></header>
+      <div class="campo"><dt>DIAGNÓSTICO</dt><dd>Perda de aderência da pintura ao substrato, associada à umidade no elemento.</dd></div>
+      <div class="campo"><dt>CAUSA PROVÁVEL</dt><dd>Ingresso de água pela face superior da marquise.</dd></div>
+      <div class="campo"><dt>RECOMENDAÇÃO</dt><dd>Eliminar a origem da água, recompor a impermeabilização e refazer a pintura.</dd></div>
+    </dl>
+
+    <p class="regra"><strong>Você revisa, classifica o risco e assina</strong> com o seu CREA/CAU.</p>
+
+    <div class="cta"><span>Teste grátis<small>2 laudos por mês, PDF pronto para assinar</small></span><b>VISTORIN.COM.BR</b></div>
+  </div>
+</section>
+</body></html>
