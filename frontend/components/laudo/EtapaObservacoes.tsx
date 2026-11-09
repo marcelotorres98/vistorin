@@ -12,6 +12,7 @@ import { AutoTextarea } from "@/components/ui/auto-textarea";
 import { LinkPlanos, SeloPlano, temPlano } from "@/components/shared/PlanoGate";
 import { ObservacaoCard } from "./ObservacaoCard";
 import { EncerramentoLaudo } from "./EncerramentoLaudo";
+import { concordar, itemMinusculo, perfilDe, rotuloNumerado } from "@/lib/modalidade";
 
 interface Props {
   observacoes: ObservacaoItem[];
@@ -83,6 +84,10 @@ export function EtapaObservacoes({
   onChange,
 }: Props) {
   const api = useApi();
+  // Rótulo dos itens e o que eles contêm, conforme o tipo de laudo.
+  const perfil = perfilDe(template.tipo);
+  const item = itemMinusculo(perfil);
+  const itens = itemMinusculo(perfil, true);
   const [conclusao, setConclusao] = useState(conclusaoInicial ?? "");
   const [gerandoConclusao, setGerandoConclusao] = useState(false);
   const [lote, setLote] = useState<{ total: number; feitas: number } | null>(null);
@@ -223,7 +228,7 @@ export function EtapaObservacoes({
       Boolean(removida.texto?.trim() || removida.textoEnriquecido?.trim()) ||
       Boolean(removida.imagemUrl || removida.imagens?.length);
     if (!temConteudo) return;
-    toast(`Anomalia ${String(posicao + 1).padStart(2, "0")} removida.`, {
+    toast(`${rotuloNumerado(perfil, posicao)} ${concordar(perfil, "removida", "removido")}.`, {
       duration: 8000,
       action: {
         label: "Desfazer",
@@ -287,7 +292,9 @@ export function EtapaObservacoes({
         payloadRedacao(obs, esclarecimentos),
       );
       aplicar((lista) => lista.map((o) => (o.id === id ? aplicarRedacao(o, resultado) : o)));
-      toast.success(`Anomalia redigida. Revise antes de assinar.${avisoFotos(resultado)}`);
+      toast.success(
+        `${perfil.rotuloItem} ${concordar(perfil, "redigida", "redigido")}. Revise antes de assinar.${avisoFotos(resultado)}`,
+      );
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Não foi possível redigir agora. Seu texto foi preservado.");
     }
@@ -342,7 +349,9 @@ export function EtapaObservacoes({
 
     const perguntas = final.reduce((n, o) => n + (o.informacoesFaltantes?.length ?? 0), 0);
     const partes = [
-      resultados.size === 1 ? "1 anomalia redigida" : `${resultados.size} anomalias redigidas`,
+      resultados.size === 1
+        ? `1 ${item} ${concordar(perfil, "redigida", "redigido")}`
+        : `${resultados.size} ${itens} ${concordar(perfil, "redigidas", "redigidos")}`,
       fotosLidas ? `${fotosLidas} com leitura das fotos` : null,
       perguntas ? `${perguntas} pergunta(s) para deixar o laudo mais preciso` : null,
     ].filter(Boolean);
@@ -564,8 +573,8 @@ export function EtapaObservacoes({
           <p className="mt-0.5 text-sm text-cinza-700">
             A redação não supõe o que não foi informado — pergunta.{" "}
             {temPlano(plano, "PERITO")
-              ? "Responda em cada anomalia e peça para reescrever com as respostas."
-              : "Responda no próprio texto da anomalia."}{" "}
+              ? `Responda em cada ${item} e peça para reescrever com as respostas.`
+              : `Responda no próprio texto de cada ${item}.`}{" "}
             As perguntas nunca vão para o laudo.
           </p>
           <ul className="mt-3 space-y-3">
@@ -580,7 +589,7 @@ export function EtapaObservacoes({
                   }
                   className="font-medium text-tinta underline-offset-2 hover:underline"
                 >
-                  Anomalia {String(i + 1).padStart(2, "0")}
+                  {rotuloNumerado(perfil, i)}
                   {o.titulo?.trim() ? ` — ${o.titulo.trim()}` : ""} →
                 </button>
                 <ul className="mt-1 space-y-0.5 text-cinza-700">
@@ -628,8 +637,8 @@ export function EtapaObservacoes({
             disabled={Boolean(lote)}
             title={
               leFotos && pendentesComFoto
-                ? `Redige ${pendentes.length} anomalias lendo texto e fotos`
-                : `Redige ${pendentes.length} anomalias a partir do texto`
+                ? `Redige ${pendentes.length} ${itens} lendo texto e fotos`
+                : `Redige ${pendentes.length} ${itens} a partir do texto`
             }
           >
             {lote ? (
@@ -653,9 +662,9 @@ export function EtapaObservacoes({
         <p className="text-xs text-cinza-700">
           {leFotos
             ? pendentesComFoto
-              ? `A redação lê o texto e as fotos de cada anomalia (${pendentesComFoto} com foto; cada uma usa 1 análise de foto do mês).`
-              : "A redação parte do texto de cada anomalia. Com fotos, ela também as lê."
-            : "A redação parte do texto de cada anomalia."}{" "}
+              ? `A redação lê o texto e as fotos de cada ${item} (${pendentesComFoto} com foto; cada uma usa 1 análise de foto do mês).`
+              : `A redação parte do texto de cada ${item}. Com fotos, ela também as lê.`
+            : `A redação parte do texto de cada ${item}.`}{" "}
           {!leFotos && observacoes.some((o) => fotosDe(o).length) && (
             <LinkPlanos>No plano Perito, a redação também lê as fotos →</LinkPlanos>
           )}
@@ -663,8 +672,8 @@ export function EtapaObservacoes({
       )}
       {soFotoSemLeitura.length > 0 && (
         <p className="text-xs text-warning">
-          {soFotoSemLeitura.length === 1 ? "1 anomalia tem" : `${soFotoSemLeitura.length} anomalias têm`} só
-          foto, sem texto: escreva o que foi observado para redigi-las.
+          {soFotoSemLeitura.length === 1 ? `1 ${item} tem` : `${soFotoSemLeitura.length} ${itens} têm`} só
+          foto, sem texto: escreva o que foi observado para {concordar(perfil, "redigi-las", "redigi-los")}.
         </p>
       )}
 
@@ -680,10 +689,10 @@ export function EtapaObservacoes({
           <div className="mb-3 rounded-md border border-amber-300 bg-amber-50 p-3">
             <p className="flex items-center gap-1.5 text-sm font-medium text-amber-900">
               <AlertTriangle className="h-4 w-4 shrink-0" />
-              A conclusão não reflete mais as anomalias
+              A conclusão não reflete mais {concordar(perfil, "as", "os")} {itens}
             </p>
             <p className="mt-1 text-sm text-amber-900/80">
-              Você alterou o texto ou o grau de risco de alguma anomalia depois de gerar a conclusão.
+              Você alterou o texto ou o grau de risco de {concordar(perfil, "alguma", "algum")} {item} depois de gerar a conclusão.
               Regenere antes de exportar — o laudo não sai enquanto os dois discordarem.
             </p>
             <Button

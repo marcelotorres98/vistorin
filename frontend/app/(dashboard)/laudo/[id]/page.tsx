@@ -25,6 +25,7 @@ import { formatarDataVistoria } from "@/lib/datas";
 import { usePerfil } from "@/lib/usePerfil";
 import { mensagemDoErro } from "@/lib/api";
 import { dataCurta, RETENCAO_FOTOS_MESES } from "@/lib/retencao";
+import { itemMinusculo, perfilDe } from "@/lib/modalidade";
 
 export default function LaudoViewPage() {
   const { id } = useParams<{ id: string }>();
@@ -84,7 +85,10 @@ export default function LaudoViewPage() {
   if (!laudo) return <p className="text-muted-foreground">Carregando…</p>;
 
   const template = getTemplate(ENUM_PARA_TIPO[laudo.tipo]);
-  const pendencias = semCriticidade(laudo.observacoes ?? []);
+  // Grau de risco obrigatório só onde a modalidade o exige (lib/modalidade.ts).
+  const perfilTipo = perfilDe(ENUM_PARA_TIPO[laudo.tipo]);
+  const pendencias =
+    perfilTipo.grauRisco === "obrigatorio" ? semCriticidade(laudo.observacoes ?? []) : [];
   const respostas = (laudo.respostasTemplate ?? {}) as Record<string, unknown>;
 
   return (
@@ -159,8 +163,8 @@ export default function LaudoViewPage() {
           <p className="flex items-center gap-2 font-medium text-red-900">
             <AlertTriangle className="h-4 w-4 shrink-0" />
             {pendencias.length === 1
-              ? "1 anomalia sem classificação de risco"
-              : `${pendencias.length} anomalias sem classificação de risco`}
+              ? `1 ${itemMinusculo(perfilTipo)} sem classificação de risco`
+              : `${pendencias.length} ${itemMinusculo(perfilTipo, true)} sem classificação de risco`}
           </p>
           <p className="mt-1 text-sm text-red-900/80">
             Classificar o risco é ato do responsável técnico. Enquanto houver anomalia sem

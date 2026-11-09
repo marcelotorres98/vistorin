@@ -32,7 +32,7 @@ export const COMPARATIVO: LinhaComparativo[] = [
   },
   {
     feature: "Diagnóstico e recomendação redigidos",
-    d: "Para cada anomalia, o mecanismo que explica o sintoma e o que fazer para corrigir.",
+    d: "Para cada anomalia, o mecanismo que explica o sintoma e o que fazer para corrigir. Na inspeção predial e no laudo de patologias; a vistoria de constatação não leva diagnóstico (NBR 13752).",
     valores: ["nao", "sim", "sim"],
   },
   {
@@ -47,7 +47,7 @@ export const COMPARATIVO: LinhaComparativo[] = [
   },
   {
     feature: "Causa provável de cada anomalia",
-    d: "A origem mais provável da manifestação, redigida para você revisar.",
+    d: "A origem mais provável da manifestação, redigida para você revisar. Na inspeção predial e no laudo de patologias.",
     valores: ["nao", "nao", "sim"],
   },
   {

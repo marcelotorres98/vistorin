@@ -1,5 +1,6 @@
 import axios from "axios";
 import type { Plano } from "@prisma/client";
+import type { PerfilLaudo } from "../lib/modalidade.js";
 import {
   cadeiaConclusao,
   cadeiaEnriquecimento,
@@ -191,6 +192,37 @@ interface DadosConclusao {
   dataVistoria: string;
   /** Respostas do template (rótulo + valor), já formatadas. */
   caracterizacao?: { label: string; valor: string }[];
+  /** Modalidade do laudo: decide o que a conclusão pode dizer. */
+  perfil: PerfilLaudo;
+  cautelar?: boolean;
+}
+
+/**
+ * O que a conclusão escreve, por modalidade. Fica na mensagem do usuário: o
+ * prefixo é igual para todos os tipos, para o cache do provedor valer.
+ */
+export function instrucaoConclusao(perfil: PerfilLaudo, cautelar = false): string {
+  const item = perfil.rotuloItem;
+  const ref = `Referencie os itens pelo número, no formato "${item} 01", "${item} 02".`;
+  if (perfil.analiseCausal) {
+    return `O QUE ESCREVER:
+- Síntese do estado geral da edificação, sem adjetivar o nível de risco.
+- Menção aos itens que demandam atenção prioritária, citando o número e o encaminhamento técnico — sem repetir diagnóstico e recomendação, que já estão detalhados nas fichas.
+- Remissão à tabela de prioridades de intervenção do laudo.
+- Orientação objetiva de encaminhamento ao solicitante.
+${ref}`;
+  }
+  return `MODALIDADE: vistoria de constatação (ABNT NBR 13752:2024, 6.4.1). O laudo descreve o estado constatado e não determina causas, responsabilidades nem soluções. É PROIBIDO atribuir causa ou origem, apontar responsável, recomendar reparo, intervenção, monitoramento ou prazo, e mencionar tabela de prioridades — este laudo não tem.
+
+O QUE ESCREVER:
+- Síntese objetiva do estado constatado na data da vistoria, agrupando por sistema ou ambiente quando houver, e citando os itens pelo número.
+- Registro de que o documento retrata as condições existentes na data da vistoria.${
+    cautelar
+      ? `
+- Vistoria cautelar: registre que o laudo documenta o estado pré-existente do imóvel, servindo de referência para comparação posterior. É PROIBIDO atribuir os itens à obra vizinha ou afirmar que ela já foi executada: são condições pré-existentes registradas.`
+      : ""
+  }
+${ref}`;
 }
 
 interface ObservacaoResumo {
@@ -220,20 +252,13 @@ const PREFIXO_CONCLUSAO = `Você é um engenheiro civil sênior especialista em 
 REGRAS INVIOLÁVEIS SOBRE CLASSIFICAÇÃO DE RISCO:
 1. É PROIBIDO nomear, qualificar, sugerir ou inferir o grau de risco, o nível de inspeção, a gravidade ou a prioridade de qualquer anomalia. Não escreva "grau de risco crítico", "risco crítico", "grau médio", "criticidade alta", "risco elevado", "patamar de prioridade 1", "prioridade 1", "de maior gravidade", "quadro preocupante" nem equivalentes.
 2. O campo "prioridade_relativa" recebido é dado de entrada IMUTÁVEL, fornecido apenas para você ordenar a exposição — do mais prioritário ao menos. NUNCA reproduza esse valor no texto, nem em sinônimos.
-3. A classificação de risco consta nas fichas de cada anomalia e na tabela de prioridades do laudo. A conclusão apenas remete a elas.
-4. Referencie as anomalias pelo número, no formato "Anomalia 01", "Anomalia 02".
+3. A classificação de risco, quando houver, consta nas fichas de cada item. A conclusão apenas remete a elas.
+4. Siga as instruções de O QUE ESCREVER e de MODALIDADE recebidas na mensagem, inclusive o formato de referência aos itens.
 
 OUTRAS REGRAS:
 5. Não cite número de norma técnica. A citação de norma é decisão do perito, e norma errada num laudo assinado é falha grave.
 6. O laudo é assinado por profissional legalmente habilitado. É PROIBIDO recomendar "contratar", "consultar" ou "avaliação por profissional habilitado" — isso desautoriza quem assina. Indique o encaminhamento técnico em si.
 7. Use somente os dados recebidos. Não presuma condomínio, administração, síndico, uso, ocupação ou qualquer característica que não esteja em DADOS DO LAUDO ou CARACTERIZAÇÃO.
-
-O QUE ESCREVER:
-- Síntese do estado geral da edificação, sem adjetivar o nível de risco.
-- Menção às anomalias que demandam atenção prioritária, citando o número e o encaminhamento técnico — sem repetir diagnóstico e recomendação, que já estão detalhados nas fichas.
-- Remissão à tabela de prioridades de intervenção do laudo.
-- Orientação objetiva de encaminhamento ao solicitante.
-- Em Vistoria Cautelar: registre que o laudo documenta o estado pré-existente do imóvel, servindo de referência para comparação posterior, e considere a obra descrita na caracterização ao indicar o encaminhamento (por exemplo, monitoramento durante a execução). É PROIBIDO atribuir as anomalias à obra vizinha ou afirmar que ela já foi executada: elas são condições pré-existentes registradas.
 
 Retorne APENAS o texto da conclusão, em linguagem técnica formal, sem títulos e sem marcadores.`;
 
@@ -266,8 +291,10 @@ Tipo: ${dadosLaudo.tipo}
 Endereço: ${dadosLaudo.endereco}
 Data da vistoria: ${dadosLaudo.dataVistoria}
 ${caracterizacao ? `\nCARACTERIZAÇÃO (informada pelo perito):\n${caracterizacao}\n` : ""}
-ANOMALIAS (JSON):
-${JSON.stringify(anomalias, null, 2)}`;
+${dadosLaudo.perfil.rotuloItemPlural.toUpperCase()} (JSON):
+${JSON.stringify(anomalias, null, 2)}
+
+${instrucaoConclusao(dadosLaudo.perfil, dadosLaudo.cautelar)}`;
 
   let ultimoErro: unknown;
   for (const { modelo, degradado } of cadeiaConclusao()) {

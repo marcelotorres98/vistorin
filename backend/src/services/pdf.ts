@@ -10,6 +10,8 @@ import { planoDePrioridades, resumirAnomalia } from "../lib/prioridades.js";
 import { montarLimitacoes } from "../lib/limitacoes.js";
 import { constatacoesDocumentais } from "../lib/constatacoesDocumentais.js";
 import { dataDaEmissao, emissaoDe, LAYOUT_VERSION } from "../lib/emissao.js";
+import { perfilParaRender, rotuloNumerado, type PerfilLaudo } from "../lib/modalidade.js";
+import { GRAU_RISCO_CRITERIO } from "../lib/contextoNormativo.js";
 
 /**
  * Versão de layout com que o documento é renderizado: a da emissão, se o laudo
@@ -280,14 +282,18 @@ function obsHtml(
   plano: Plano,
   numeroFigura: number,
   versao: number,
+  perfil: PerfilLaudo,
 ): string {
   // v4+: imprime todo campo preenchido. O plano define se a IA REDIGE o campo,
   // não se o texto que o perito escreveu à mão entra no documento — antes o
   // editor aceitava o diagnóstico no Gratuito e o PDF o descartava calado.
   // Emissões anteriores mantêm a regra com que foram assinadas.
   const tudo = versao >= 4;
-  const prof = tudo || RANK[plano] >= RANK.PROFISSIONAL;
-  const perito = tudo || RANK[plano] >= RANK.PERITO;
+  // v6: na constatação a norma veda causa e solução (NBR 13752:2024, 6.4.1) —
+  // diagnóstico, causa e recomendação não entram, mesmo se escritos antes.
+  const causal = perfil.analiseCausal;
+  const prof = causal && (tudo || RANK[plano] >= RANK.PROFISSIONAL);
+  const perito = causal && (tudo || RANK[plano] >= RANK.PERITO);
   const mostraCriticidadeLegado = RANK[plano] >= RANK.PERITO;
   const nivel = obs.criticidade?.toLowerCase();
   const base = nivel ? CRIT[nivel] : null;
@@ -302,7 +308,7 @@ function obsHtml(
   const contexto = [obs.sistema, obs.ambiente].filter(Boolean).join(" · ");
   const nomeDado = obs.titulo?.trim();
   const titulo = FLAG_ANOMALIA_NUMERADA
-    ? `Anomalia ${String(i + 1).padStart(2, "0")}${nomeDado ? ` — ${esc(nomeDado)}` : ""}`
+    ? `${rotuloNumerado(perfil, i)}${nomeDado ? ` — ${esc(nomeDado)}` : ""}`
     : `Observação ${i + 1}`;
 
   const mostraCriticidade = FLAG_CRITICIDADE_UNIFICADA ? crit : mostraCriticidadeLegado && crit;
@@ -377,6 +383,7 @@ function obsHtml(
 
 export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | null): string {
   const versao = versaoDoLayout(laudo);
+  const perfil = perfilParaRender(laudo.tipo, versao);
   const nome = NOME_LAUDO[laudo.tipo];
   const observacoes: ObservacaoPdf[] = Array.isArray(laudo.observacoes)
     ? (laudo.observacoes as ObservacaoPdf[])
@@ -528,12 +535,18 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
     (o.textoEnriquecido || o.texto || "").trim(),
   );
 
+  // Grau de risco opcional (constatação): a coluna e o critério só aparecem
+  // se o perito classificou algum item. Coluna inteira de "—" diria que o
+  // laudo deixou de classificar, quando a modalidade não pede classificação.
+  const algumClassificado = anomaliasPreenchidas.some((o) => rotuloCriticidade(o));
+  const mostraGrau = perfil.grauRisco === "obrigatorio" || algumClassificado;
+
   // 4.3 Quadro-resumo: quem paga o laudo geralmente não é engenheiro e precisa
   // da visão geral antes do detalhe.
   const quadroResumo =
     FLAG_PDF_V2 && anomaliasPreenchidas.length
       ? `<table class="tabela-quadro">
-          <thead><tr><th>#</th><th>Anomalia</th><th>Sistema</th><th>Grau de risco</th></tr></thead>
+          <thead><tr><th>#</th><th>${perfil.rotuloItem}</th><th>Sistema</th>${mostraGrau ? "<th>Grau de risco</th>" : ""}</tr></thead>
           <tbody>${observacoes
             .map((o, i) => {
               if (!(o.textoEnriquecido || o.texto || "").trim()) return "";
@@ -557,19 +570,38 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
                 <td class="num">${String(i + 1).padStart(2, "0")}</td>
                 <td>${esc(resumo)}</td>
                 <td>${esc(o.sistema || "—")}</td>
-                <td>${rotuloCriticidade(o) ? `<span class="chip-crit criticidade-${c}">${rotuloCriticidade(o)}</span>` : "—"}</td>
+                ${mostraGrau ? `<td>${rotuloCriticidade(o) ? `<span class="chip-crit criticidade-${c}">${rotuloCriticidade(o)}</span>` : "—"}</td>` : ""}
               </tr>`;
             })
             .join("")}</tbody>
         </table>`
       : "";
 
-  // 4.4 Plano de prioridades — ordenação determinística, sem IA.
-  const prioridades = FLAG_PDF_V2 ? planoDePrioridades(observacoes) : [];
+  // 4.4 Plano de prioridades — ordenação determinística, sem IA. Só onde a
+  // modalidade prescreve intervenção (inspeção predial e causalidade).
+  const prioridades = FLAG_PDF_V2 && perfil.planoPrioridades ? planoDePrioridades(observacoes) : [];
+
+  // Fora da inspeção predial (que tem a seção normativa completa), o critério
+  // do grau de risco é explicado sempre que algum item foi classificado: um
+  // "Crítico" sem critério declarado é adjetivo, não classificação.
+  const criterioGrauResumido =
+    FLAG_PDF_V2 && laudo.tipo !== "INSPECAO_PREDIAL" && versao >= 6 && algumClassificado
+      ? `<p class="texto">${
+          perfil.grauRisco === "obrigatorio"
+            ? `Cada ${perfil.rotuloItem.toLowerCase()} recebeu um grau de risco`
+            : "Os itens em que o responsável técnico julgou necessário sinalizar risco receberam um grau de risco"
+        }, conforme os critérios da Norma de Inspeção Predial Nacional do IBAPE (2012), item 12, considerado o risco oferecido aos usuários, ao meio ambiente e ao patrimônio.</p>
+         ${(["critico", "medio", "minimo"] as const)
+           .map(
+             (k) =>
+               `<div class="norma-item"><div class="norma-titulo"><span class="chip-crit criticidade-${k}">${ROTULO_CRITICIDADE[k].toUpperCase()}</span></div><div class="norma-texto">${esc(GRAU_RISCO_CRITERIO[k])}</div></div>`,
+           )
+           .join("")}`
+      : "";
   const tabelaPrioridades = prioridades.length
-    ? `<p class="texto">A ordenação abaixo decorre da criticidade atribuída a cada anomalia. Os prazos são recomendações técnicas, contadas a partir da emissão deste laudo.</p>
+    ? `<p class="texto">A ordenação abaixo decorre da criticidade atribuída a cada ${versao >= 6 ? perfil.rotuloItem.toLowerCase() : "anomalia"}. Os prazos são recomendações técnicas, contadas a partir da emissão deste laudo.</p>
        <table class="tabela-prioridades">
-        <thead><tr><th>Ordem</th><th>Ficha</th><th>Anomalia</th><th>Sistema</th><th>Grau de risco</th><th>Prazo recomendado</th></tr></thead>
+        <thead><tr><th>Ordem</th><th>Ficha</th><th>${perfil.rotuloItem}</th><th>Sistema</th><th>Grau de risco</th><th>Prazo recomendado</th></tr></thead>
         <tbody>${prioridades
           .map((p) => {
             const info = p.criticidade ? CRIT[p.criticidade] : null;
@@ -633,11 +665,15 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   if (nivelVistoria) secoes.push({ titulo: "Escopo da Vistoria", html: nivelVistoria });
   if (htmlDocumentais) secoes.push({ titulo: "Constatações Documentais", html: htmlDocumentais });
   if (condicoes) secoes.push({ titulo: "Condições Pré-Existentes", html: condicoes });
-  if (quadroResumo) secoes.push({ titulo: "Quadro-Resumo das Anomalias", html: quadroResumo });
+  if (criterioGrauResumido)
+    secoes.push({ titulo: "Classificação de Grau de Risco", html: criterioGrauResumido });
+  if (quadroResumo) secoes.push({ titulo: `Quadro-Resumo das ${perfil.rotuloItemPlural}`, html: quadroResumo });
+  // Relatório fotográfico: a seção dos itens é o próprio registro.
+  const tituloItens = perfil.modalidade === "registro" ? "Registro Fotográfico" : "Constatações";
   secoes.push({
-    titulo: "Constatações",
+    titulo: tituloItens,
     html: observacoes.length
-      ? observacoes.map((o, i) => obsHtml(o, i, plano, numeroFiguraDe[i], versao)).join("")
+      ? observacoes.map((o, i) => obsHtml(o, i, plano, numeroFiguraDe[i], versao, perfil)).join("")
       : `<p class="texto">Nenhuma observação registrada.</p>`,
   });
   // Prioridades imediatamente antes da conclusão, que remete a elas.
@@ -649,7 +685,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   const corpo = secoes.map((s, i) => `<h2>${i + 1}. ${s.titulo}</h2>${s.html}`).join("\n");
 
   // Sumário automático (laudos com 5+ observações)
-  const constatNum = secoes.findIndex((s) => s.titulo === "Constatações") + 1;
+  const constatNum = secoes.findIndex((s) => s.titulo === tituloItens) + 1;
   const sumario =
     observacoes.length >= 5
       ? // Sem coluna de página: o Puppeteer não resolve a paginação em tempo de
@@ -658,7 +694,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
         `<h2>Sumário</h2><table class="tabela-sumario">${secoes
           .map((s, i) => {
             const linha = `<tr><td>${i + 1}. ${esc(s.titulo)}</td></tr>`;
-            if (s.titulo !== "Constatações") return linha;
+            if (s.titulo !== tituloItens) return linha;
             const subs = observacoes
               .map((o, j) => {
                 // v5: o título da anomalia, como no quadro-resumo e na ficha
@@ -667,9 +703,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
                   versao >= 5
                     ? cap(resumirAnomalia(o))
                     : (o.textoEnriquecido || o.texto || "").slice(0, 40);
-                const rotulo = FLAG_ANOMALIA_NUMERADA
-                  ? `Anomalia ${String(j + 1).padStart(2, "0")}`
-                  : `Observação ${j + 1}`;
+                const rotulo = FLAG_ANOMALIA_NUMERADA ? rotuloNumerado(perfil, j) : `Observação ${j + 1}`;
                 return `<tr><td class="sub">${constatNum}.${j + 1} ${rotulo} — ${esc(resumo)}</td></tr>`;
               })
               .join("");

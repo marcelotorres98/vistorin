@@ -36,8 +36,12 @@ import { normalizarCriticidade, ROTULO } from "./criticidade.js";
  * afirmações não verificadas (textosFixos v2). Emissões < 4 seguem a regra antiga.
  * v5: sumário com o título de cada anomalia e sem "Anexo Fotográfico" no layout
  * atual (as fotos ficam nas fichas). Emissões < 5 mantêm o sumário com que saíram.
+ * v6: cada tipo segue o perfil da sua modalidade (lib/modalidade.ts): constatação,
+ * cautelar, entrega e relatório fotográfico sem diagnóstico/causa/recomendação e
+ * sem plano de prioridades, grau de risco opcional, itens rotulados "Constatação"
+ * ou "Registro". Emissões < 6 mantêm o esqueleto da inspeção predial.
  */
-export const LAYOUT_VERSION = 5;
+export const LAYOUT_VERSION = 6;
 
 /**
  * Versão da escala de grau de risco vigente na emissão.

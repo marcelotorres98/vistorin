@@ -31,15 +31,17 @@ const manual = {
 
 // --- o plano limita a redação, não o documento --------------------------------
 
+// Vale para os tipos com análise causal (inspeção predial, patologias). Na
+// constatação esses campos não existem — ver modalidade.test.ts.
 test("Gratuito: o que o perito escreveu à mão entra no PDF", () => {
-  const html = montarHTML(laudo([manual]), "GRATUITO", null);
+  const html = montarHTML(laudo([manual], "INSPECAO_PREDIAL"), "GRATUITO", null);
   assert.ok(html.includes("DIAGNOSTICO_ESCRITO_A_MAO"));
   assert.ok(html.includes("CAUSA_ESCRITA_A_MAO"));
   assert.ok(html.includes("RECOMENDACAO_ESCRITA_A_MAO"));
 });
 
 test("Profissional: a causa escrita à mão entra no PDF", () => {
-  const html = montarHTML(laudo([manual]), "PROFISSIONAL", null);
+  const html = montarHTML(laudo([manual], "LAUDO_PATOLOGIAS"), "PROFISSIONAL", null);
   assert.ok(html.includes("CAUSA_ESCRITA_A_MAO"));
 });
 
@@ -180,7 +182,7 @@ const cincoComTitulo = () =>
   }));
 
 test("sumário usa o título da anomalia, não a descrição cortada", () => {
-  const html = montarHTML(laudo(cincoComTitulo()), "PERITO", null);
+  const html = montarHTML(laudo(cincoComTitulo(), "INSPECAO_PREDIAL"), "PERITO", null);
   const sumario = html.slice(html.indexOf("<h2>Sumário</h2>"), html.indexOf("</table>", html.indexOf("<h2>Sumário</h2>")));
   assert.ok(sumario.includes("Anomalia 01 — Titulo da anomalia 1"));
   assert.ok(!sumario.includes("descricao longa"));

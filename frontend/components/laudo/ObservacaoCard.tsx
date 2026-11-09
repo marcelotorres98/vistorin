@@ -29,6 +29,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { AutoTextarea } from "@/components/ui/auto-textarea";
 import { LinkPlanos, SeloPlano, temPlano } from "@/components/shared/PlanoGate";
+import { perfilDe, rotuloNumerado } from "@/lib/modalidade";
 
 export interface ObservacaoCardProps {
   observacao: ObservacaoItem;
@@ -77,6 +78,14 @@ export function ObservacaoCard({
   // escrever à mão. Nunca vazios por padrão: num laudo com 8 anomalias isso
   // seriam 32 caixas em branco na tela.
   const temResultado = Boolean(observacao.textoEnriquecido) || escritaManual;
+
+  // O que este tipo de laudo pode conter (lib/modalidade.ts).
+  const perfil = perfilDe(tipoLaudo);
+  // Texto de análise escrito antes da regra por modalidade: fica guardado, mas
+  // não vai para o PDF. Sem avisar, o perito acharia que sumiu.
+  const analiseGuardada =
+    !perfil.analiseCausal &&
+    Boolean(observacao.diagnostico?.trim() || observacao.causa?.trim() || observacao.recomendacao?.trim());
 
   const contexto = [observacao.sistema, observacao.ambiente].filter(Boolean).join(" · ");
   // Tolerante à escala anterior: laudo antigo não pode quebrar a tela.
@@ -127,7 +136,7 @@ export function ObservacaoCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <h3 className="font-display font-semibold text-tinta">
-            Anomalia {String(index + 1).padStart(2, "0")}
+            {rotuloNumerado(perfil, index)}
             {observacao.titulo?.trim() && (
               <span className="font-normal"> — {observacao.titulo.trim()}</span>
             )}
@@ -155,7 +164,7 @@ export function ObservacaoCard({
       {/* Título escrito pelo perito — vai para a ficha e para o quadro-resumo
           do laudo. Nunca gerado por IA. */}
       <div className="space-y-2">
-        <Label htmlFor={`titulo-${observacao.id}`}>Título da anomalia</Label>
+        <Label htmlFor={`titulo-${observacao.id}`}>Título</Label>
         <Input
           id={`titulo-${observacao.id}`}
           value={observacao.titulo ?? ""}
@@ -331,7 +340,7 @@ export function ObservacaoCard({
           <div className="relative h-[120px] w-[120px] shrink-0 overflow-hidden rounded-md border border-fio">
             <Image
               src={foto.url}
-              alt={`Foto ${k + 1} da anomalia ${index + 1}`}
+              alt={`Foto ${k + 1} — ${rotuloNumerado(perfil, index)}`}
               fill
               sizes="120px"
               className="object-cover"
@@ -412,35 +421,47 @@ export function ObservacaoCard({
             ao lado do rótulo, no lugar do bloqueio que existia antes.
             Bloquear o campo impedia o profissional de escrever o laudo dele.
           */}
-          <CampoTecnico
-            rotulo="🔍 Diagnóstico"
-            valor={observacao.diagnostico}
-            placeholder="Diagnóstico técnico da manifestação"
-            plano={plano}
-            planoDaRedacao="PROFISSIONAL"
-            onChange={(v) => onUpdate(observacao.id, { diagnostico: v })}
-          />
+          {perfil.analiseCausal && (
+            <>
+              <CampoTecnico
+                rotulo="🔍 Diagnóstico"
+                valor={observacao.diagnostico}
+                placeholder="Diagnóstico técnico da manifestação"
+                plano={plano}
+                planoDaRedacao="PROFISSIONAL"
+                onChange={(v) => onUpdate(observacao.id, { diagnostico: v })}
+              />
 
-          {/* Causa provável — o campo mais contestável de um laudo pericial.
-              Ordem igual à do PDF. */}
-          <CampoTecnico
-            rotulo="🧪 Causa provável"
-            valor={observacao.causa}
-            placeholder="Hipótese de origem da manifestação"
-            plano={plano}
-            planoDaRedacao="PERITO"
-            onChange={(v) => onUpdate(observacao.id, { causa: v })}
-          />
+              {/* Causa provável — o campo mais contestável de um laudo pericial.
+                  Ordem igual à do PDF. */}
+              <CampoTecnico
+                rotulo="🧪 Causa provável"
+                valor={observacao.causa}
+                placeholder="Hipótese de origem da manifestação"
+                plano={plano}
+                planoDaRedacao="PERITO"
+                onChange={(v) => onUpdate(observacao.id, { causa: v })}
+              />
 
-          <CampoTecnico
-            rotulo="🔧 Recomendação"
-            valor={observacao.recomendacao}
-            placeholder="Recomendação de intervenção ou monitoramento"
-            plano={plano}
-            planoDaRedacao="PROFISSIONAL"
-            onChange={(v) => onUpdate(observacao.id, { recomendacao: v })}
-          />
+              <CampoTecnico
+                rotulo="🔧 Recomendação"
+                valor={observacao.recomendacao}
+                placeholder="Recomendação de intervenção ou monitoramento"
+                plano={plano}
+                planoDaRedacao="PROFISSIONAL"
+                onChange={(v) => onUpdate(observacao.id, { recomendacao: v })}
+              />
+            </>
+          )}
         </div>
+      )}
+
+      {analiseGuardada && (
+        <p className="text-xs text-cinza-700">
+          Este tipo de laudo registra o que foi constatado, sem causa e sem recomendação de reparo
+          (ABNT NBR 13752:2024). O diagnóstico, a causa e a recomendação escritos antes ficam
+          guardados, mas não entram no PDF.
+        </p>
       )}
 
       {/*
@@ -452,13 +473,29 @@ export function ObservacaoCard({
         exatamente ele. O grau é obrigatório para emitir, então não pode
         depender de a pessoa achar um link discreto.
       */}
-      <div className="grid gap-4 border border-fio bg-white p-4 sm:grid-cols-2">
+      <div
+        className={cn(
+          "grid gap-4 border border-fio bg-white p-4",
+          perfil.planoPrioridades && "sm:grid-cols-2",
+        )}
+      >
         {/* Criticidade é ato profissional do perito: disponível em todos os
-            planos. O que é pago é a SUGESTÃO automática da IA. */}
+            planos. O que é pago é a SUGESTÃO automática da IA. Obrigatória
+            só onde a modalidade a prevê; na constatação é opcional. */}
         <div className="space-y-1.5">
           <Label className="text-xs">
-            ⚠️ Grau de risco <span className="text-danger">*</span>
+            ⚠️ Grau de risco{" "}
+            {perfil.grauRisco === "obrigatorio" ? (
+              <span className="text-danger">*</span>
+            ) : (
+              <span className="font-normal text-cinza-600">(opcional)</span>
+            )}
           </Label>
+          {perfil.grauRisco === "opcional" && !observacao.criticidade && (
+            <p className="text-xs text-cinza-700">
+              Classifique só se quiser sinalizar risco ao usuário.
+            </p>
+          )}
           <div className="flex items-center gap-2">
             <select
               value={observacao.criticidade ?? ""}
@@ -489,9 +526,12 @@ export function ObservacaoCard({
           {observacao.criticidade && CRIT_INFO[observacao.criticidade] && (
             <p className="text-xs text-cinza-700">
               {CRIT_INFO[observacao.criticidade].criterio}{" "}
-              <span className="whitespace-nowrap text-ink-tertiary">
-                (patamar {CRIT_INFO[observacao.criticidade].patamar} — NBR 16747)
-              </span>
+              {/* Patamar de prioridade é conceito da NBR 16747 (inspeção predial). */}
+              {perfil.modalidade === "inspecao_predial" && (
+                <span className="whitespace-nowrap text-ink-tertiary">
+                  (patamar {CRIT_INFO[observacao.criticidade].patamar} — NBR 16747)
+                </span>
+              )}
             </p>
           )}
   
@@ -506,7 +546,10 @@ export function ObservacaoCard({
   
         {/* Prazo de intervenção é juízo profissional, não tabela. O valor
             por criticidade é ponto de partida, não decisão — por isso o
-            campo existe em todos os planos, como a criticidade. */}
+            campo existe em todos os planos, como a criticidade. Só onde há
+            plano de prioridades: prazo de intervenção é solução, e a
+            constatação não prescreve solução. */}
+        {perfil.planoPrioridades && (
         <div className="space-y-1.5">
           <Label className="text-xs">⏱️ Prazo de intervenção</Label>
           <Input
@@ -528,6 +571,7 @@ export function ObservacaoCard({
                 : "Sem criticidade, o plano de prioridades registra “A definir”."}
           </p>
         </div>
+        )}
       </div>
 
       {/* Campo "NBR aplicável" removido: norma citada errada num laudo

@@ -1,5 +1,7 @@
 import { conclusaoEstaStale } from "./conclusao.js";
+import type { TipoLaudo } from "@prisma/client";
 import { normalizarCriticidade } from "./criticidade.js";
+import { PERFIL, rotuloNumerado } from "./modalidade.js";
 
 /**
  * Guard de consistência do export.
@@ -123,6 +125,12 @@ export function validarParaExport(
     });
   }
 
+  // Grau de risco obrigatório só onde a modalidade o prevê (lib/modalidade.ts).
+  // Laudo sem tipo conhecido cai na regra mais estrita.
+  const perfil = laudo.tipo && laudo.tipo in PERFIL ? PERFIL[laudo.tipo as TipoLaudo] : null;
+  const grauObrigatorio = !perfil || perfil.grauRisco === "obrigatorio";
+  const rotulo = (i: number) => (perfil ? rotuloNumerado(perfil, i) : `Anomalia ${i + 1}`);
+
   observacoes.forEach((o, i) => {
     const numero = i + 1;
     const temTexto = Boolean(
@@ -133,11 +141,13 @@ export function validarParaExport(
 
     // 2) Anomalia sem classificação de risco
     if (!normalizarCriticidade(o?.criticidade)) {
-      problemas.push({
-        codigo: "CRITICIDADE_AUSENTE",
-        anomalia: numero,
-        mensagem: `Anomalia ${numero}: defina a criticidade antes de exportar.`,
-      });
+      if (grauObrigatorio) {
+        problemas.push({
+          codigo: "CRITICIDADE_AUSENTE",
+          anomalia: numero,
+          mensagem: `${rotulo(i)}: defina o grau de risco antes de exportar.`,
+        });
+      }
       return;
     }
 
@@ -146,7 +156,7 @@ export function validarParaExport(
       problemas.push({
         codigo: "CRITICIDADE_NAO_CONFIRMADA",
         anomalia: numero,
-        mensagem: `Anomalia ${numero}: a criticidade foi sugerida pela IA e ainda não foi confirmada por você.`,
+        mensagem: `${rotulo(i)}: o grau de risco foi sugerido pela IA e ainda não foi confirmado por você.`,
       });
     }
   });

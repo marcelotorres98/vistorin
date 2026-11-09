@@ -32,6 +32,7 @@ import { formatarDataVistoria } from "@/lib/datas";
 import { usePerfil } from "@/lib/usePerfil";
 import { mensagemDoErro } from "@/lib/api";
 import { dataCurta, RETENCAO_FOTOS_MESES } from "@/lib/retencao";
+import { concordar, itemMinusculo, perfilDe, rotuloNumerado } from "@/lib/modalidade";
 
 export default function PreviewPage() {
   const { id } = useParams<{ id: string }>();
@@ -117,7 +118,9 @@ export default function PreviewPage() {
   const template = getTemplate(ENUM_PARA_TIPO[laudo.tipo]);
   const observacoes = laudo.observacoes ?? [];
   const comMarcaDagua = plano === "GRATUITO";
-  const faltandoCriticidade = semCriticidade(observacoes);
+  // Grau de risco só bloqueia onde a modalidade o exige (lib/modalidade.ts).
+  const perfilTipo = perfilDe(ENUM_PARA_TIPO[laudo.tipo]);
+  const faltandoCriticidade = perfilTipo.grauRisco === "obrigatorio" ? semCriticidade(observacoes) : [];
   const aConfirmar = pendentesDeConfirmacao(observacoes);
   const bloqueado = faltandoCriticidade.length > 0 || aConfirmar.length > 0;
   const semConclusao = !laudo.conteudoGerado?.conclusao?.trim();
@@ -230,14 +233,14 @@ export default function PreviewPage() {
           </p>
           <p className="mt-1 text-sm text-red-900/80">
             {faltandoCriticidade.length === 1
-              ? "Uma anomalia está sem criticidade definida."
-              : `${faltandoCriticidade.length} anomalias estão sem criticidade definida.`}{" "}
+              ? `Uma ${itemMinusculo(perfilTipo)} está sem grau de risco definido.`
+              : `${faltandoCriticidade.length} ${itemMinusculo(perfilTipo, true)} estão sem grau de risco definido.`}{" "}
             Classificar o risco é ato do responsável técnico — o laudo não pode ser emitido sem isso.
           </p>
           <ul className="mt-2 space-y-1 text-sm text-red-900/80">
             {faltandoCriticidade.map((o) => (
               <li key={o.id}>
-                • Anomalia {observacoes.indexOf(o) + 1} —{" "}
+                • {rotuloNumerado(perfilTipo, observacoes.indexOf(o))} —{" "}
                 {(o.textoEnriquecido || o.texto || "").slice(0, 60)}…
               </li>
             ))}
@@ -278,7 +281,7 @@ export default function PreviewPage() {
               >
                 <span className="min-w-0 flex-1">
                   <span className="font-medium text-tinta">
-                    Anomalia {observacoes.indexOf(o) + 1}
+                    {rotuloNumerado(perfilTipo, observacoes.indexOf(o))}
                   </span>{" "}
                   <span className="text-cinza-700">
                     — {(o.textoEnriquecido || o.texto || "").slice(0, 55)}…
@@ -340,7 +343,9 @@ export default function PreviewPage() {
           )}
           {textoCru.length > 0 && (
             <p className="text-cinza-700">
-              • {textoCru.length === 1 ? "A anomalia" : "As anomalias"}{" "}
+              • {textoCru.length === 1
+                ? `${concordar(perfilTipo, "A", "O")} ${itemMinusculo(perfilTipo)}`
+                : `${concordar(perfilTipo, "As", "Os")} ${itemMinusculo(perfilTipo, true)}`}{" "}
               {textoCru.map((o) => String(observacoes.indexOf(o) + 1).padStart(2, "0")).join(", ")}{" "}
               {textoCru.length === 1 ? "vai" : "vão"} para o laudo com o texto exatamente como foi
               digitado, sem redação técnica.

@@ -17,6 +17,7 @@ import {
 import type { Plano } from "@prisma/client";
 import { NOME_LAUDO, textosDoLaudo } from "./textosFixos.js";
 import type { LaudoCompleto } from "./pdf.js";
+import { perfilParaRender, rotuloNumerado } from "../lib/modalidade.js";
 
 interface ObservacaoDocx {
   texto?: string;
@@ -94,6 +95,8 @@ export async function gerarDOCX(laudo: LaudoCompleto, _plano: Plano): Promise<Bu
     : [];
   const versao = emissaoDe(laudo.conteudoGerado)?.layoutVersion ?? LAYOUT_VERSION;
   const textos = textosDoLaudo(laudo.tipo, versao, { temFotos: observacoes.some((o) => o.imagemUrl) });
+  // Mesmo perfil do PDF: na constatação não há diagnóstico, causa nem recomendação.
+  const perfil = perfilParaRender(laudo.tipo, versao);
 
   const children: (Paragraph | Table)[] = [];
 
@@ -157,13 +160,22 @@ export async function gerarDOCX(laudo: LaudoCompleto, _plano: Plano): Promise<Bu
     children.push(
       new Paragraph({
         spacing: { before: 160, after: 80 },
-        children: [new TextRun({ text: `Observação ${i + 1}`, bold: true, size: 24, color: "2563EB" })],
+        children: [
+          new TextRun({
+            text: versao >= 6 ? rotuloNumerado(perfil, i) : `Observação ${i + 1}`,
+            bold: true,
+            size: 24,
+            color: "2563EB",
+          }),
+        ],
       }),
       paragrafo(o.textoEnriquecido || o.texto || ""),
     );
-    if (o.diagnostico) children.push(linhaRotulada("Diagnóstico", o.diagnostico));
-    if (o.causa) children.push(linhaRotulada("Causa provável", o.causa));
-    if (o.recomendacao) children.push(linhaRotulada("Recomendação", o.recomendacao));
+    if (perfil.analiseCausal) {
+      if (o.diagnostico) children.push(linhaRotulada("Diagnóstico", o.diagnostico));
+      if (o.causa) children.push(linhaRotulada("Causa provável", o.causa));
+      if (o.recomendacao) children.push(linhaRotulada("Recomendação", o.recomendacao));
+    }
     if (o.criticidade) children.push(linhaRotulada("Criticidade", o.criticidade.toUpperCase()));
     if (o.referenciaNBR) children.push(linhaRotulada("Norma aplicável", o.referenciaNBR));
     if (o.imagemUrl) {

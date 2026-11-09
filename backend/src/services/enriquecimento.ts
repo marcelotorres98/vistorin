@@ -136,7 +136,21 @@ interface EntradaEnriquecimento {
   caracterizacao?: { label: string; valor: string }[];
   /** URLs das fotos da anomalia (plano Perito). No máximo MAX_FOTOS. */
   imagens?: string[];
+  /**
+   * Vistoria de constatação (lib/modalidade.ts): o laudo não apura causa nem
+   * indica solução. Vai na mensagem do usuário, não no prefixo — o prefixo é
+   * cacheado e não pode variar por tipo.
+   */
+  somenteConstatacao?: boolean;
 }
+
+/**
+ * Na vistoria de constatação só a constatação entra no laudo. As perguntas
+ * também mudam: perguntar a causa seria pedir ao perito o que a modalidade
+ * não apura.
+ */
+export const AVISO_CONSTATACAO =
+  "MODALIDADE: vistoria de constatação (ABNT NBR 13752:2024, 6.4.1). Este laudo descreve o estado constatado, sem determinar causas, responsabilidades ou soluções. Somente titulo, constatacao, informacoes_faltantes e legendas serão usados; diagnostico, causa_provavel e recomendacao serão descartados. A constatacao não pode conter causa, origem, mecanismo, responsabilidade, recomendação ou reparo. Em informacoes_faltantes, pergunte apenas sobre o que caracteriza o fato observado (localização, dimensões, extensão, aspecto), nunca sobre causa ou histórico.";
 
 /** Fotos por anomalia enviadas à IA: custo e latência crescem com cada uma. */
 export const MAX_FOTOS = 3;
@@ -159,6 +173,7 @@ export function montarMensagemUsuario(e: EntradaEnriquecimento): string {
       : `O perito não escreveu observação: a constatação parte apenas das fotos anexadas.`,
     fotos ? `\nFotos anexadas: ${fotos}. Devolva ${fotos} legenda(s), na ordem.` : null,
     e.esclarecimentos ? `\nEsclarecimentos do perito: ${e.esclarecimentos}` : null,
+    e.somenteConstatacao ? `\n${AVISO_CONSTATACAO}` : null,
   ].filter((l) => l !== null);
 
   return linhas.join("\n");

@@ -9,6 +9,7 @@ import { analisarImagem } from "../services/analiseImagem.js";
 import { hashFonteConclusao } from "../lib/conclusao.js";
 import { camposPreenchidos } from "../services/camposTemplate.js";
 import { NOME_LAUDO } from "../services/textosFixos.js";
+import { PERFIL, tipoPeloNome, type PerfilLaudo } from "../lib/modalidade.js";
 import { gerarLegendaFoto, gerarConclusaoLaudo } from "../services/openrouter.js";
 import {
   enriquecerAnomalia,
@@ -45,6 +46,7 @@ const enriquecerSchema = z.object({
 function mapearParaObservacao(
   r: ResultadoEnriquecimento,
   plano: Plano,
+  perfil: PerfilLaudo,
 ): Record<string, unknown> {
   const d = r.dados;
   const meta = {
@@ -58,7 +60,10 @@ function mapearParaObservacao(
     ...(d.titulo?.trim() ? { tituloSugerido: d.titulo.trim().replace(/\.$/, "") } : {}),
   };
 
-  if (plano === "GRATUITO") {
+  // Constatação (NBR 13752:2024, 6.4.1): sem causa e sem solução. O modelo
+  // ainda devolve os campos (o schema é um só, por causa do cache do prompt),
+  // mas eles não chegam à ficha.
+  if (plano === "GRATUITO" || !perfil.analiseCausal) {
     return { textoEnriquecido: d.constatacao, ...meta };
   }
 
@@ -172,11 +177,22 @@ iaRouter.post("/enriquecer", exigeRecurso("iaEnriquecimento"), async (req, res) 
       laudo.tipo,
       laudo.respostasTemplate as Record<string, unknown> | null,
     ).map(({ label, valor }) => ({ label, valor }));
+    const perfil = PERFIL[laudo.tipo];
     const r = await enriquecerAnomalia(
-      { texto, tipoLaudo, ambiente, sistema, extensao, esclarecimentos, caracterizacao, imagens },
+      {
+        texto,
+        tipoLaudo,
+        ambiente,
+        sistema,
+        extensao,
+        esclarecimentos,
+        caracterizacao,
+        imagens,
+        somenteConstatacao: !perfil.analiseCausal,
+      },
       usuario.plano,
     );
-    resultado = mapearParaObservacao(r, usuario.plano);
+    resultado = mapearParaObservacao(r, usuario.plano, perfil);
     if (imagens.length) {
       legendasSugeridas = (r.dados.legendas ?? []).map((l) => l.trim()).slice(0, imagens.length);
       // Debita só depois do sucesso: falha do provedor não consome cota.
@@ -325,9 +341,12 @@ iaRouter.post("/conclusao", exigeRecurso("iaConclusao"), async (req, res) => {
   }
 
   try {
+    const perfil = PERFIL[laudo.tipo];
     const conclusao = await gerarConclusaoLaudo(
       {
         tipo: NOME_LAUDO[laudo.tipo],
+        perfil,
+        cautelar: laudo.tipo === "VISTORIA_CAUTELAR",
         endereco: laudo.endereco,
         dataVistoria: laudo.dataVistoria.toISOString().slice(0, 10),
         // Sem o contexto (obra vizinha, tipo de edificação…) a conclusão
@@ -345,7 +364,9 @@ iaRouter.post("/conclusao", exigeRecurso("iaConclusao"), async (req, res) => {
         criticidade: o.criticidade,
         ambiente: o.ambiente,
         sistema: o.sistema,
-        recomendacao: o.recomendacao,
+        // Recomendação não existe na constatação, mesmo que tenha sido
+        // escrita antes desta regra: a conclusão não pode retomá-la.
+        recomendacao: perfil.analiseCausal ? o.recomendacao : undefined,
       })),
       usuario.plano,
     );
@@ -432,8 +453,12 @@ iaRouter.post("/analisar-imagem", exigeRecurso("iaAnaliseImagem"), async (req, r
       },
     });
 
+    // Constatação: a leitura da foto preenche só o que foi observado.
+    const tipo = tipoPeloNome(parse.data.tipoLaudo, NOME_LAUDO);
+    const semAnaliseCausal = tipo ? !PERFIL[tipo].analiseCausal : false;
     res.json({
       ...r.dados,
+      ...(semAnaliseCausal ? { diagnostico: "", causa_provavel: "", recomendacao: "" } : {}),
       aiModelUsed: r.modelo,
       ...(r.degradado ? { qualidadeDegradada: true } : {}),
       analisesRestantes: teto - usadas - 1,

@@ -19,11 +19,13 @@ export interface SecaoModelo {
 export interface FichaExemplo {
   titulo: string;
   contexto: string;
-  grau: "Crítico" | "Médio" | "Mínimo";
+  /** Opcional na constatação: o grau só aparece se o perito sinalizar risco. */
+  grau?: "Crítico" | "Médio" | "Mínimo";
   constatacao: string;
-  diagnostico: string;
+  /** Diagnóstico, causa e recomendação só nos tipos com análise causal. */
+  diagnostico?: string;
   causa?: string;
-  recomendacao: string;
+  recomendacao?: string;
   nota: string;
 }
 
@@ -208,7 +210,7 @@ export const MODELOS: ModeloLaudo[] = [
       "Ao fim da obra, uma nova vistoria permite comparar o estado do imóvel com o registro inicial.",
     ],
     baseNormativa: [
-      "Não existe uma norma ABNT específica para vistoria cautelar. Os trabalhos seguem os princípios das perícias de engenharia — como os da ABNT NBR 13752 — e as boas práticas de engenharia diagnóstica.",
+      "A ABNT NBR 13752:2024 (Perícias de engenharia na construção civil) trata a vistoria cautelar de vizinhança como modalidade da vistoria de constatação (item 7.3.3.2): o objetivo é perpetuar a memória do estado dos imóveis na área de influência da obra. Como toda constatação, ela descreve o que existe e não determina causas, responsabilidades nem soluções.",
       "O valor do laudo está na precisão do registro: localização exata de cada anomalia, fotos identificadas e data da vistoria.",
     ],
     estrutura: [
@@ -238,18 +240,19 @@ export const MODELOS: ModeloLaudo[] = [
           "Estado geral de conservação e a presença — ou não — de fissuras, infiltrações, indícios de recalque, oxidação e eflorescências. \"Não observado\" também é um registro.",
       },
       {
-        secao: "Quadro-resumo das anomalias",
-        conteudo: "Lista das anomalias encontradas, com sistema e grau de risco.",
+        secao: "Quadro-resumo das constatações",
+        conteudo:
+          "Lista das ocorrências registradas, com o sistema e, quando o responsável técnico julgar necessário sinalizar risco, o grau de risco.",
       },
       {
-        secao: "Fichas das anomalias",
+        secao: "Fichas das constatações",
         conteudo:
-          "Uma ficha por anomalia, com localização precisa (cômodo, parede, altura), descrição objetiva, dimensões quando medidas e fotos numeradas. É a parte que será comparada depois.",
+          "Uma ficha por ocorrência, com localização precisa (cômodo, parede, altura), descrição objetiva, dimensões quando medidas e fotos numeradas. É a parte que será comparada depois.",
       },
       {
         secao: "Conclusão",
         conteudo:
-          "Registro de que o laudo documenta o estado pré-existente do imóvel e serve de referência para comparação posterior, com a recomendação de acompanhamento durante a obra.",
+          "Registro de que o laudo documenta o estado pré-existente do imóvel e serve de referência para comparação posterior.",
       },
       {
         secao: "Limitações e ressalvas",
@@ -267,17 +270,13 @@ export const MODELOS: ModeloLaudo[] = [
       grau: "Médio",
       constatacao:
         "No muro lateral direito, de divisa com o terreno da obra, foi observada trinca vertical na região central e inclinação do muro em direção ao terreno vizinho.",
-      diagnostico:
-        "Trinca vertical associada à perda de prumo do muro: a rotação do elemento gera tração no seu plano e abre a fissura.",
-      recomendacao:
-        "Instalar marcos para monitoramento da trinca e levantar o prumo do muro antes do início da obra vizinha. Durante a execução, registrar periodicamente a abertura da trinca e a inclinação.",
-      nota: "Repare que a ficha NÃO atribui a trinca à obra: ela é uma condição pré-existente. A obra entra apenas na recomendação de monitoramento. O Vistorin redige assim por regra.",
+      nota: "Repare que a ficha descreve o fato — local, características, extensão — sem explicar a causa nem prescrever reparo, como a NBR 13752:2024 pede da vistoria de constatação. E não atribui nada à obra, que ainda não começou. O Vistorin redige assim por regra.",
     },
     errosComuns: [
       {
         erro: "Atribuir a anomalia à obra que ainda não começou",
         porque:
-          "\"Trinca compatível com a escavação do lote vizinho\" num laudo cautelar inverte o propósito do documento — e pode ser usado contra o próprio cliente. A causa provável trata da manifestação em si.",
+          "\"Trinca compatível com a escavação do lote vizinho\" num laudo cautelar inverte o propósito do documento — e pode ser usado contra o próprio cliente. Na cautelar, que é vistoria de constatação, nem se apura causa: registra-se o fato, com localização e características.",
       },
       {
         erro: "Localização vaga",
@@ -310,7 +309,7 @@ export const MODELOS: ModeloLaudo[] = [
       },
       {
         p: "O laudo cautelar deve dizer a causa das trincas encontradas?",
-        r: "Pode registrar uma causa provável da manifestação, mas nunca atribuí-la à obra que motiva a vistoria — no momento do laudo, ela ainda não aconteceu.",
+        r: "Não. Pela ABNT NBR 13752:2024, a vistoria cautelar é uma modalidade da vistoria de constatação: registra o estado pré-existente, sem determinar causas, responsabilidades ou soluções. Atribuir causa — sobretudo à obra que motiva a vistoria, que ainda não aconteceu — inverte o propósito do documento.",
       },
     ],
   },
@@ -324,7 +323,7 @@ export const MODELOS: ModeloLaudo[] = [
       "Estrutura completa de um laudo de constatação de engenharia: o que registrar, como descrever as ocorrências, exemplo de ficha e diferenças para o laudo de patologias. Para engenheiros e arquitetos.",
     intro: [
       "O laudo de constatação registra tecnicamente as condições de um imóvel ou elemento construtivo em uma data. É o documento que comprova \"como estava\" — numa entrega, num sinistro, antes de uma reforma ou numa disputa entre partes.",
-      "Ao contrário do laudo de patologias, o foco é o registro fiel do que foi observado, e não necessariamente o diagnóstico aprofundado da causa. Abaixo está a estrutura completa e um exemplo de ficha.",
+      "Ao contrário do laudo de patologias, o foco é o registro fiel do que foi observado: a constatação não investiga causas nem prescreve soluções. Abaixo está a estrutura completa e um exemplo de ficha.",
     ],
     quandoUsar: [
       "Registro do estado de um imóvel na entrega de obra, compra ou locação.",
@@ -333,7 +332,8 @@ export const MODELOS: ModeloLaudo[] = [
       "Registro prévio antes de uma reforma que possa ser questionada.",
     ],
     baseNormativa: [
-      "Os laudos de constatação seguem os princípios das perícias de engenharia na construção civil — como os da ABNT NBR 13752 —: descrição objetiva, registro fotográfico e identificação clara do que foi e do que não foi examinado.",
+      "A ABNT NBR 13752:2024 define a vistoria de constatação (item 6.4.1): descrição minuciosa dos fatos e do estado do objeto — tipologia, conservação, anomalias, manifestações patológicas —, sem determinação de causas, responsabilidades e soluções.",
+      "O laudo deve conter, no mínimo, a identificação do solicitante e do objeto, o objetivo e a finalidade, as ressalvas e condições limitantes, a data da vistoria, a descrição técnica das constatações, o relatório fotográfico e a identificação do profissional responsável (item 7.3.3.1.2).",
     ],
     estrutura: [
       {
@@ -358,7 +358,7 @@ export const MODELOS: ModeloLaudo[] = [
       {
         secao: "Quadro-resumo e fichas das constatações",
         conteudo:
-          "Uma ficha por ocorrência: localização, descrição objetiva, dimensões quando medidas, fotos numeradas e, se cabível, o grau de risco e a recomendação.",
+          "Uma ficha por ocorrência: localização, descrição objetiva, dimensões quando medidas, fotos numeradas e, se o responsável técnico julgar necessário sinalizar risco, o grau de risco.",
       },
       {
         secao: "Conclusão",
@@ -379,17 +379,13 @@ export const MODELOS: ModeloLaudo[] = [
       grau: "Mínimo",
       constatacao:
         "Foi observada mancha de umidade com bolor no teto do banheiro social, situada sobre o box. Acima do local encontra-se a suíte do próprio imóvel.",
-      diagnostico:
-        "Umidade no forro proveniente do pavimento superior: a água infiltrada mantém a superfície úmida e permite a proliferação de fungos.",
-      recomendacao:
-        "Localizar a origem da umidade no banheiro da suíte superior, com ensaio de estanqueidade da impermeabilização e das instalações, e corrigi-la. Após a secagem, tratar a superfície e recompor a pintura.",
       nota: "Redigida pelo Vistorin a partir da anotação \"mancha de umidade com bolor no teto do banheiro social, em cima do box\". Quando faltou informação — a extensão da mancha, se a umidade estava ativa —, a IA perguntou em vez de supor.",
     },
     errosComuns: [
       {
         erro: "Diagnosticar além do que foi constatado",
         porque:
-          "Num laudo de constatação, afirmar causa sem investigação enfraquece o documento. Registre o fato e, se for o caso, a hipótese como hipótese.",
+          "A NBR 13752:2024 exclui da constatação a determinação de causas, responsabilidades e soluções. Se a causa importa, o trabalho é outro: uma vistoria de análise de causalidade, como o laudo de patologias.",
       },
       {
         erro: "Descrição subjetiva",
@@ -437,7 +433,7 @@ export const MODELOS: ModeloLaudo[] = [
     ],
     baseNormativa: [
       "Lei do Inquilinato (Lei nº 8.245/1991): o locador deve fornecer, se o locatário pedir, descrição minuciosa do estado do imóvel na entrega, com referência aos defeitos existentes (art. 22, V); o locatário deve restituí-lo no estado em que o recebeu, salvo as deteriorações do uso normal (art. 23, III). O laudo de entrada é o que torna essa comparação objetiva.",
-      "Na entrega de obra, o desempenho esperado dos sistemas da edificação é referenciado pela ABNT NBR 15575. Não existe norma ABNT específica para o laudo de vistoria de entrega: valem as boas práticas de vistoria — registro objetivo, fotos identificadas e data clara.",
+      "Na entrega e recebimento de obra, a ABNT NBR 13752:2024 (item 7.3.3.6) orienta a vistoria: inspeção sensorial dos sistemas aparentes e acessíveis, testes de simples funcionamento das instalações, análise de documentos como projetos, memorial descritivo e o manual de uso, operação e manutenção (ABNT NBR 14037), e caracterização de cada não conformidade com localização e extensão. Indicar a solução de reparo não é atribuição do perito nesse trabalho. O desempenho esperado dos sistemas é referenciado pela ABNT NBR 15575.",
     ],
     estrutura: [
       {
@@ -462,7 +458,7 @@ export const MODELOS: ModeloLaudo[] = [
       {
         secao: "Fichas das ocorrências",
         conteudo:
-          "Uma ficha por ocorrência: título, ambiente, constatação, recomendação e fotos com legenda numerada. É a parte que será comparada na próxima vistoria.",
+          "Uma ficha por ocorrência: título, ambiente, constatação e fotos com legenda numerada. É a parte que será comparada na próxima vistoria.",
       },
       {
         secao: "Conclusão",
@@ -485,11 +481,7 @@ export const MODELOS: ModeloLaudo[] = [
       grau: "Mínimo",
       constatacao:
         "Foram observadas três peças de porcelanato trincadas no piso da cozinha, nas proximidades da pia, com emissão de som oco à percussão.",
-      diagnostico:
-        "Trincamento de placas de porcelanato associado à perda de aderência entre o revestimento e a base de assentamento, evidenciada pela resposta sonora oca à percussão.",
-      recomendacao:
-        "Remover as três placas trincadas e o material de assentamento sem aderência. Regularizar a base e reassentar peças compatíveis, com argamassa colante adequada ao porcelanato e rejuntamento das juntas.",
-      nota: "Redigida pelo Vistorin a partir da anotação de campo \"piso da cozinha com 3 peças de porcelanato trincadas perto da pia, som oco quando bate\". A IA também perguntou se há peças de reposição compatíveis — informação que ela não tinha como saber.",
+      nota: "Redigida pelo Vistorin a partir da anotação de campo \"piso da cozinha com 3 peças de porcelanato trincadas perto da pia, som oco quando bate\". A IA também perguntou se o som oco se estendia a peças vizinhas sem trinca — informação que ela não tinha como saber.",
     },
     errosComuns: [
       {
@@ -547,7 +539,7 @@ export const MODELOS: ModeloLaudo[] = [
       "Aprofundamento de anomalias apontadas numa inspeção predial.",
     ],
     baseNormativa: [
-      "Os trabalhos seguem os princípios das perícias de engenharia na construção civil — como os da ABNT NBR 13752 — e da engenharia diagnóstica.",
+      "Na ABNT NBR 13752:2024, o laudo de patologias corresponde à vistoria de análise de causalidade (itens 6.4.3 e 7.3.3.4): apura o nexo causal por método investigativo fundamentado, descreve os mecanismos que explicam as ocorrências e pode indicar os reparos necessários.",
       "As normas de referência dependem do elemento afetado: ABNT NBR 6118 para estruturas de concreto (durabilidade e cobrimento das armaduras), ABNT NBR 9575 para impermeabilização e ABNT NBR 15575 para o desempenho dos sistemas. O laudo deve citar só as que de fato fundamentam a análise.",
     ],
     estrutura: [
@@ -669,8 +661,8 @@ export const MODELOS: ModeloLaudo[] = [
       "Complemento visual de outros laudos e pareceres.",
     ],
     baseNormativa: [
-      "Não existe norma ABNT específica para relatório fotográfico. O valor do documento está na identificação de cada imagem — número, local, data — e na objetividade dos comentários técnicos.",
-      "Quando o relatório aponta uma não conformidade de execução, as normas do serviço correspondente — como a ABNT NBR 6118 para estruturas de concreto — podem fundamentar o comentário.",
+      "Não existe norma ABNT para o relatório fotográfico como documento autônomo; na ABNT NBR 13752:2024 ele é parte obrigatória dos laudos de vistoria. O valor do documento está na identificação de cada imagem — número, local, data — e na objetividade da descrição.",
+      "O relatório registra; não diagnostica nem prescreve. Quando o que foi fotografado pede diagnóstico e correção, o documento adequado é um laudo de patologias ou uma inspeção predial.",
     ],
     estrutura: [
       {
@@ -695,11 +687,11 @@ export const MODELOS: ModeloLaudo[] = [
       {
         secao: "Fichas do registro",
         conteudo:
-          "Uma ficha por item registrado: título, local, descrição técnica, recomendação quando houver algo a corrigir e as fotos numeradas com legenda.",
+          "Uma ficha por item registrado: título, local, descrição técnica e as fotos numeradas com legenda.",
       },
       {
         secao: "Conclusão",
-        conteudo: "Síntese do que foi registrado e dos pontos que pedem atenção até o próximo relatório.",
+        conteudo: "Síntese do que foi registrado na data.",
       },
       {
         secao: "Limitações e ressalvas",
@@ -716,10 +708,6 @@ export const MODELOS: ModeloLaudo[] = [
       grau: "Médio",
       constatacao:
         "No pavimento térreo, a concretagem da laje encontra-se concluída, com o escoramento mantido. Observam-se ninhos de concretagem na face inferior da viga V5.",
-      diagnostico:
-        "Falha de concretagem caracterizada por vazios no concreto endurecido, decorrentes do preenchimento e do adensamento insuficientes da mistura na região afetada.",
-      recomendacao:
-        "Delimitar a extensão e a profundidade dos ninhos de concretagem e remover o concreto desagregado ou sem aderência. Executar o reparo da viga V5 conforme procedimento técnico de recuperação estrutural, previamente definido para as condições verificadas.",
       nota: "Redigida pelo Vistorin a partir da anotação \"concretagem da laje do térreo concluída, escoramento ainda no lugar, ninhos de concretagem na face inferior da viga V5\". Antes de fechar o texto, a IA perguntou a extensão e a profundidade dos ninhos e se havia armadura exposta.",
     },
     errosComuns: [
@@ -736,7 +724,7 @@ export const MODELOS: ModeloLaudo[] = [
       {
         erro: "Comentário técnico ausente onde há problema",
         porque:
-          "Se a foto mostra uma não conformidade, o relatório precisa apontá-la e recomendar a correção. Fotografar e calar transfere a responsabilidade para quem assina.",
+          "Se a foto mostra uma não conformidade, a descrição precisa apontá-la — local, característica, extensão. Fotografar e calar transfere a responsabilidade para quem assina.",
       },
     ],
     faq: [

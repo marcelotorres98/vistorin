@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { AlertTriangle, ArrowRight, Check, ChevronLeft, FileText, Info } from "lucide-react";
 import { MODELOS, buscarModelo, type FichaExemplo } from "@/lib/modelosLaudo";
 import { PublicoHeader, PublicoFooter } from "@/components/shared/PublicoHeader";
+import { perfilDe, rotuloNumerado } from "@/lib/modalidade";
+import type { TipoLaudo } from "@/types/laudo";
 
 const BASE = "https://vistorin.com.br";
 
@@ -26,7 +28,7 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
   };
 }
 
-const COR_GRAU: Record<FichaExemplo["grau"], string> = {
+const COR_GRAU: Record<NonNullable<FichaExemplo["grau"]>, string> = {
   Crítico: "bg-red-100 text-red-800",
   Médio: "bg-amber-100 text-amber-800",
   Mínimo: "bg-emerald-100 text-emerald-800",
@@ -117,6 +119,8 @@ export default function ModeloPage({ params }: { params: { slug: string } }) {
   ];
 
   const f = m.ficha;
+  // A ficha de exemplo segue a mesma regra do documento (lib/modalidade.ts).
+  const perfil = perfilDe(m.tipoApp as TipoLaudo);
 
   return (
     <div className="flex min-h-screen flex-col bg-papel">
@@ -189,29 +193,35 @@ export default function ModeloPage({ params }: { params: { slug: string } }) {
               ))}
             </ol>
 
-            <Titulo id="exemplo">Exemplo de ficha de anomalia</Titulo>
+            <Titulo id="exemplo">Exemplo de ficha</Titulo>
             <p className="mt-4 text-[15px] leading-relaxed text-ink">
-              É assim que uma ficha bem redigida fica no documento final: constatação objetiva,
-              diagnóstico que explica o mecanismo, recomendação direta e o grau de risco atribuído
-              pelo responsável técnico.
+              {perfil.analiseCausal
+                ? "É assim que uma ficha bem redigida fica no documento final: constatação objetiva, diagnóstico que explica o mecanismo, recomendação direta e o grau de risco atribuído pelo responsável técnico."
+                : "É assim que uma ficha bem redigida fica no documento final: o fato descrito com localização e características, sem causa e sem reparo, como pede a vistoria de constatação."}
             </p>
             <figure className="mt-5 overflow-hidden rounded-md border border-fio" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
               <div className="flex items-start justify-between gap-3 bg-[#1B2A4A] px-4 py-3 text-white">
                 <div>
-                  <p className="font-sans text-[15px] font-bold">Anomalia 01 — {f.titulo}</p>
+                  <p className="font-sans text-[15px] font-bold">
+                    {rotuloNumerado(perfil, 0)} — {f.titulo}
+                  </p>
                   <p className="font-sans text-[12px] text-white/75">{f.contexto}</p>
                 </div>
-                <span className={`shrink-0 rounded-full px-2.5 py-0.5 font-sans text-[11px] font-bold uppercase ${COR_GRAU[f.grau]}`}>
-                  {f.grau}
-                </span>
+                {f.grau && (
+                  <span className={`shrink-0 rounded-full px-2.5 py-0.5 font-sans text-[11px] font-bold uppercase ${COR_GRAU[f.grau]}`}>
+                    {f.grau}
+                  </span>
+                )}
               </div>
               <div className="space-y-2.5 bg-white p-4 text-[14px] leading-relaxed text-slate-800">
                 <p className="sm:text-justify">{f.constatacao}</p>
-                {[
-                  ["Diagnóstico", f.diagnostico],
-                  ...(f.causa ? [["Causa provável", f.causa]] : []),
-                  ["Recomendação", f.recomendacao],
-                ].map(([rotulo, texto]) => (
+                {(
+                  [
+                    ["Diagnóstico", f.diagnostico],
+                    ["Causa provável", f.causa],
+                    ["Recomendação", f.recomendacao],
+                  ].filter(([, texto]) => perfil.analiseCausal && texto) as [string, string][]
+                ).map(([rotulo, texto]) => (
                   <div key={rotulo} className="grid gap-1 border-l-[3px] border-slate-300 bg-slate-50 px-3 py-2 sm:grid-cols-[130px_1fr] sm:gap-3">
                     <span className="font-sans text-[11px] font-bold uppercase tracking-wide text-[#1B2A4A]">{rotulo}</span>
                     <span className="sm:text-justify">{texto}</span>
