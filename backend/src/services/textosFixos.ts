@@ -11,6 +11,8 @@ export const NOME_LAUDO: Record<TipoLaudo, string> = {
   VISTORIA_CAUTELAR: "Vistoria Cautelar",
   INSPECAO_PREDIAL: "Inspeção Predial",
   ENTREGA_IMOVEL: "Entrega de Imóvel",
+  VISTORIA_LOCACAO: "Vistoria de Locação",
+  ENTREGA_OBRA: "Vistoria de Entrega e Recebimento de Obra",
   RELATORIO_FOTOGRAFICO: "Relatório Fotográfico",
   LAUDO_PATOLOGIAS: "Laudo de Patologias",
 };
@@ -47,6 +49,20 @@ export const textosFixos: Record<TipoLaudo, TextosLaudo> = {
     introducao: `O presente Laudo de Vistoria de Entrega de Imóvel foi elaborado pelo profissional habilitado identificado neste documento, com o objetivo de registrar as condições físicas do imóvel na data indicada, documentando o estado de conservação de todos os seus elementos e sistemas.`,
     objetivo: `Este documento tem por finalidade registrar, de forma técnica e imparcial, as condições do imóvel no momento da vistoria, constituindo instrumento de referência para as partes envolvidas na locação, compra e venda ou entrega de obra.`,
     metodologia: `A vistoria foi realizada mediante inspeção visual sistemática de todos os ambientes e elementos acessíveis do imóvel, com registro fotográfico e avaliação qualitativa do estado de conservação de cada componente.`,
+  },
+
+  // Tipos criados com o layout v7: nunca são renderizados com estes textos
+  // (versão < 4). Existem porque o mapa cobre todos os tipos.
+  VISTORIA_LOCACAO: {
+    introducao: `O presente Laudo de Vistoria de Locação foi elaborado pelo profissional habilitado identificado neste documento, a pedido do solicitante, com o objetivo de registrar o estado do imóvel na data indicada.`,
+    objetivo: "Este documento tem por objetivo registrar, de forma técnica e imparcial, o estado de conservação do imóvel e de seus elementos na data da vistoria, constituindo a descrição do estado do imóvel de que tratam os arts. 22, inciso V, e 23, inciso III, da Lei nº 8.245/1991, e servindo de referência para a comparação entre a entrada e a saída da locação. O laudo registra o estado constatado e não determina causas nem responsabilidades.",
+    metodologia: `A vistoria foi realizada mediante inspeção visual dos ambientes e elementos acessíveis do imóvel, com descrição do estado de conservação de cada ambiente.`,
+  },
+
+  ENTREGA_OBRA: {
+    introducao: `O presente Laudo de Vistoria de Entrega e Recebimento de Obra foi elaborado pelo profissional habilitado identificado neste documento, a pedido do solicitante, com o objetivo de constatar as condições da obra na data indicada.`,
+    objetivo: "Esta vistoria tem por objetivo a constatação de fatos, com o propósito de verificar o atendimento a requisitos e padrões estabelecidos e de identificar e caracterizar anomalias, falhas, manifestações patológicas e não conformidades na data da vistoria, conforme a ABNT NBR 13752:2024, item 7.3.3.6. A indicação de soluções técnicas de reparação não integra o escopo deste trabalho.",
+    metodologia: `A vistoria foi desenvolvida por meio de inspeção sensorial dos elementos, componentes e sistemas aparentes e acessíveis, com análise dos documentos disponibilizados.`,
   },
 
   RELATORIO_FOTOGRAFICO: {
@@ -107,6 +123,19 @@ function textosV2(tipo: TipoLaudo, c: ContextoTextos): TextosLaudo {
         introducao: `O presente Laudo de Vistoria de Entrega de Imóvel foi elaborado pelo ${HABILITADO}, com o objetivo de registrar as condições físicas do imóvel na data indicada, documentando o estado de conservação dos elementos e sistemas vistoriados.`,
         objetivo: textosFixos.ENTREGA_IMOVEL.objetivo,
         metodologia: `A vistoria foi realizada mediante inspeção visual dos ambientes e elementos acessíveis do imóvel${fotografico(c, ", com registro fotográfico")}, com avaliação qualitativa do estado de conservação dos componentes vistoriados.`,
+      };
+    case "VISTORIA_LOCACAO":
+      return {
+        introducao: `O presente Laudo de Vistoria de Locação foi elaborado pelo ${HABILITADO}, a pedido do solicitante, com o objetivo de registrar o estado do imóvel na data indicada, no início ou no término da locação.`,
+        objetivo: textosFixos.VISTORIA_LOCACAO.objetivo,
+        metodologia: `A vistoria foi realizada mediante inspeção visual dos ambientes e elementos acessíveis do imóvel${fotografico(c, ", com registro fotográfico")}, com descrição do estado de conservação de cada ambiente e, quando indicado, verificação de simples funcionamento de instalações e equipamentos.`,
+      };
+    case "ENTREGA_OBRA":
+      return {
+        introducao: `O presente Laudo de Vistoria de Entrega e Recebimento de Obra foi elaborado pelo ${HABILITADO}, a pedido do solicitante, com o objetivo de constatar as condições da obra na data indicada.`,
+        objetivo: textosFixos.ENTREGA_OBRA.objetivo,
+        // NBR 13752:2024, 7.3.3.6.2, 7.3.3.6.3 e 7.3.3.6.5.
+        metodologia: `A vistoria foi desenvolvida por meio de inspeção sensorial dos elementos, componentes e sistemas aparentes e acessíveis${fotografico(c, ", com registro fotográfico")}, com análise dos documentos disponibilizados e, conforme o escopo acordado, testes de simples funcionamento das instalações e equipamentos. As ocorrências foram caracterizadas quanto à localização e à extensão.`,
       };
     case "RELATORIO_FOTOGRAFICO":
       return {

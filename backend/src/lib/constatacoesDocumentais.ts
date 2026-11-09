@@ -78,6 +78,25 @@ const REGRAS: Regra[] = [
     },
   },
   {
+    // Entrega e recebimento de obra (NBR 13752:2024, 7.3.3.6.5-a cita o
+    // manual e os documentos do Anexo A da NBR 14037).
+    id: "manual-uso",
+    campo: "manualUsoRecebido",
+    norma: "NBR 14037",
+    porValor: {
+      Não: {
+        natureza: "ausencia",
+        texto:
+          "Não foi entregue o manual de uso, operação e manutenção da unidade, cujo conteúdo é estabelecido pela ABNT NBR 14037.",
+      },
+      "Não informado": {
+        natureza: "nao_apurado",
+        texto:
+          "Não foi possível apurar, no âmbito desta vistoria, a entrega do manual de uso, operação e manutenção da unidade previsto na ABNT NBR 14037.",
+      },
+    },
+  },
+  {
     id: "spda",
     campo: "possuiSPDA",
     norma: "NBR 5419",

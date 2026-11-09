@@ -21,6 +21,8 @@ export const CATEGORIAS: Record<string, string> = {
   "inspecao-predial": "Inspeção Predial",
   "laudo-constatacao": "Laudo de Constatação",
   "entrega-imovel": "Entrega de Imóvel",
+  "vistoria-locacao": "Vistoria de Locação",
+  "entrega-obra": "Entrega de Obra",
   "relatorio-fotografico": "Relatório Fotográfico",
   patologias: "Patologias",
   geral: "Geral",

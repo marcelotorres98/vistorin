@@ -103,9 +103,13 @@ enum TipoLaudo {
   LAUDO_CONSTATACAO
   VISTORIA_CAUTELAR
   INSPECAO_PREDIAL
+  // Legado: não é mais oferecido para novos laudos. Dividido, a partir de
+  // nov/2026, em VISTORIA_LOCACAO e ENTREGA_OBRA (finalidades e normas distintas).
   ENTREGA_IMOVEL
   RELATORIO_FOTOGRAFICO
   LAUDO_PATOLOGIAS
+  VISTORIA_LOCACAO
+  ENTREGA_OBRA
 }
 
 enum Status {

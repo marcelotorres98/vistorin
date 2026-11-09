@@ -4,7 +4,9 @@ export type TipoLaudo =
   | "inspecao-predial"
   | "entrega-imovel"
   | "relatorio-fotografico"
-  | "laudo-patologias";
+  | "laudo-patologias"
+  | "vistoria-locacao"
+  | "entrega-obra";
 
 /** Grau de risco — Norma IBAPE (2012), itens 4.4 e 12. */
 export type Criticidade = "critico" | "medio" | "minimo";
@@ -165,6 +167,11 @@ export interface LaudoDB {
 export interface Template {
   tipo: TipoLaudo;
   nome: string;
+  /**
+   * Fora da lista de novos laudos. Os laudos já criados com o tipo continuam
+   * abrindo e emitindo normalmente.
+   */
+  oculto?: boolean;
   descricao: string;
   icone: string;
   campos: CampoTemplate[];

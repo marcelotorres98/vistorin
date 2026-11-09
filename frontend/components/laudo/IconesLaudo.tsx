@@ -6,7 +6,7 @@ interface Props {
 }
 
 /**
- * Ícones sob medida dos seis tipos de laudo, extraídos da referência de design.
+ * Ícones sob medida dos tipos de laudo, extraídos da referência de design.
  *
  * Traço 1.4 e `stroke-linejoin: miter` — o canto vivo é o que os liga ao resto
  * do sistema; arredondar as junções desmancharia a linguagem de prancha
@@ -47,6 +47,22 @@ const PATHS: Record<TipoLaudo, React.ReactNode> = {
       <path d="M2.6 11L12 2.8 21.4 11" />
       <path d="M5 12.6V21.2h14V12.6" />
       <path d="M9.6 15.4a2.3 2.3 0 1 0 2.6 2.6h4.2v-2.6h-1.6v1.3h-1.3v-1.3H9.6Z" />
+    </>
+  ),
+  // Chave
+  "vistoria-locacao": (
+    <>
+      <circle cx="8" cy="12" r="4.2" />
+      <path d="M12.2 12h9.3M18.5 12v3.2M21.5 12v2.2" />
+    </>
+  ),
+  // Edifício com marca de conferência
+  "entrega-obra": (
+    <>
+      <path d="M4 21V4h10v17" />
+      <path d="M7 7.5h1.5M10.5 7.5H12M7 11h1.5M10.5 11H12" />
+      <path d="M14.5 15.5l2.5 2.5 4.5-5.5" />
+      <path d="M2.5 21h19" />
     </>
   ),
   // Câmera

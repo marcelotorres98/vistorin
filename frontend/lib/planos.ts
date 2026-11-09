@@ -22,8 +22,8 @@ export const COMPARATIVO: LinhaComparativo[] = [
   { feature: "Laudos por mês", valores: ["2", "Ilimitados", "Ilimitados"] },
   {
     feature: "Tipos de laudo",
-    d: "Inspeção predial, vistoria cautelar, constatação, entrega de imóvel, patologias e relatório fotográfico.",
-    valores: ["6", "6", "6"],
+    d: "Inspeção predial, vistoria cautelar, constatação, vistoria de locação, entrega e recebimento de obra, patologias e relatório fotográfico.",
+    valores: ["7", "7", "7"],
   },
   {
     feature: "Redação técnica assistida",

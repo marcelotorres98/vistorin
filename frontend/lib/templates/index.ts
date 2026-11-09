@@ -5,17 +5,25 @@ import { inspecaoPredial } from "./inspecao-predial";
 import { entregaImovel } from "./entrega-imovel";
 import { relatorioFotografico } from "./relatorio-fotografico";
 import { laudoPatologias } from "./laudo-patologias";
+import { vistoriaLocacao } from "./vistoria-locacao";
+import { entregaObra } from "./entrega-obra";
 
-export const templates: Template[] = [
+/** Todos os tipos, inclusive os ocultos — é daqui que os laudos existentes abrem. */
+export const todosTemplates: Template[] = [
   laudoConstatacao,
   vistoriaCautelar,
   inspecaoPredial,
+  vistoriaLocacao,
+  entregaObra,
   entregaImovel,
   relatorioFotografico,
   laudoPatologias,
 ];
 
-export const templatesPorTipo: Record<TipoLaudo, Template> = templates.reduce(
+/** Tipos oferecidos para novos laudos. */
+export const templates: Template[] = todosTemplates.filter((t) => !t.oculto);
+
+export const templatesPorTipo: Record<TipoLaudo, Template> = todosTemplates.reduce(
   (acc, t) => {
     acc[t.tipo] = t;
     return acc;
@@ -35,6 +43,8 @@ export const TIPO_PARA_ENUM: Record<TipoLaudo, string> = {
   "entrega-imovel": "ENTREGA_IMOVEL",
   "relatorio-fotografico": "RELATORIO_FOTOGRAFICO",
   "laudo-patologias": "LAUDO_PATOLOGIAS",
+  "vistoria-locacao": "VISTORIA_LOCACAO",
+  "entrega-obra": "ENTREGA_OBRA",
 };
 
 export const ENUM_PARA_TIPO: Record<string, TipoLaudo> = Object.fromEntries(

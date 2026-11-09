@@ -63,12 +63,23 @@ export function limitacoesDoTipo(
     "Não foram realizados ensaios laboratoriais, provas de carga, sondagens ou outros testes além dos expressamente indicados neste laudo.",
   ];
 
-  if (tipo === "ENTREGA_IMOVEL") {
+  if (tipo === "ENTREGA_IMOVEL" || tipo === "ENTREGA_OBRA" || tipo === "VISTORIA_LOCACAO") {
     // NBR 13752:2024, 7.3.3.6.5-c: teste de simples funcionamento não se
     // confunde com ensaio de desempenho nem com comissionamento.
     itens.push(
       "As instalações e os equipamentos, quando verificados, foram submetidos apenas a testes de simples funcionamento, que não equivalem a ensaios de desempenho, comissionamento ou procedimentos de início de operação dos sistemas.",
     );
+  }
+
+  const naoTestados =
+    typeof respostas?.itensNaoTestados === "string" ? respostas.itensNaoTestados.trim() : "";
+  if (naoTestados) {
+    const itensTexto = naoTestados
+      .split("\n")
+      .map((l) => l.trim().replace(/[.;]+$/, ""))
+      .filter(Boolean)
+      .join("; ");
+    itens.push(`Instalações e equipamentos não testados: ${itensTexto}.`);
   }
 
   itens.push(

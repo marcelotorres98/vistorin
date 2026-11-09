@@ -347,6 +347,7 @@ iaRouter.post("/conclusao", exigeRecurso("iaConclusao"), async (req, res) => {
         tipo: NOME_LAUDO[laudo.tipo],
         perfil,
         cautelar: laudo.tipo === "VISTORIA_CAUTELAR",
+        locacao: laudo.tipo === "VISTORIA_LOCACAO",
         endereco: laudo.endereco,
         dataVistoria: laudo.dataVistoria.toISOString().slice(0, 10),
         // Sem o contexto (obra vizinha, tipo de edificação…) a conclusão

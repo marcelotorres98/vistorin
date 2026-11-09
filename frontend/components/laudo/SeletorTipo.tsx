@@ -10,6 +10,8 @@ const FICHA: Record<TipoLaudo, { sigla: string; norma: string }> = {
   "vistoria-cautelar": { sigla: "VC", norma: "IBAPE" },
   "inspecao-predial": { sigla: "IP", norma: "NBR 16747" },
   "entrega-imovel": { sigla: "EI", norma: "NBR 13752" },
+  "vistoria-locacao": { sigla: "VL", norma: "Lei 8.245" },
+  "entrega-obra": { sigla: "EO", norma: "NBR 13752" },
   "relatorio-fotografico": { sigla: "RF", norma: "—" },
   "laudo-patologias": { sigla: "LP", norma: "NBR 9575 · 6118" },
 };

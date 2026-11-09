@@ -480,9 +480,14 @@ export function EtapaObservacoes({
             titulo: ou(o.titulo, r.titulo),
             texto: o.texto.trim() || r.constatacao,
             textoEnriquecido: ou(o.textoEnriquecido, r.constatacao),
-            diagnostico: ou(o.diagnostico, r.diagnostico),
-            causa: ou(o.causa, r.causa_provavel),
-            recomendacao: ou(o.recomendacao, r.recomendacao),
+            // Constatação: a foto não preenche análise que o tipo não tem.
+            ...(perfil.analiseCausal
+              ? {
+                  diagnostico: ou(o.diagnostico, r.diagnostico),
+                  causa: ou(o.causa, r.causa_provavel),
+                  recomendacao: ou(o.recomendacao, r.recomendacao),
+                }
+              : {}),
             ambiente: o.ambiente || r.ambiente?.trim() || o.ambiente,
             sistema: o.sistema || r.sistema,
             extensao: o.extensao || r.extensao,

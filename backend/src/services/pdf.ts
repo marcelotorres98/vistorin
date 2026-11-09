@@ -429,6 +429,36 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   // v7: documentos ganham seção própria (item mínimo do laudo na NBR 13752:2024
   // para entrega, conformidade e causalidade; "documentos analisados" na NBR 16747).
   const idsDocumentos = versao >= 7 ? ["documentosConsiderados", "documentosAnalisados"] : [];
+
+  // Locação: as partes do contrato saem na identificação (o solicitante pode
+  // ser a imobiliária), e o documento termina com espaço para a ciência de
+  // locador e locatário — é a vistoria que as duas partes assinam e comparam
+  // na saída (Lei 8.245/1991, arts. 22, V, e 23, III).
+  const locacao = laudo.tipo === "VISTORIA_LOCACAO";
+  const idsPartes = locacao ? ["locador", "locatario", "administradora"] : [];
+  const parte = (rotulo: string, id: string) => {
+    const v = valorResposta(respostas, id);
+    return v ? `<tr><td class="k">${rotulo}</td><td colspan="3">${esc(v)}</td></tr>` : "";
+  };
+  const partesLocacao = locacao
+    ? parte("Locador", "locador") + parte("Locatário", "locatario") + parte("Imobiliária", "administradora")
+    : "";
+  const cienciaLocacao = locacao
+    ? `<div class="ciencia">
+        <p class="texto">As partes declaram ciência do estado do imóvel descrito neste laudo.</p>
+        <div class="ciencia-linhas">
+          ${[
+            ["Locador", valorResposta(respostas, "locador")],
+            ["Locatário", valorResposta(respostas, "locatario")],
+          ]
+            .map(
+              ([papel, nome]) =>
+                `<div class="ciencia-linha"><div class="linha"></div><div class="nome">${esc(nome || papel)}</div><div class="credencial">${papel}</div><div class="credencial">Data: ____/____/________</div></div>`,
+            )
+            .join("")}
+        </div>
+      </div>`
+    : "";
   const excluir = [
     ...(laudo.tipo === "VISTORIA_CAUTELAR"
       ? idsVcCondicoes
@@ -436,6 +466,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
         ? idsIpNivel
         : []),
     ...idsDocumentos,
+    ...idsPartes,
   ];
   const documentos =
     versao >= 7
@@ -686,7 +717,13 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
     secoes.push({ titulo: "Contextualização Técnico-Normativa", html: contextoNorma });
   if (criteriosRisco)
     secoes.push({ titulo: "Classificação de Grau de Risco", html: criteriosRisco });
-  if (caracterizacaoTabela) secoes.push({ titulo: "Caracterização da Edificação", html: caracterizacaoTabela });
+  // Locação e entrega de obra tratam de uma unidade, não da edificação (tipos
+  // novos da v7: não há documento emitido com o título anterior).
+  const tituloCaracterizacao =
+    laudo.tipo === "VISTORIA_LOCACAO" || laudo.tipo === "ENTREGA_OBRA"
+      ? "Caracterização do Imóvel"
+      : "Caracterização da Edificação";
+  if (caracterizacaoTabela) secoes.push({ titulo: tituloCaracterizacao, html: caracterizacaoTabela });
   if (htmlDocumentos) secoes.push({ titulo: "Documentos Considerados", html: htmlDocumentos });
   if (nivelVistoria) secoes.push({ titulo: "Escopo da Vistoria", html: nivelVistoria });
   if (htmlDocumentais) secoes.push({ titulo: "Constatações Documentais", html: htmlDocumentais });
@@ -842,6 +879,12 @@ transform='rotate(-32 210 150)'>VISTORIN</text></svg>");
   .anexo-grid figcaption { text-align: center; font-size: 9pt; color: #64748b; font-style: italic; margin-top: 6px; }
   /* O encerramento é o que o leitor associa à assinatura: fica junto, com
      respiro acima e nada solto pendurado no rodapé da página. */
+  .ciencia { margin-top: 34px; page-break-inside: avoid; break-inside: avoid; }
+  .ciencia-linhas { display: flex; gap: 36px; margin-top: 30px; }
+  .ciencia-linha { flex: 1; text-align: center; }
+  .ciencia-linha .linha { border-top: 1px solid #1a202c; margin: 0 8px 6px; }
+  .ciencia-linha .nome { font-weight: bold; }
+  .ciencia-linha .credencial { font-size: 9pt; color: #4a5568; }
   .assinatura { margin-top: 46px; padding-top: 22px; border-top: 1px solid #e2e8f0; text-align: center; page-break-inside: avoid; break-before: avoid; page-break-before: avoid; }
   /* A assinatura não fica sozinha numa página em branco: leva consigo o fim
      da seção anterior. */
@@ -926,7 +969,7 @@ transform='rotate(-32 210 150)'>VISTORIN</text></svg>");
         `<h2>Identificação</h2>
   <table class="dados">
     <tr><td class="k">Solicitante</td><td>${esc(laudo.cliente)}</td><td class="k">CPF/CNPJ</td><td>${esc(laudo.cpfCnpj || "—")}</td></tr>
-    <tr><td class="k">${laudo.tipo === "INSPECAO_PREDIAL" ? "Edificação inspecionada" : "Objeto da vistoria"}</td><td colspan="3">${esc(laudo.endereco)}</td></tr>
+    <tr><td class="k">${laudo.tipo === "INSPECAO_PREDIAL" ? "Edificação inspecionada" : "Objeto da vistoria"}</td><td colspan="3">${esc(laudo.endereco)}</td></tr>${partesLocacao}
     <tr><td class="k">Data da vistoria</td><td>${dataBR(laudo.dataVistoria)}</td><td class="k">ART/RRT</td><td>${esc(gerado?.artRrt || "—")}</td></tr>
     <tr><td class="k">Responsável técnico</td><td>${esc(
       [laudo.usuario.nome, laudo.usuario.formacao?.trim()].filter(Boolean).join(", ") || "—",
@@ -1004,6 +1047,7 @@ transform='rotate(-32 210 150)'>VISTORIN</text></svg>");
     }</div>
     ${FLAG_PDF_V2 ? "" : `<div>Emitido em ${dataPorExtenso(dataDaEmissao(laudo.conteudoGerado))}</div>`}
   </div>
+  ${cienciaLocacao}
 
   ${
     // Atribuição ao final do documento, no plano gratuito. Fica depois da

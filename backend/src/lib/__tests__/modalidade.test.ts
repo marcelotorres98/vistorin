@@ -41,7 +41,7 @@ const comAnalise = (criticidade?: string) => ({
   recomendacao: "RECOMENDACAO_X",
 });
 
-const CONSTATACAO: TipoLaudo[] = ["LAUDO_CONSTATACAO", "VISTORIA_CAUTELAR", "ENTREGA_IMOVEL", "RELATORIO_FOTOGRAFICO"];
+const CONSTATACAO: TipoLaudo[] = ["LAUDO_CONSTATACAO", "VISTORIA_CAUTELAR", "ENTREGA_IMOVEL", "VISTORIA_LOCACAO", "ENTREGA_OBRA", "RELATORIO_FOTOGRAFICO"];
 const CAUSAL: TipoLaudo[] = ["INSPECAO_PREDIAL", "LAUDO_PATOLOGIAS"];
 
 test("constatação: sem diagnóstico, causa, recomendação e plano de prioridades", () => {

@@ -327,7 +327,7 @@ export default function LandingPage() {
       <section id="tipos" className="mx-auto max-w-[1280px] px-6 pb-16 lg:px-gutter-landing lg:pb-[84px]">
         <div className="fio-secao mb-8 flex flex-wrap items-end justify-between gap-4 pb-[18px]">
           <h2 className="font-display text-[36px] font-semibold tracking-[-0.02em] text-tinta lg:text-[48px]">
-            Seis tipos de laudo
+            Sete tipos de laudo
           </h2>
           <p className="max-w-[36ch] text-[15px] text-cinza-700 lg:text-right">
             Cada modelo segue a estrutura técnica e as normas aplicáveis ao seu escopo.
@@ -668,12 +668,14 @@ export default function LandingPage() {
   );
 }
 
-/** Siglas dos seis tipos, na ordem do handoff. */
+/** Siglas dos tipos de laudo. */
 const SIGLA: Record<string, string> = {
   "laudo-constatacao": "LC",
   "vistoria-cautelar": "VC",
   "inspecao-predial": "IP",
   "entrega-imovel": "EI",
+  "vistoria-locacao": "VL",
+  "entrega-obra": "EO",
   "relatorio-fotografico": "RF",
   "laudo-patologias": "LP",
 };

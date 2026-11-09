@@ -195,13 +195,14 @@ interface DadosConclusao {
   /** Modalidade do laudo: decide o que a conclusão pode dizer. */
   perfil: PerfilLaudo;
   cautelar?: boolean;
+  locacao?: boolean;
 }
 
 /**
  * O que a conclusão escreve, por modalidade. Fica na mensagem do usuário: o
  * prefixo é igual para todos os tipos, para o cache do provedor valer.
  */
-export function instrucaoConclusao(perfil: PerfilLaudo, cautelar = false): string {
+export function instrucaoConclusao(perfil: PerfilLaudo, cautelar = false, locacao = false): string {
   const item = perfil.rotuloItem;
   const ref = `Referencie os itens pelo número, no formato "${item} 01", "${item} 02".`;
   if (perfil.analiseCausal) {
@@ -220,6 +221,11 @@ O QUE ESCREVER:
     cautelar
       ? `
 - Vistoria cautelar: registre que o laudo documenta o estado pré-existente do imóvel, servindo de referência para comparação posterior. É PROIBIDO atribuir os itens à obra vizinha ou afirmar que ela já foi executada: são condições pré-existentes registradas.`
+      : ""
+  }${
+    locacao
+      ? `
+- Vistoria de locação: registre que o laudo descreve o estado do imóvel na data da vistoria, para comparação entre a entrada e a saída. É PROIBIDO qualificar qualquer item como desgaste natural, uso normal, mau uso ou dano imputável a locador ou locatário: essa distinção envolve causa e responsabilidade, que este laudo não determina.`
       : ""
   }
 ${ref}`;
@@ -294,7 +300,7 @@ ${caracterizacao ? `\nCARACTERIZAÇÃO (informada pelo perito):\n${caracterizaca
 ${dadosLaudo.perfil.rotuloItemPlural.toUpperCase()} (JSON):
 ${JSON.stringify(anomalias, null, 2)}
 
-${instrucaoConclusao(dadosLaudo.perfil, dadosLaudo.cautelar)}`;
+${instrucaoConclusao(dadosLaudo.perfil, dadosLaudo.cautelar, dadosLaudo.locacao)}`;
 
   let ultimoErro: unknown;
   for (const { modelo, degradado } of cadeiaConclusao()) {

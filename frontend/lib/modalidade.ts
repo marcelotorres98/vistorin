@@ -48,6 +48,8 @@ export const PERFIL: Record<TipoLaudo, PerfilLaudo> = {
   "laudo-constatacao": CONSTATACAO,
   "vistoria-cautelar": CONSTATACAO,
   "entrega-imovel": CONSTATACAO,
+  "vistoria-locacao": CONSTATACAO,
+  "entrega-obra": CONSTATACAO,
   "relatorio-fotografico": {
     ...CONSTATACAO,
     modalidade: "registro",

@@ -75,6 +75,11 @@ export const PERFIL: Record<TipoLaudo, PerfilLaudo> = {
   LAUDO_CONSTATACAO: CONSTATACAO,
   VISTORIA_CAUTELAR: CONSTATACAO,
   ENTREGA_IMOVEL: CONSTATACAO,
+  // Locação: constatação do estado na entrada ou na saída (Lei 8.245/1991).
+  VISTORIA_LOCACAO: CONSTATACAO,
+  // Entrega e recebimento de obra: constatação + conformidade; indicar
+  // reparo não é atribuição do perito (NBR 13752:2024, 7.3.3.6.4).
+  ENTREGA_OBRA: CONSTATACAO,
   RELATORIO_FOTOGRAFICO: REGISTRO,
 };
 

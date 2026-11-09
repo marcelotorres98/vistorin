@@ -1,7 +1,13 @@
 import type { Template } from "@/types/laudo";
 
+/**
+ * Legado. Juntava locação, compra e venda e entrega de obra num formulário
+ * só; desde nov/2026 cada finalidade tem o seu tipo (Vistoria de Locação e
+ * Vistoria de Entrega e Recebimento de Obra). Fica para os laudos já criados.
+ */
 export const entregaImovel: Template = {
   tipo: "entrega-imovel",
+  oculto: true,
   nome: "Entrega de Imóvel",
   descricao:
     "Registro do estado do imóvel no momento da entrega, locação ou devolução, protegendo locador e locatário.",

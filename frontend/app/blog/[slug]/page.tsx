@@ -13,6 +13,8 @@ const MODELO_POR_CATEGORIA: Record<string, string> = {
   "inspecao-predial": "inspecao-predial",
   "laudo-constatacao": "laudo-de-constatacao",
   "entrega-imovel": "vistoria-de-entrega-de-imovel",
+  "entrega-obra": "vistoria-de-entrega-de-imovel",
+  "vistoria-locacao": "vistoria-de-locacao",
   patologias: "laudo-de-patologias",
 };
 

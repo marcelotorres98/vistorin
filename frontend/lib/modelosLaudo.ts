@@ -414,109 +414,216 @@ export const MODELOS: ModeloLaudo[] = [
     ],
   },
   {
+    // Slug mantido (já indexado): "vistoria de entrega de imóvel" é, na busca,
+    // sobretudo a entrega de unidade nova. A locação tem página própria.
     slug: "vistoria-de-entrega-de-imovel",
-    tipoApp: "entrega-imovel",
-    nomeCurto: "Entrega de Imóvel",
-    h1: "Modelo de laudo de vistoria de entrega de imóvel",
-    tituloSeo: "Modelo de Laudo de Vistoria de Entrega de Imóvel — estrutura e checklist",
+    tipoApp: "entrega-obra",
+    nomeCurto: "Entrega de Obra",
+    h1: "Modelo de laudo de vistoria de entrega de imóvel novo",
+    tituloSeo: "Modelo de Laudo de Vistoria de Entrega de Imóvel Novo — NBR 13752",
     descricao:
-      "Estrutura completa de um laudo de vistoria de entrega ou devolução de imóvel: estado de cada sistema, leituras de medidores, chaves, fichas com fotos e os erros que geram disputa. Para engenheiros e arquitetos.",
+      "Estrutura do laudo de vistoria de entrega e recebimento de imóvel novo ou obra, conforme a ABNT NBR 13752:2024: testes de funcionamento, análise documental, não conformidades com fotos e os erros mais comuns. Para engenheiros e arquitetos.",
     intro: [
-      "O laudo de vistoria de entrega registra o estado do imóvel no dia em que ele muda de mãos — no início ou no fim de uma locação, numa compra e venda ou na entrega de uma obra. É o documento que responde, meses depois, à pergunta \"isso já estava assim?\".",
-      "Na locação, ele é a base da comparação entre a entrada e a saída do inquilino. Na entrega de obra, registra o que o proprietário recebeu e o que ficou pendente. Abaixo está a estrutura completa, um exemplo de ficha redigida e os erros que mais geram disputa.",
+      "O laudo de vistoria de entrega registra as condições de uma unidade ou obra no momento em que ela é entregue — na entrega das chaves de um apartamento novo, no recebimento das áreas comuns pelo condomínio ou na conclusão de uma obra contratada. É o documento que fixa o que foi recebido e o que ficou pendente.",
+      "A ABNT NBR 13752:2024 trata dessa vistoria no item 7.3.3.6: constatação de fatos com verificação do atendimento a requisitos e padrões — projeto, memorial, manual, normas. Para a entrada e a saída de inquilino, veja o modelo de vistoria de locação.",
     ],
     quandoUsar: [
-      "Início de locação: registro do estado em que o imóvel foi entregue ao inquilino.",
-      "Fim de locação: comparação com a vistoria de entrada para apurar danos além do desgaste natural.",
-      "Compra e venda: registro do estado do imóvel na transferência da posse.",
-      "Entrega de obra: registro do que foi recebido e das pendências a corrigir pela construtora.",
+      "Entrega das chaves de unidade nova pela construtora ao adquirente.",
+      "Recebimento das áreas comuns pelo condomínio.",
+      "Conclusão de obra ou reforma contratada, antes do aceite.",
+      "Registro de pendências a corrigir dentro dos prazos de garantia.",
     ],
     baseNormativa: [
-      "Lei do Inquilinato (Lei nº 8.245/1991): o locador deve fornecer, se o locatário pedir, descrição minuciosa do estado do imóvel na entrega, com referência aos defeitos existentes (art. 22, V); o locatário deve restituí-lo no estado em que o recebeu, salvo as deteriorações do uso normal (art. 23, III). O laudo de entrada é o que torna essa comparação objetiva.",
-      "Na entrega e recebimento de obra, a ABNT NBR 13752:2024 (item 7.3.3.6) orienta a vistoria: inspeção sensorial dos sistemas aparentes e acessíveis, testes de simples funcionamento das instalações, análise de documentos como projetos, memorial descritivo e o manual de uso, operação e manutenção (ABNT NBR 14037), e caracterização de cada não conformidade com localização e extensão. Indicar a solução de reparo não é atribuição do perito nesse trabalho. O desempenho esperado dos sistemas é referenciado pela ABNT NBR 15575.",
+      "A ABNT NBR 13752:2024 (item 7.3.3.6) orienta a vistoria de entrega e recebimento de obra: inspeção sensorial dos sistemas aparentes e acessíveis, testes de simples funcionamento das instalações, análise de documentos como projetos, memorial descritivo e o manual de uso, operação e manutenção, e caracterização de cada não conformidade com localização e extensão. Indicar a solução de reparo não é atribuição do perito nesse trabalho.",
+      "Os prazos de garantia recomendados por sistema estão na ABNT NBR 17170:2022, e o desempenho esperado na ABNT NBR 15575. O conteúdo do manual de uso, operação e manutenção é estabelecido pela ABNT NBR 14037.",
     ],
     estrutura: [
       {
-        secao: "Dados do solicitante e do imóvel",
+        secao: "Identificação",
         conteudo:
-          "Solicitante, endereço, data da vistoria, responsável técnico com CREA/CAU e ART/RRT, e a finalidade: entrada, devolução, compra e venda ou entrega de obra.",
+          "Solicitante, unidade ou obra vistoriada, data da vistoria e responsável técnico com formação, registro no CREA/CAU e ART/RRT.",
       },
       {
         secao: "Introdução, objetivo e metodologia",
         conteudo:
-          "Para que serve o registro e como a vistoria foi feita: inspeção visual dos ambientes acessíveis, com registro fotográfico e avaliação do estado de conservação.",
+          "Constatação para verificar o atendimento a requisitos e padrões: inspeção sensorial dos sistemas aparentes e acessíveis, análise documental e testes de simples funcionamento.",
       },
       {
-        secao: "Caracterização do imóvel",
+        secao: "Caracterização",
         conteudo:
-          "Tipo de imóvel, pavimentos, área privativa e o estado de cada sistema — pintura interna e externa, pisos, esquadrias, instalações elétricas e hidráulicas, cobertura e área externa —, além das chaves entregues e das leituras do hidrômetro e do medidor de energia.",
+          "Objeto da entrega, construtora, unidade, área, testes realizados e não realizados, entrega do manual de uso, chaves e leituras dos medidores.",
       },
       {
-        secao: "Quadro-resumo das ocorrências",
-        conteudo: "Tabela com todas as ocorrências registradas, o sistema afetado e, quando cabível, o grau de risco.",
-      },
-      {
-        secao: "Fichas das ocorrências",
+        secao: "Documentos considerados",
         conteudo:
-          "Uma ficha por ocorrência: título, ambiente, constatação e fotos com legenda numerada. É a parte que será comparada na próxima vistoria.",
+          "Projetos, memorial descritivo, contrato, manual de uso, operação e manutenção e demais documentos analisados.",
+      },
+      {
+        secao: "Constatações documentais",
+        conteudo: "Ausências apuradas — por exemplo, o manual de uso não entregue.",
+      },
+      {
+        secao: "Quadro-resumo e fichas das constatações",
+        conteudo:
+          "Uma ficha por anomalia, falha ou não conformidade, com localização, extensão e fotos numeradas — sem indicar a solução de reparo.",
       },
       {
         secao: "Conclusão",
-        conteudo:
-          "Síntese do estado do imóvel na data da vistoria e das pendências registradas, sem extrapolar o que as fichas mostram.",
+        conteudo: "Síntese do que foi constatado na data da vistoria.",
       },
       {
-        secao: "Limitações e ressalvas",
+        secao: "Ressalvas e condições limitantes",
         conteudo:
-          "Ambientes não acessados, instalações não testadas (\"não testado\" é diferente de \"funcionando\") e itens fora do escopo.",
+          "Áreas não acessadas, instalações não testadas e o limite dos testes de simples funcionamento, que não equivalem a ensaio de desempenho nem a comissionamento.",
       },
       {
         secao: "Encerramento e assinatura",
-        conteudo: "Local, data, nome, registro profissional e ART/RRT.",
+        conteudo: "Local, data, nome, formação, registro profissional e ART/RRT.",
       },
     ],
     ficha: {
       titulo: "Porcelanatos trincados na cozinha",
       contexto: "Revestimentos · cozinha, junto à pia",
-      grau: "Mínimo",
       constatacao:
         "Foram observadas três peças de porcelanato trincadas no piso da cozinha, nas proximidades da pia, com emissão de som oco à percussão.",
-      nota: "Redigida pelo Vistorin a partir da anotação de campo \"piso da cozinha com 3 peças de porcelanato trincadas perto da pia, som oco quando bate\". A IA também perguntou se o som oco se estendia a peças vizinhas sem trinca — informação que ela não tinha como saber.",
+      nota: "Redigida pelo Vistorin a partir da anotação de campo \"piso da cozinha com 3 peças de porcelanato trincadas perto da pia, som oco quando bate\". A ficha caracteriza a não conformidade e não prescreve o reparo, como pede a NBR 13752 para a entrega de obra.",
     },
     errosComuns: [
-      {
-        erro: "Escrever \"bom estado\" sem detalhar",
-        porque:
-          "Na devolução, \"bom estado\" na entrada não prova nada sobre um risco no piso da sala. Cada ocorrência precisa de local, descrição e foto.",
-      },
       {
         erro: "Confundir \"não testado\" com \"funcionando\"",
         porque:
           "Se o chuveiro não foi ligado, o laudo deve dizer que não foi testado. Afirmar que funciona sem testar transfere uma responsabilidade que não é sua.",
       },
       {
-        erro: "Esquecer medidores e chaves",
+        erro: "Prescrever o reparo",
         porque:
-          "Leituras de água e energia e a relação de chaves e controles entregues encerram discussões sobre consumo e acesso que nada têm de técnicas.",
+          "Na entrega de obra, a NBR 13752:2024 (7.3.3.6.4) diz que indicar a solução técnica de reparação não é atribuição do perito. O laudo caracteriza a não conformidade; o reparo é de quem executou a obra.",
+      },
+      {
+        erro: "Ignorar os documentos",
+        porque:
+          "Sem memorial, projeto e manual não há com o que comparar, e a vistoria vira só registro de estado. Registre o que foi analisado — e o que não foi entregue.",
       },
       {
         erro: "Fotos genéricas do ambiente",
         porque:
-          "Uma foto da sala inteira não mostra a mancha no rodapé. Registre a visão geral e o detalhe de cada ocorrência, com legenda.",
+          "Uma foto da sala inteira não mostra a falha no rejunte. Registre a visão geral e o detalhe de cada ocorrência, com legenda.",
       },
     ],
     faq: [
       {
-        p: "Vistoria de entrega de imóvel precisa ser feita por engenheiro?",
-        r: "Na locação, a lei não exige profissional habilitado para a descrição do estado do imóvel. Mas um laudo assinado por engenheiro ou arquiteto, com ART ou RRT, tem peso técnico muito maior numa disputa — e é indispensável na entrega de obra.",
+        p: "Vistoria de entrega de imóvel novo precisa ser feita por engenheiro?",
+        r: "Para ter valor técnico — numa reclamação à construtora ou em juízo —, o laudo deve ser assinado por engenheiro ou arquiteto habilitado, com ART (CREA) ou RRT (CAU).",
+      },
+      {
+        p: "O laudo deve dizer como corrigir cada problema?",
+        r: "Não. Pela ABNT NBR 13752:2024, na vistoria de entrega e recebimento de obra o perito caracteriza anomalias, falhas e não conformidades, mas indicar a solução técnica de reparação não é sua atribuição.",
+      },
+      {
+        p: "E os problemas que aparecerem depois da entrega?",
+        r: "Os prazos de garantia recomendados por sistema estão na ABNT NBR 17170:2022, além do que dispõem o contrato, o manual e a legislação. O laudo de entrega fixa o estado na data do recebimento e ajuda a separar o que já existia do que surgiu depois.",
+      },
+    ],
+  },
+  {
+    slug: "vistoria-de-locacao",
+    tipoApp: "vistoria-locacao",
+    nomeCurto: "Vistoria de Locação",
+    h1: "Modelo de laudo de vistoria de imóvel para locação",
+    tituloSeo: "Modelo de Laudo de Vistoria de Locação — entrada e saída do inquilino",
+    descricao:
+      "Como estruturar o laudo de vistoria de entrada e saída de imóvel alugado: ambiente por ambiente, medidores, chaves, ciência das partes e a comparação prevista na Lei do Inquilinato. Para engenheiros e arquitetos.",
+    intro: [
+      "A vistoria de locação registra o estado do imóvel no início e no fim do contrato. É o documento que responde, meses ou anos depois, à pergunta \"isso já estava assim?\".",
+      "A vistoria de entrada descreve o imóvel que o inquilino recebe; a de saída, o que ele devolve. A comparação entre as duas é o que permite resolver a devolução sem disputa. Abaixo está a estrutura completa, um exemplo de ficha e os erros que mais geram conflito.",
+    ],
+    quandoUsar: [
+      "Entrada: antes da entrega das chaves ao inquilino.",
+      "Saída: na devolução do imóvel, com a vistoria de entrada como referência.",
+      "Troca de inquilino ou renovação com mudança relevante no imóvel.",
+      "Imóveis mobiliados, com o registro dos itens entregues.",
+    ],
+    baseNormativa: [
+      "Lei do Inquilinato (Lei nº 8.245/1991): o locador deve fornecer, se o locatário pedir, descrição minuciosa do estado do imóvel na entrega, com referência aos defeitos existentes (art. 22, V); o locatário deve restituí-lo no estado em que o recebeu, salvo as deteriorações do uso normal (art. 23, III).",
+      "Feito por engenheiro ou arquiteto, o laudo é uma vistoria de constatação na acepção da ABNT NBR 13752:2024 (6.4.1): descreve o estado do imóvel, sem determinar causas nem responsabilidades. Separar desgaste natural de dano é questão entre as partes, à luz da comparação entre entrada e saída.",
+    ],
+    estrutura: [
+      {
+        secao: "Identificação",
+        conteudo:
+          "Solicitante, imóvel, locador, locatário e imobiliária, data da vistoria e responsável técnico com formação, registro e ART/RRT.",
+      },
+      {
+        secao: "Introdução, objetivo e metodologia",
+        conteudo:
+          "A finalidade (entrada ou saída), a referência à Lei do Inquilinato e como a vistoria foi feita.",
+      },
+      {
+        secao: "Caracterização",
+        conteudo:
+          "Tipo de imóvel, área, mobília, chaves e controles entregues e as leituras de água, energia e gás. Na saída, a vistoria de entrada de referência.",
+      },
+      {
+        secao: "Constatações por ambiente",
+        conteudo:
+          "Uma ficha por ambiente — sala, cozinha, banheiros, quartos, áreas externas —, com piso, paredes, teto, esquadrias, instalações e fotos numeradas. É a parte que será comparada na saída.",
+      },
+      {
+        secao: "Conclusão",
+        conteudo: "Síntese do estado do imóvel na data da vistoria, sem qualificar desgaste ou dano.",
+      },
+      {
+        secao: "Ressalvas e condições limitantes",
+        conteudo:
+          "Ambientes não acessados, instalações não testadas e o limite dos testes de simples funcionamento.",
+      },
+      {
+        secao: "Assinatura e ciência das partes",
+        conteudo:
+          "Assinatura do responsável técnico, com formação, registro e ART/RRT, e espaço para a ciência de locador e locatário.",
+      },
+    ],
+    ficha: {
+      titulo: "Sala de estar",
+      contexto: "Ambiente · sala de estar",
+      constatacao:
+        "Piso em porcelanato bege, sem trincas ou peças soltas. Paredes com pintura branca e marcas pontuais de contato na parede oeste, junto ao sofá. Teto sem manchas. Janela de alumínio com abertura e fechamento normais; uma das quatro tomadas sem funcionamento no teste.",
+      nota: "Uma ficha por ambiente, com o que está em ordem e o que não está. Na saída, a mesma estrutura permite comparar item a item — e a ficha não diz se a marca é desgaste ou dano: isso é das partes.",
+    },
+    errosComuns: [
+      {
+        erro: "Escrever \"bom estado\" sem detalhar",
+        porque:
+          "Na devolução, \"bom estado\" na entrada não prova nada sobre um risco no piso da sala. Cada ambiente precisa de descrição e foto.",
+      },
+      {
+        erro: "Registrar só o que está ruim",
+        porque:
+          "Se a vistoria de entrada lista apenas defeitos, um piso em bom estado não fica provado. Descreva cada ambiente inteiro e fotografe também o que está em ordem.",
+      },
+      {
+        erro: "Esquecer medidores e chaves",
+        porque:
+          "Leituras de água, energia e gás e a relação de chaves e controles encerram discussões sobre consumo e acesso que nada têm de técnicas.",
+      },
+      {
+        erro: "Chamar de \"mau uso\"",
+        porque:
+          "Qualificar uma marca como mau uso ou desgaste natural é atribuir causa e responsabilidade. A vistoria descreve; a comparação entre entrada e saída é que fundamenta a discussão entre as partes.",
+      },
+    ],
+    faq: [
+      {
+        p: "Vistoria de locação precisa ser feita por engenheiro?",
+        r: "A lei não exige profissional habilitado para a descrição do estado do imóvel. Mas um laudo assinado por engenheiro ou arquiteto, com ART ou RRT, tem peso técnico muito maior numa disputa.",
       },
       {
         p: "Qual a diferença entre desgaste natural e dano?",
-        r: "Desgaste natural é a deterioração esperada pelo uso normal ao longo do tempo, como pintura envelhecida. Dano é o que vai além disso, como furos, quebras e manchas por mau uso. A comparação com o laudo de entrada é o que permite separar um do outro.",
+        r: "Desgaste natural é a deterioração esperada pelo uso normal ao longo do tempo, como pintura envelhecida; dano é o que vai além disso. O laudo não faz essa qualificação: ele descreve, e a comparação entre as vistorias de entrada e de saída fundamenta a discussão.",
       },
       {
-        p: "O laudo de entrega pode ser usado também na devolução?",
-        r: "O ideal é fazer as duas vistorias com a mesma estrutura: a de saída compara item a item com a de entrada. No Vistorin, a finalidade da vistoria (entrega, devolução, compra e venda ou entrega de obra) fica registrada no documento.",
+        p: "A mesma estrutura serve para a entrada e para a saída?",
+        r: "Sim, e é o ideal: a de saída segue os mesmos ambientes da de entrada e indica qual laudo de entrada usou como referência.",
       },
     ],
   },
