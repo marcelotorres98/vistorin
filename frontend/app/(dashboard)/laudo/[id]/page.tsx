@@ -23,6 +23,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatarDataVistoria } from "@/lib/datas";
 import { usePerfil } from "@/lib/usePerfil";
+import { mensagemDoErro } from "@/lib/api";
+import { dataCurta, RETENCAO_FOTOS_MESES } from "@/lib/retencao";
 
 export default function LaudoViewPage() {
   const { id } = useParams<{ id: string }>();
@@ -61,7 +63,7 @@ export default function LaudoViewPage() {
         setProblemas(lista.map((p) => p.mensagem));
         toast.error("O laudo precisa de ajustes antes de exportar.");
       } else {
-        toast.error("Falha ao gerar o DOCX.");
+        toast.error(mensagemDoErro(err) ?? "Falha ao gerar o DOCX.");
       }
     } finally {
       setBaixandoDocx(false);
@@ -167,6 +169,18 @@ export default function LaudoViewPage() {
           <Button asChild variant="outline" size="sm" className="mt-3">
             <Link href={`/laudo/${laudo.id}/editar`}>Classificar agora</Link>
           </Button>
+        </div>
+      )}
+
+      {/* Prazo de guarda vencido: as fotos abaixo não carregam mais. */}
+      {laudo.emitido?.fotosRemovidasEm && (
+        <div className="rounded-md border border-fio bg-superficie p-4 text-sm text-cinza-700">
+          <p className="font-medium text-tinta">Fotos originais removidas</p>
+          <p className="mt-1">
+            As fotos deste laudo foram apagadas em {dataCurta(laudo.emitido.fotosRemovidasEm)},{" "}
+            {RETENCAO_FOTOS_MESES} meses após a emissão. O PDF emitido continua disponível para
+            download, com as fotos.
+          </p>
         </div>
       )}
 

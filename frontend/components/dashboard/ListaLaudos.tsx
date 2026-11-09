@@ -183,7 +183,9 @@ export function ListaLaudos() {
               <span className="font-tech text-navy-900">{aExcluir.numeroLaudo}</span> —{" "}
               {templateExcluir?.nome ?? aExcluir.tipo} · {aExcluir.cliente}
             </p>
-            <p className="mt-1 text-sm text-ink-muted">Esta ação não pode ser desfeita.</p>
+            <p className="mt-1 text-sm text-ink-muted">
+              O laudo, as fotos e o PDF guardado serão apagados. Esta ação não pode ser desfeita.
+            </p>
             <div className="mt-5 flex justify-end gap-2">
               <Button variant="ghost" onClick={() => setAExcluir(null)} disabled={excluindo}>
                 Cancelar

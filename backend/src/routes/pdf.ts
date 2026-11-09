@@ -8,6 +8,18 @@ import { gerarPDF, type LaudoCompleto } from "../services/pdf.js";
 import { gerarDOCX } from "../services/docx.js";
 import { validarParaExport, type LaudoValidavel } from "../lib/validacaoLaudo.js";
 import { dadosParaRender, emissaoDe, planoParaRender, registrarEmissao } from "../lib/emissao.js";
+import { RETENCAO_FOTOS_MESES, retencaoDe, type Retencao } from "../lib/retencao.js";
+import {
+  guardarArquivoEmitido,
+  obterPdfEmitido,
+  PdfIndisponivel,
+  type LaudoParaPdf,
+} from "../services/pdfEmitido.js";
+
+function avisoFotosRemovidas(r: Retencao, consequencia: string): string {
+  const data = new Date(r.fotosRemovidasEm).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+  return `As fotos originais deste laudo foram removidas em ${data}, ${RETENCAO_FOTOS_MESES} meses após a emissão. ${consequencia} O PDF emitido continua disponível para download.`;
+}
 
 export const pdfRouter = Router();
 pdfRouter.use(comUsuario);
@@ -52,25 +64,32 @@ pdfRouter.post("/gerar", async (req, res) => {
   const jaEmitido = EMITIDOS.has(laudo.status);
   const emissaoAtual = emissaoDe(laudo.conteudoGerado);
 
-  // Laudo já emitido: o download serve o documento congelado, não uma
-  // regeração a partir dos dados vivos. Editar depois de emitir não altera o
-  // que já circulou.
+  // Laudo já emitido: o download entrega o arquivo guardado na emissão — os
+  // mesmos bytes, sempre. Editar depois de emitir não altera o que circulou.
   if (jaEmitido && !parse.data.revisar) {
     try {
-      const congelado = dadosParaRender(
-        laudo as unknown as Record<string, unknown>,
-        true,
-      ) as unknown as LaudoCompleto;
-      const pdf = await gerarPDF(congelado, planoParaRender(laudo, usuario.plano));
-      const numero = emissaoAtual?.numeroExibido || laudo.numeroLaudo || "laudo";
+      const { pdf, numero, revisao } = await obterPdfEmitido(
+        laudo as unknown as LaudoParaPdf,
+        usuario.plano,
+      );
       res.setHeader("Content-Type", "application/pdf");
       res.setHeader("Content-Disposition", `attachment; filename="${numero}.pdf"`);
-      res.setHeader("X-Laudo-Revisao", String(emissaoAtual?.revisao ?? 1));
+      res.setHeader("X-Laudo-Revisao", String(revisao));
       return res.send(pdf);
     } catch (err) {
+      if (err instanceof PdfIndisponivel) return res.status(410).json({ erro: err.message });
       console.error("Erro ao servir PDF emitido:", err);
       return res.status(500).json({ erro: "Falha ao gerar o PDF" });
     }
+  }
+
+  // A revisão é renderizada das fotos originais; depois do prazo de guarda
+  // elas não existem mais e a revisão sairia sem fotos.
+  const retencao = retencaoDe(laudo.conteudoGerado);
+  if (jaEmitido && retencao) {
+    return res.status(409).json({
+      erro: avisoFotosRemovidas(retencao, "Não é mais possível emitir revisão."),
+    });
   }
 
   // Guard de consistência: nenhum PDF assinado sai internamente contraditório.
@@ -103,6 +122,12 @@ pdfRouter.post("/gerar", async (req, res) => {
       { ...laudo, conteudoGerado } as unknown as LaudoCompleto,
       usuario.plano,
     );
+
+    // Guarda o arquivo ANTES de marcar como emitido, para o registro já sair
+    // com ele. Se o storage falhar, a emissão segue e o primeiro download
+    // guarda (ver obterPdfEmitido).
+    const arquivo = await guardarArquivoEmitido(laudo.id, emissao, pdf);
+    if (arquivo) emissao.pdf = arquivo;
 
     await prisma.laudo.update({
       where: { id: laudo.id },
@@ -155,6 +180,14 @@ pdfRouter.post("/gerar-docx", exigeRecurso("exportacaoDOCX"), async (req, res) =
   // editável, mas não pode divergir do documento que saiu sob aquele número.
   const jaEmitido = EMITIDOS.has(laudo.status);
   const emissaoAtual = emissaoDe(laudo.conteudoGerado);
+
+  // Sem as fotos originais o DOCX sairia sem elas, diferente do documento emitido.
+  const retencao = retencaoDe(laudo.conteudoGerado);
+  if (jaEmitido && retencao) {
+    return res.status(410).json({
+      erro: avisoFotosRemovidas(retencao, "O DOCX não pode mais ser gerado."),
+    });
+  }
 
   if (!jaEmitido) {
     const problemas = validarParaExport(laudo as unknown as LaudoValidavel, {

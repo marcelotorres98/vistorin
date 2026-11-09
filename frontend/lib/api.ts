@@ -91,6 +91,22 @@ async function request<T>(path: string, options: FetchOptions = {}): Promise<T> 
   return (corpo ? JSON.parse(corpo) : undefined) as T;
 }
 
+/**
+ * Mensagem do backend (`{ erro }`) embutida no Error da API, para mostrar ao
+ * usuário o motivo em vez de um "falhou" genérico. `null` se não houver.
+ */
+export function mensagemDoErro(err: unknown): string | null {
+  if (!(err instanceof Error)) return null;
+  const i = err.message.indexOf("{");
+  if (i === -1) return null;
+  try {
+    const corpo = JSON.parse(err.message.slice(i));
+    return typeof corpo?.erro === "string" ? corpo.erro : null;
+  } catch {
+    return null;
+  }
+}
+
 async function requestBlob(path: string, options: FetchOptions = {}): Promise<Blob> {
   const { token, headers, ...rest } = options;
   const res = await fetchComRetry(`${API_URL}${path}`, {

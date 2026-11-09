@@ -9,6 +9,49 @@ import { constatacoesDocumentais } from "../lib/constatacoesDocumentais.js";
 import { limitacoesPadrao } from "../lib/limitacoes.js";
 import { mesclarConteudoGerado } from "../lib/conteudoGerado.js";
 import { emissaoDe, hashSnapshot, montarSnapshot } from "../lib/emissao.js";
+import { fotosGuardadasAte, retencaoDe } from "../lib/retencao.js";
+import { apagarPdfsDoLaudo, storageConfigurado } from "../lib/armazenamentoPdf.js";
+import { apagarImagens, configCloudinary, idsReferenciados } from "../lib/cloudinaryAdmin.js";
+
+/**
+ * Laudo excluído: apaga o PDF guardado e as fotos que só ele usava.
+ *
+ * Roda depois de responder — a exclusão no banco já valeu, e uma falha aqui
+ * não deve aparecer para o perito como "não foi possível excluir". O que
+ * escapar (Cloudinary fora do ar) é pego pela limpeza de órfãs da rotina diária.
+ */
+async function apagarArquivosDoLaudo(
+  usuarioId: string,
+  laudoId: string,
+  textoDoLaudo: string,
+): Promise<void> {
+  if (storageConfigurado()) {
+    await apagarPdfsDoLaudo(laudoId).catch((err) =>
+      console.error(`[exclusao] falha ao apagar PDFs do laudo ${laudoId}:`, err),
+    );
+  }
+
+  const cloudinary = configCloudinary();
+  if (!cloudinary) return;
+  const proprias = idsReferenciados(textoDoLaudo, cloudinary.cloud);
+  if (!proprias.size) return;
+
+  // A mesma foto pode estar em outro laudo do perito ou ser a logo/carimbo:
+  // essas ficam. Substring, de propósito — na dúvida, a foto fica.
+  const [outros, perfil] = await Promise.all([
+    prisma.laudo.findMany({
+      where: { usuarioId },
+      select: { observacoes: true, conteudoGerado: true, respostasTemplate: true },
+    }),
+    prisma.usuario.findUnique({ where: { id: usuarioId }, select: { logoUrl: true, carimboUrl: true } }),
+  ]);
+  const resto = JSON.stringify(outros) + JSON.stringify(perfil);
+  const apagar = [...proprias].filter((id) => !resto.includes(id));
+  if (!apagar.length) return;
+  await apagarImagens(cloudinary, apagar).catch((err) =>
+    console.error(`[exclusao] falha ao apagar fotos do laudo ${laudoId}:`, err),
+  );
+}
 
 export const laudosRouter = Router();
 laudosRouter.use(comUsuario);
@@ -205,6 +248,9 @@ laudosRouter.get("/:id", async (req, res) => {
         numeroExibido: e.numeroExibido,
         divergeDoAtual:
           e.hash !== hashSnapshot(montarSnapshot(laudo as unknown as Record<string, unknown>)),
+        // Prazo de guarda das fotos originais (lib/retencao.ts).
+        fotosGuardadasAte: fotosGuardadasAte(laudo.conteudoGerado)?.toISOString() ?? null,
+        fotosRemovidasEm: retencaoDe(laudo.conteudoGerado)?.fotosRemovidasEm ?? null,
       }
     : null;
 
@@ -290,10 +336,15 @@ laudosRouter.put("/:id", async (req, res) => {
 laudosRouter.delete("/:id", async (req, res) => {
   const existente = await prisma.laudo.findFirst({
     where: { id: req.params.id, usuarioId: req.usuario!.id },
-    select: { id: true },
+    select: { id: true, observacoes: true, conteudoGerado: true, respostasTemplate: true },
   });
   if (!existente) return res.status(404).json({ erro: "Laudo não encontrado" });
 
   await prisma.laudo.delete({ where: { id: req.params.id } });
   res.status(204).send();
+
+  const texto = JSON.stringify([existente.observacoes, existente.conteudoGerado, existente.respostasTemplate]);
+  apagarArquivosDoLaudo(req.usuario!.id, existente.id, texto).catch((err) =>
+    console.error(`[exclusao] laudo ${existente.id}:`, err),
+  );
 });

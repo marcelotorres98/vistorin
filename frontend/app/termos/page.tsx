@@ -13,7 +13,7 @@ export default function TermosPage() {
         </Link>
 
         <h1 className="mt-6 font-display text-[32px] font-semibold tracking-[-0.02em] text-tinta">Termos de Uso</h1>
-        <p className="mt-1 text-sm text-cinza-600">Última atualização: junho de 2026</p>
+        <p className="mt-1 text-sm text-cinza-600">Última atualização: novembro de 2026</p>
 
         <div className="mt-8 space-y-6 text-[15px] leading-relaxed text-ink">
           <section>
@@ -47,7 +47,19 @@ export default function TermosPage() {
           </section>
 
           <section>
-            <h2 className="font-display font-semibold text-tinta">4. Limitação de responsabilidade</h2>
+            <h2 className="font-display font-semibold text-tinta">4. Guarda dos documentos e das fotos</h2>
+            <p className="mt-2">
+              O PDF de cada laudo emitido fica guardado e pode ser baixado novamente a qualquer
+              momento, sempre idêntico ao documento emitido, enquanto o laudo não for excluído. As
+              fotos originais de um laudo emitido são mantidas por 6 meses após a emissão (ou após a
+              última revisão) e depois apagadas. A partir daí o laudo não admite nova revisão nem
+              exportação em DOCX, mas o PDF emitido continua disponível, com as fotos. Recomendamos
+              manter também uma cópia do PDF nos seus arquivos.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="font-display font-semibold text-tinta">5. Limitação de responsabilidade</h2>
             <p className="mt-2">
               O Vistorin é fornecido &quot;como está&quot;. Não nos responsabilizamos por decisões
               tomadas com base nos documentos gerados, nem por eventuais imprecisões no conteúdo

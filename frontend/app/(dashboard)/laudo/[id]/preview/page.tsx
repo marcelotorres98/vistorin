@@ -30,6 +30,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatarDataVistoria } from "@/lib/datas";
 import { usePerfil } from "@/lib/usePerfil";
+import { mensagemDoErro } from "@/lib/api";
+import { dataCurta, RETENCAO_FOTOS_MESES } from "@/lib/retencao";
 
 export default function PreviewPage() {
   const { id } = useParams<{ id: string }>();
@@ -96,7 +98,7 @@ export default function PreviewPage() {
         setProblemas(lista.map((p) => p.mensagem));
         toast.error("O laudo precisa de ajustes antes de exportar.");
       } else {
-        toast.error("Falha ao gerar o PDF.");
+        toast.error(mensagemDoErro(err) ?? "Falha ao gerar o PDF.");
       }
     } finally {
       setGerando(false);
@@ -120,6 +122,8 @@ export default function PreviewPage() {
   const bloqueado = faltandoCriticidade.length > 0 || aConfirmar.length > 0;
   const semConclusao = !laudo.conteudoGerado?.conclusao?.trim();
   const textoCru = observacoes.filter((o) => o.texto?.trim() && !o.textoEnriquecido?.trim());
+  const fotosRemovidasEm = laudo.emitido?.fotosRemovidasEm ?? null;
+  const fotosGuardadasAte = laudo.emitido?.fotosGuardadasAte ?? null;
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -179,7 +183,13 @@ export default function PreviewPage() {
             {new Date(laudo.emitido.emitidoEm).toLocaleDateString("pt-BR")} como{" "}
             {laudo.emitido.numeroExibido}
           </p>
-          {laudo.emitido.divergeDoAtual ? (
+          {fotosRemovidasEm ? (
+            <p className="mt-1 text-sm text-cinza-700">
+              O download entrega exatamente o documento emitido, com as fotos. As fotos originais
+              foram removidas em {dataCurta(fotosRemovidasEm)}, {RETENCAO_FOTOS_MESES} meses após a
+              emissão, por isso não é mais possível emitir revisão deste laudo.
+            </p>
+          ) : laudo.emitido.divergeDoAtual ? (
             <>
               <p className="mt-1 text-sm text-amber-900/90">
                 Você alterou o laudo depois de emitir. O download continua entregando o documento
@@ -200,6 +210,12 @@ export default function PreviewPage() {
           ) : (
             <p className="mt-1 text-sm text-cinza-700">
               O download entrega exatamente o documento emitido.
+            </p>
+          )}
+          {!fotosRemovidasEm && fotosGuardadasAte && (
+            <p className="mt-2 text-xs text-cinza-600">
+              Fotos originais guardadas até {dataCurta(fotosGuardadasAte)} para revisões. Depois
+              disso elas são apagadas; o PDF emitido continua disponível, com as fotos.
             </p>
           )}
         </div>
@@ -375,6 +391,15 @@ export default function PreviewPage() {
           </Button>
         )}
       </div>
+
+      {/* Antes da primeira emissão: o que acontece com o documento e as fotos. */}
+      {!laudo.emitido && (
+        <p className="text-xs leading-relaxed text-cinza-600">
+          Ao gerar, o PDF fica guardado na sua conta e pode ser baixado de novo quando quiser,
+          sempre igual. As fotos originais ficam guardadas por {RETENCAO_FOTOS_MESES} meses após a
+          emissão, para eventuais revisões, e depois são apagadas. O PDF continua com elas.
+        </p>
+      )}
 
       {pdfUrl && (
         <div className="text-center">

@@ -155,6 +155,10 @@ export interface LaudoDB {
     emitidoEm: string;
     numeroExibido: string;
     divergeDoAtual: boolean;
+    /** Até quando as fotos originais ficam guardadas (null em laudos antigos). */
+    fotosGuardadasAte?: string | null;
+    /** Preenchido quando o prazo venceu e as fotos foram apagadas. */
+    fotosRemovidasEm?: string | null;
   } | null;
 }
 

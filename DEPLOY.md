@@ -28,7 +28,11 @@ Frontend → **Vercel** · Backend → **Render** · Banco → **Supabase** (já
    OPENROUTER_API_KEY=sk-or-...
    OPENROUTER_MODEL=google/gemini-2.5-flash
    GOOGLE_MAPS_API_KEY=AIza...
-   CLOUDINARY_URL=cloudinary://...
+   CLOUDINARY_URL=cloudinary://API_KEY:API_SECRET@dkwwwgcdm
+   SUPABASE_URL=https://<projeto>.supabase.co
+   SUPABASE_SERVICE_ROLE_KEY=...      # service_role (ou sb_secret_...)
+   MANUTENCAO_KEY=...                 # texto aleatório; igual ao secret do GitHub
+   LIMPEZA_FOTOS_ATIVA=true           # só depois de conferir uma simulação (seção 6)
    STRIPE_SECRET_KEY=sk_live_...
    STRIPE_WEBHOOK_SECRET=whsec_...   # preencher após o passo 2
    STRIPE_PRICE_PROFISSIONAL=price_...
@@ -81,3 +85,22 @@ Após o backend subir (ex.: `https://vistorin-api.onrender.com`):
 - [ ] Webhook atualiza o plano após pagamento
 - [ ] Portal do Stripe abre em Configurações
 - [ ] Exportar DOCX (plano Perito)
+
+## 6. Guarda de PDFs e fotos (rotina diária)
+
+O PDF de cada laudo emitido é guardado no Supabase Storage (bucket privado
+`laudos-emitidos`, criado sozinho na primeira gravação). As fotos originais são
+apagadas do Cloudinary 6 meses após a emissão, e fotos que nenhum laudo usa
+mais são apagadas pela rotina diária (`.github/workflows/manutencao.yml`).
+
+1. Render: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CLOUDINARY_URL` e
+   `MANUTENCAO_KEY` (sem `LIMPEZA_FOTOS_ATIVA` por enquanto).
+2. GitHub → Settings → Secrets and variables → Actions → secret
+   `MANUTENCAO_KEY` com o mesmo valor.
+3. Actions → **manutencao** → Run workflow (simular marcado). Conferir no log:
+   `pdfs.guardados`, `orfas.orfas` e `prazoDeGuarda.imagens`.
+4. Números coerentes → `LIMPEZA_FOTOS_ATIVA=true` no Render. A partir daí a
+   execução das 03:00 apaga de verdade.
+
+Sem as variáveis do Supabase, o app funciona como antes (renderiza o PDF a
+cada download) e a rotina não apaga nenhuma foto pelo prazo.

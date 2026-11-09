@@ -10,14 +10,15 @@
  * Merge raso, com duas regras:
  *  - `null` remove a chave explicitamente (a string vazia é um valor, não uma
  *    remoção);
- *  - `emissao` nunca vem do cliente. Só a rota de geração de PDF a escreve.
+ *  - `emissao` e `retencao` nunca vêm do cliente. Só o backend os escreve
+ *    (geração do PDF e rotina de guarda das fotos).
  */
 export function mesclarConteudoGerado(
   atual: unknown,
   entrada: Record<string, unknown>,
 ): Record<string, unknown> {
   const base = { ...((atual as Record<string, unknown>) ?? {}) };
-  const { emissao: _somenteBackend, ...limpo } = entrada;
+  const { emissao: _somenteBackend, retencao: _somenteRotina, ...limpo } = entrada;
 
   for (const [chave, valor] of Object.entries(limpo)) {
     if (valor === null) delete base[chave];

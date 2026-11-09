@@ -1,0 +1,44 @@
+name: manutencao
+
+# Rotina diária de guarda (backend/src/services/manutencao.ts):
+#  - guarda o PDF de laudos emitidos que ainda não têm o arquivo;
+#  - apaga as fotos originais de laudos emitidos há mais de 6 meses;
+#  - apaga fotos que nenhum laudo usa mais (removidas ou de laudo excluído).
+#
+# Só apaga de verdade com LIMPEZA_FOTOS_ATIVA=true no Render; sem isso, simula
+# e devolve as contagens. Rodar manualmente: Actions → manutencao → Run workflow.
+#
+# Precisa do secret MANUTENCAO_KEY no repositório (o mesmo valor do Render).
+on:
+  schedule:
+    - cron: "0 6 * * *" # 03:00 em Brasília
+  workflow_dispatch:
+    inputs:
+      simular:
+        description: "Só simular (não apaga nada)"
+        type: boolean
+        default: true
+
+jobs:
+  executar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Acordar o backend
+        run: |
+          curl -sS --max-time 90 --retry 4 --retry-delay 15 --retry-all-errors \
+            https://vistorin.onrender.com/health > /dev/null
+
+      - name: Executar
+        env:
+          CHAVE: ${{ secrets.MANUTENCAO_KEY }}
+          SIMULAR: ${{ github.event_name == 'workflow_dispatch' && inputs.simular || false }}
+        run: |
+          resposta=$(curl -sS --max-time 780 -w '\n%{http_code}' -X POST \
+            -H "Content-Type: application/json" \
+            -H "x-chave-manutencao: $CHAVE" \
+            -d "{\"simular\": $SIMULAR}" \
+            https://vistorin.onrender.com/api/manutencao/executar)
+          codigo=$(echo "$resposta" | tail -n1)
+          echo "$resposta" | sed '$d' | jq . || echo "$resposta"
+          test "$codigo" = "200"

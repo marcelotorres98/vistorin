@@ -46,6 +46,15 @@ export default function PrivacidadePage() {
               para a redação solicitada. Os pagamentos são processados pelo Stripe; não armazenamos
               dados de cartão.
             </p>
+            <p className="mt-2">
+              O PDF de cada laudo emitido fica guardado em armazenamento privado (Supabase), sem link
+              público: o download é feito somente pela sua conta. As fotos originais de um laudo
+              emitido são mantidas por 6 meses após a emissão (ou após a última revisão), para
+              permitir revisões, e depois são apagadas; o PDF emitido continua guardado, com as
+              fotos. Fotos removidas de um laudo são apagadas em até 5 dias, e ao excluir um laudo
+              apagamos também as fotos e o PDF guardado. As fotos de laudos ainda não emitidos
+              permanecem enquanto o rascunho existir.
+            </p>
           </section>
 
           <section>

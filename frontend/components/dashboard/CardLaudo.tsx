@@ -7,6 +7,7 @@ import { Calendar, Download, Loader2, MapPin, Pencil, Trash2 } from "lucide-reac
 import type { LaudoDB, StatusLaudo } from "@/types/laudo";
 import { ENUM_PARA_TIPO, getTemplate } from "@/lib/templates";
 import { useApi } from "@/lib/useApi";
+import { mensagemDoErro } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { IconeLaudo } from "@/components/laudo/IconesLaudo";
 import { Button } from "@/components/ui/button";
@@ -47,8 +48,8 @@ export function CardLaudo({
       a.download = `${laudo.numeroLaudo || "laudo"}.pdf`;
       a.click();
       URL.revokeObjectURL(url);
-    } catch {
-      toast.error("Falha ao gerar o PDF.");
+    } catch (err) {
+      toast.error(mensagemDoErro(err) ?? "Falha ao gerar o PDF.");
     } finally {
       setBaixando(false);
     }

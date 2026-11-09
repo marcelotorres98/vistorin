@@ -20,9 +20,9 @@ import { normalizarCriticidade, ROTULO } from "./criticidade.js";
  *  3. Reemitir exige ação explícita e cria REVISÃO (IP-2026-002-R2). A revisão
  *     anterior continua intacta e recuperável.
  *
- * LIMITE CONHECIDO: o snapshot congela os DADOS, não os bytes. Mudança no
- * código do renderizador dentro da mesma layoutVersion ainda desloca o
- * resultado. Fechar isso exige guardar o arquivo (ver LIMITE_SNAPSHOT abaixo).
+ *  4. O ARQUIVO emitido é guardado (Supabase Storage, `emissao.pdf`) e o
+ *     download o entrega byte a byte. O snapshot continua sendo a fonte para
+ *     revisões e para guardar o arquivo de laudos emitidos antes disso.
  */
 
 /**
@@ -47,14 +47,23 @@ export const LAYOUT_VERSION = 5;
 export const ESCALA_VERSAO = 2;
 
 /**
- * O snapshot garante estabilidade dos DADOS, não dos BYTES. Duas emissões da
- * mesma layoutVersion em deploys diferentes podem divergir se o renderizador
- * mudou. A garantia byte-a-byte exige armazenar o arquivo em blob storage,
- * decisão pendente (não há storage de blobs no backend hoje — o Cloudinary é
- * upload unsigned direto do browser, só para imagens).
+ * O snapshot garante estabilidade dos DADOS, não dos BYTES: renderizar de novo
+ * em outro deploy pode sair diferente. Por isso o arquivo emitido é guardado
+ * (`Emissao.pdf`). Enquanto um laudo não tiver o arquivo guardado (storage fora
+ * do ar na emissão, ou laudo emitido antes disso), o download renderiza do
+ * snapshot e guarda o resultado — a partir daí, os bytes ficam fixos.
  */
 export const LIMITE_SNAPSHOT =
-  "Snapshot congela os dados renderizados, não os bytes do arquivo.";
+  "Sem Emissao.pdf, o documento é renderizado do snapshot (dados fixos, bytes não).";
+
+/** Arquivo PDF emitido, guardado no Supabase Storage (bucket privado). */
+export interface PdfGuardado {
+  /** Caminho dentro do bucket: `<laudoId>/R<revisao>-<epoch>.pdf`. */
+  caminho: string;
+  bytes: number;
+  sha256: string;
+  guardadoEm: string;
+}
 
 /** Campos do laudo que definem o documento. Nada de metadados de IA. */
 export interface DadosEmissao {
@@ -110,6 +119,11 @@ export interface Emissao {
    */
   plano?: Plano;
   emitente?: EmitenteCongelado;
+  /**
+   * Arquivo guardado. Fica FORA do snapshot (e do hash) pelo mesmo motivo do
+   * emitente. Ausente se o storage falhou na emissão — o download guarda depois.
+   */
+  pdf?: PdfGuardado;
 }
 
 const CAMPOS: (keyof DadosEmissao)[] = [
