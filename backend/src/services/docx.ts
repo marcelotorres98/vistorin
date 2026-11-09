@@ -16,7 +16,7 @@ import {
 } from "docx";
 import type { Plano } from "@prisma/client";
 import { NOME_LAUDO, textosDoLaudo } from "./textosFixos.js";
-import type { LaudoCompleto } from "./pdf.js";
+import { dataHoraFoto, type LaudoCompleto } from "./pdf.js";
 import { perfilParaRender, rotuloNumerado } from "../lib/modalidade.js";
 
 interface ObservacaoDocx {
@@ -29,6 +29,7 @@ interface ObservacaoDocx {
   referenciaNBR?: string;
   legenda?: string;
   imagemUrl?: string;
+  dataFoto?: string;
 }
 
 type ImgType = "png" | "jpg" | "gif" | "bmp";
@@ -200,10 +201,19 @@ export async function gerarDOCX(laudo: LaudoCompleto, _plano: Plano): Promise<Bu
           }),
         );
       }
-      if (o.legenda) {
+      // v9: a data da foto acompanha a legenda, como no PDF.
+      const quando = versao >= 9 ? dataHoraFoto(o.dataFoto) : null;
+      if (o.legenda || quando) {
         children.push(
           new Paragraph({
-            children: [new TextRun({ text: o.legenda, italics: true, size: 18, color: "475569" })],
+            children: [
+              new TextRun({
+                text: [o.legenda, quando ? `(foto de ${quando})` : ""].filter(Boolean).join(" "),
+                italics: true,
+                size: 18,
+                color: "475569",
+              }),
+            ],
           }),
         );
       }

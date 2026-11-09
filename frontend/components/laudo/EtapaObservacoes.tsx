@@ -386,7 +386,7 @@ export function EtapaObservacoes({
         if (o.id !== id) return o;
         if (indiceFoto === 0 && o.imagemUrl) {
           const [proxima, ...resto] = o.imagens ?? [];
-          return { ...o, imagemUrl: proxima?.url, legenda: proxima?.legenda, imagens: resto };
+          return { ...o, imagemUrl: proxima?.url, legenda: proxima?.legenda, dataFoto: proxima?.data, imagens: resto };
         }
         const k = o.imagemUrl ? indiceFoto - 1 : indiceFoto;
         return { ...o, imagens: (o.imagens ?? []).filter((_, j) => j !== k) };
@@ -398,17 +398,25 @@ export function EtapaObservacoes({
 
   async function enviarFoto(id: string, files: File[]) {
     try {
-      const urls = await Promise.all(files.map(uploadFotoVistoria));
+      const enviadas = await Promise.all(files.map(uploadFotoVistoria));
+      // A data da câmera acompanha cada foto e sai na legenda do laudo.
+      const extra = (f: { url: string; dataFoto: string | null }) =>
+        f.dataFoto ? { url: f.url, data: f.dataFoto } : { url: f.url };
       const arr = aplicar((lista) =>
         lista.map((o) => {
           if (o.id !== id) return o;
           // A primeira foto ocupa `imagemUrl` (campo antigo); o resto vai para
           // `imagens`, o que mantém legíveis os laudos gravados antes disso.
-          const [primeira, ...resto] = urls;
+          const [primeira, ...resto] = enviadas;
           if (!o.imagemUrl) {
-            return { ...o, imagemUrl: primeira, imagens: [...(o.imagens ?? []), ...resto.map((url) => ({ url }))] };
+            return {
+              ...o,
+              imagemUrl: primeira.url,
+              dataFoto: primeira.dataFoto ?? undefined,
+              imagens: [...(o.imagens ?? []), ...resto.map(extra)],
+            };
           }
-          return { ...o, imagens: [...(o.imagens ?? []), ...urls.map((url) => ({ url }))] };
+          return { ...o, imagens: [...(o.imagens ?? []), ...enviadas.map(extra)] };
         }),
       );
       await persistirArray(arr);

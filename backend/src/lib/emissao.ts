@@ -47,8 +47,10 @@ import { normalizarCriticidade, ROTULO } from "./criticidade.js";
  * 2025) e à natureza (patologias, NBR 13752:2024, 7.3.3.4.5), seções de
  * anamnese e de resultados de ensaios, metodologia das patologias conforme o
  * que foi feito (lib/classificacao.ts).
+ * v9: data e hora de cada foto na legenda (EXIF lido no aparelho antes da
+ * compressão, ou informada pelo perito).
  */
-export const LAYOUT_VERSION = 8;
+export const LAYOUT_VERSION = 9;
 
 /**
  * Versão da escala de grau de risco vigente na emissão.

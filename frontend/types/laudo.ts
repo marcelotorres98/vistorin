@@ -38,7 +38,9 @@ export interface ObservacaoItem {
   imagemUrl?: string;
   legenda?: string;
   /** Fotos adicionais, na ordem em que aparecem no laudo. */
-  imagens?: { url: string; legenda?: string }[];
+  /** Data e hora da foto principal (EXIF ou informada), "AAAA-MM-DDTHH:MM:SS". */
+  dataFoto?: string;
+  imagens?: { url: string; legenda?: string; data?: string }[];
 
   /** Contexto estruturado informado pelo perito — entra no prompt da IA. */
   ambiente?: string;

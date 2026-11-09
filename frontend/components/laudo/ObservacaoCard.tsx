@@ -103,10 +103,20 @@ export function ObservacaoCard({
   // Manter `imagemUrl` preserva os laudos gravados antes das múltiplas fotos.
   const fotos = [
     ...(observacao.imagemUrl
-      ? [{ url: observacao.imagemUrl, legenda: observacao.legenda }]
+      ? [{ url: observacao.imagemUrl, legenda: observacao.legenda, data: observacao.dataFoto }]
       : []),
     ...(observacao.imagens ?? []),
   ];
+
+  /** Data e hora da foto: lida do arquivo da câmera ou informada pelo perito. */
+  function atualizarData(indice: number, valor: string) {
+    const data = valor ? `${valor.slice(0, 16)}:00` : undefined;
+    if (indice === 0 && observacao.imagemUrl) return onUpdate(observacao.id, { dataFoto: data });
+    const extras = [...(observacao.imagens ?? [])];
+    const k = observacao.imagemUrl ? indice - 1 : indice;
+    extras[k] = { ...extras[k], data };
+    onUpdate(observacao.id, { imagens: extras });
+  }
 
   function atualizarLegenda(indice: number, legenda: string) {
     if (indice === 0 && observacao.imagemUrl) return onUpdate(observacao.id, { legenda });
@@ -374,6 +384,25 @@ export function ObservacaoCard({
               alturaMaxima={160}
               onChange={(e) => atualizarLegenda(k, e.target.value)}
             />
+            {/* Data da foto: sai na legenda do laudo. Vem do arquivo da câmera
+                (EXIF); print de tela e foto reenviada por aplicativo de
+                mensagem costumam não ter — aí o perito informa, se souber. */}
+            <div className="flex flex-wrap items-center gap-2">
+              <Label htmlFor={`data-${observacao.id}-${k}`} className="text-xs">
+                Data e hora da foto
+              </Label>
+              <Input
+                id={`data-${observacao.id}-${k}`}
+                type="datetime-local"
+                step={60}
+                value={(foto.data ?? "").slice(0, 16)}
+                onChange={(e) => atualizarData(k, e.target.value)}
+                className="h-8 w-auto text-xs"
+              />
+              {!foto.data && (
+                <span className="text-xs text-cinza-700">Não encontrada no arquivo. Informe, se souber.</span>
+              )}
+            </div>
             {/* Legenda automática a partir do Profissional. O campo acima
                 continua aberto para escrever à mão em qualquer plano. */}
             {temPlano(plano, "PROFISSIONAL") ? (

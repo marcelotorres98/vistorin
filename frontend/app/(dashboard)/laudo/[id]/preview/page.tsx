@@ -137,6 +137,15 @@ export default function PreviewPage() {
       );
   const bloqueado =
     faltandoCriticidade.length > 0 || aConfirmar.length > 0 || semClassificacao.length > 0;
+
+  // Fotos com data diferente da vistoria: não bloqueia (a foto pode ser de uma
+  // visita anterior), mas a data sai na legenda e o perito precisa saber.
+  const diaVistoria = String(laudo.dataVistoria).slice(0, 10);
+  const fotosForaDaData = observacoes.flatMap((o) =>
+    [o.dataFoto, ...(o.imagens ?? []).map((im) => im.data)].filter(
+      (d): d is string => Boolean(d) && d!.slice(0, 10) !== diaVistoria,
+    ),
+  ).length;
   const semConclusao = !laudo.conteudoGerado?.conclusao?.trim();
   const textoCru = observacoes.filter((o) => o.texto?.trim() && !o.textoEnriquecido?.trim());
   const fotosRemovidasEm = laudo.emitido?.fotosRemovidasEm ?? null;
@@ -404,6 +413,14 @@ export default function PreviewPage() {
           <Link href="/configuracoes" className="font-medium underline">
             Informar em Configurações
           </Link>
+        </div>
+      )}
+
+      {!laudo.emitido && fotosForaDaData > 0 && (
+        <div className="rounded-md border border-fio bg-superficie p-4 text-sm text-tinta">
+          {fotosForaDaData === 1 ? "1 foto tem" : `${fotosForaDaData} fotos têm`} data diferente da
+          data da vistoria ({formatarDataVistoria(laudo.dataVistoria)}). A data de cada foto sai na
+          legenda do laudo: confira se as fotos são desta vistoria.
         </div>
       )}
 

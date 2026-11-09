@@ -799,7 +799,7 @@ export const MODELOS: ModeloLaudo[] = [
       {
         secao: "Fichas do registro",
         conteudo:
-          "Uma ficha por item registrado: título, local, descrição técnica e as fotos numeradas com legenda.",
+          "Uma ficha por item registrado: título, local, descrição técnica e as fotos numeradas, com legenda e a data e a hora em que cada uma foi tirada — lidas do próprio arquivo da câmera.",
       },
       {
         secao: "Conclusão",

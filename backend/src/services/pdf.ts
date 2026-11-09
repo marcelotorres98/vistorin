@@ -44,6 +44,15 @@ export function legendaLimpa(t: string | undefined | null): string {
   return s ? capitalizar(s) : "Registro fotográfico";
 }
 
+/**
+ * Data e hora da foto para a legenda: "2026-11-09T14:32:05" → "09/11/2026, 14:32".
+ * Hora local da câmera, sem fuso — é como o EXIF a registra.
+ */
+export function dataHoraFoto(iso: string | null | undefined): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso ?? "");
+  return m ? `${m[3]}/${m[2]}/${m[1]}, ${m[4]}:${m[5]}` : null;
+}
+
 export function capitalizar(t: string): string {
   const s = t.trimStart();
   return s ? s.charAt(0).toLocaleUpperCase("pt-BR") + s.slice(1) : s;
@@ -109,7 +118,9 @@ interface ObservacaoPdf {
   referenciaNBR?: string;
   imagemUrl?: string;
   /** Fotos adicionais além da principal. */
-  imagens?: { url: string; legenda?: string }[];
+  imagens?: { url: string; legenda?: string; data?: string }[];
+  /** Data e hora da foto principal (layout v9). */
+  dataFoto?: string;
   legenda?: string;
   sistema?: string;
   ambiente?: string;
@@ -365,7 +376,7 @@ function obsHtml(
 
   // Fotos: a principal mais as adicionais, numeradas em sequência.
   const fotos = [
-    ...(obs.imagemUrl ? [{ url: obs.imagemUrl, legenda: obs.legenda }] : []),
+    ...(obs.imagemUrl ? [{ url: obs.imagemUrl, legenda: obs.legenda, data: obs.dataFoto }] : []),
     ...(obs.imagens ?? []),
   ];
 
@@ -392,7 +403,7 @@ function obsHtml(
           ? `<div class="fotos-grid${fotos.length > 1 ? " multi" : ""}">${fotos
               .map(
                 (f, k) =>
-                  `<figure class="obs-foto"><img src="${esc(f.url)}" /><figcaption class="foto-legenda">Figura ${numeroFigura + k} — ${esc(tudo ? legendaLimpa(f.legenda) : f.legenda || "Registro fotográfico")}</figcaption></figure>`,
+                  `<figure class="obs-foto"><img src="${esc(f.url)}" /><figcaption class="foto-legenda">Figura ${numeroFigura + k} — ${esc(tudo ? legendaLimpa(f.legenda) : f.legenda || "Registro fotográfico")}${versao >= 9 && dataHoraFoto(f.data) ? ` <span class="foto-data">(foto de ${dataHoraFoto(f.data)})</span>` : ""}</figcaption></figure>`,
               )
               .join("")}</div>`
           : ""

@@ -131,10 +131,12 @@ const observacaoSchema = z
     // antes da remoção; não é mais coletado nem impresso.
     referenciaNBR: z.string().optional(),
     imagemUrl: z.string().optional(),
+    /** Data e hora da foto principal (EXIF ou informada). */
+    dataFoto: z.string().max(25).optional(),
     legenda: z.string().optional(),
     /** Fotos adicionais além da principal. */
     imagens: z
-      .array(z.object({ url: z.string(), legenda: z.string().optional() }))
+      .array(z.object({ url: z.string(), legenda: z.string().optional(), data: z.string().max(25).optional() }))
       .optional(),
     // Campos estruturados de entrada (Fase 2.3)
     ambiente: z.string().optional(),

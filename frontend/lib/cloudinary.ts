@@ -1,3 +1,5 @@
+import { lerExif } from "./exif";
+
 // Upload direto do browser para o Cloudinary (não passa pelo backend).
 // Requer um "unsigned upload preset" criado no painel do Cloudinary com o
 // nome definido em NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET.
@@ -35,7 +37,7 @@ function carregarImagem(file: File): Promise<HTMLImageElement> {
   });
 }
 
-export async function otimizarFoto(file: File): Promise<File> {
+export async function otimizarFoto(file: File, forcar = false): Promise<File> {
   // GIF animado e SVG não são foto de vistoria; deixa o Cloudinary decidir.
   if (!file.type.startsWith("image/") || file.type === "image/gif" || file.type === "image/svg+xml") {
     return file;
@@ -54,7 +56,9 @@ export async function otimizarFoto(file: File): Promise<File> {
   const altura = img.naturalHeight;
   const maior = Math.max(largura, altura);
   if (!maior) return file;
-  if (file.type === "image/jpeg" && file.size <= LEVE_O_SUFICIENTE && maior <= LADO_MAX) return file;
+  // `forcar`: JPEG com GPS no EXIF é reencodado mesmo leve — a localização
+  // não pode ir para uma URL pública do Cloudinary.
+  if (!forcar && file.type === "image/jpeg" && file.size <= LEVE_O_SUFICIENTE && maior <= LADO_MAX) return file;
 
   const escala = Math.min(1, LADO_MAX / maior);
   const canvas = document.createElement("canvas");
@@ -68,7 +72,7 @@ export async function otimizarFoto(file: File): Promise<File> {
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
   const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", QUALIDADE_JPEG));
-  if (!blob || blob.size >= file.size) return file;
+  if (!blob || (!forcar && blob.size >= file.size)) return file;
 
   const nome = file.name.replace(/\.[^.]+$/, "") || "foto";
   return new File([blob], `${nome}.jpg`, { type: "image/jpeg", lastModified: file.lastModified });
@@ -104,7 +108,12 @@ export async function uploadFoto(file: File): Promise<string> {
   return data.secure_url as string;
 }
 
-/** Foto de vistoria: reduz no aparelho e envia. */
-export async function uploadFotoVistoria(file: File): Promise<string> {
-  return uploadFoto(await otimizarFoto(file));
+/**
+ * Foto de vistoria: lê a data da câmera (EXIF), reduz no aparelho e envia.
+ * A leitura vem antes porque reencodar descarta o EXIF.
+ */
+export async function uploadFotoVistoria(file: File): Promise<{ url: string; dataFoto: string | null }> {
+  const { dataFoto, temGps } = await lerExif(file);
+  const url = await uploadFoto(await otimizarFoto(file, temGps));
+  return { url, dataFoto };
 }
