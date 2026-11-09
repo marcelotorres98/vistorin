@@ -8,7 +8,7 @@ import {
   idsReferenciados,
   listarImagensDoApp,
 } from "../lib/cloudinaryAdmin.js";
-import { obterPdfEmitido, type LaudoParaPdf } from "./pdfEmitido.js";
+import { obterPdfEmitido, ultimaFalhaDoStorage, type LaudoParaPdf } from "./pdfEmitido.js";
 
 /**
  * Rotina diária de guarda (disparada pelo GitHub Actions, ver
@@ -149,9 +149,12 @@ async function executar(simulacao: boolean): Promise<ResultadoManutencao> {
         else r.pdfs.falharam++;
       } catch (err) {
         r.pdfs.falharam++;
+        r.avisos.push(`Falha ao gerar PDF: ${(err as Error).message.slice(0, 200)}`);
         console.error(`[manutencao] falha ao guardar o PDF do laudo ${l.id}:`, err);
       }
     }
+    const falha = ultimaFalhaDoStorage();
+    if (r.pdfs.falharam && falha) r.avisos.push(`Storage: ${falha}`);
   }
 
   const cloudinary = configCloudinary();

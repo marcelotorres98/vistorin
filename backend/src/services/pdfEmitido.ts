@@ -34,6 +34,15 @@ function sha256(b: Buffer): string {
 }
 
 /**
+ * Última falha do storage, para a rotina diária mostrar o motivo na resposta
+ * (as mensagens da API do Supabase não contêm a chave).
+ */
+let ultimaFalhaStorage: string | null = null;
+export function ultimaFalhaDoStorage(): string | null {
+  return ultimaFalhaStorage;
+}
+
+/**
  * Guarda o arquivo da emissão. Não lança: falha de storage não pode impedir o
  * perito de emitir — o download (ou a rotina diária) guarda depois.
  */
@@ -48,6 +57,7 @@ export async function guardarArquivoEmitido(
     await guardarPdf(caminho, pdf);
     return { caminho, bytes: pdf.length, sha256: sha256(pdf), guardadoEm: new Date().toISOString() };
   } catch (err) {
+    ultimaFalhaStorage = (err as Error).message.slice(0, 300);
     console.error(`[pdf-emitido] falha ao guardar o PDF do laudo ${laudoId}:`, err);
     return null;
   }
