@@ -122,6 +122,14 @@ export const vistoriaCautelar: Template = {
       obrigatorio: false,
       placeholder: "Ex: Proprietário João Silva, CPF 000.000.000-00",
     },
+    {
+      id: "documentosConsiderados",
+      label: "Documentos considerados",
+      tipo: "textarea",
+      obrigatorio: false,
+      placeholder: "Um por linha. Ex.: Projeto arquitetônico",
+      ajuda: "Projeto da obra, plantas do imóvel, laudos anteriores ou outros documentos usados na vistoria. Saem numa seção própria do laudo.",
+    },
   ],
   estruturaPDF: [
     { id: "capa", titulo: "Capa", conteudo: "fixo" },

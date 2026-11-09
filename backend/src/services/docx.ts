@@ -135,11 +135,21 @@ export async function gerarDOCX(laudo: LaudoCompleto, _plano: Plano): Promise<Bu
     new Table({
       width: { size: 100, type: WidthType.PERCENTAGE },
       rows: [
-        new TableRow({ children: [celula("Cliente", true), celula(laudo.cliente)] }),
+        // v7: rótulos da NBR 13752:2024 (solicitante e objeto distintos).
+        new TableRow({ children: [celula(versao >= 7 ? "Solicitante" : "Cliente", true), celula(laudo.cliente)] }),
         new TableRow({ children: [celula("CPF/CNPJ", true), celula(laudo.cpfCnpj ?? "—")] }),
-        new TableRow({ children: [celula("Endereço", true), celula(laudo.endereco)] }),
+        new TableRow({ children: [celula(versao >= 7 ? "Objeto da vistoria" : "Endereço", true), celula(laudo.endereco)] }),
         new TableRow({ children: [celula("Data da vistoria", true), celula(dataBR(laudo.dataVistoria))] }),
-        new TableRow({ children: [celula("Responsável", true), celula(laudo.usuario.nome ?? "—")] }),
+        new TableRow({
+          children: [
+            celula(versao >= 7 ? "Responsável técnico" : "Responsável", true),
+            celula(
+              versao >= 7
+                ? [laudo.usuario.nome, laudo.usuario.formacao?.trim()].filter(Boolean).join(", ") || "—"
+                : laudo.usuario.nome ?? "—",
+            ),
+          ],
+        }),
         new TableRow({ children: [celula("CREA/CAU", true), celula(laudo.usuario.crea ?? "—")] }),
       ],
     }),
@@ -220,6 +230,9 @@ export async function gerarDOCX(laudo: LaudoCompleto, _plano: Plano): Promise<Bu
   children.push(
     new Paragraph({ spacing: { before: 600 }, alignment: AlignmentType.CENTER, children: [new TextRun({ text: "__________________________________", size: 22 })] }),
     new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: laudo.usuario.nome ?? "Responsável Técnico", bold: true, size: 22 })] }),
+    ...(versao >= 7 && laudo.usuario.formacao?.trim()
+      ? [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: laudo.usuario.formacao.trim(), size: 20 })] })]
+      : []),
     new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `CREA/CAU nº ${laudo.usuario.crea ?? "—"}`, size: 20 })] }),
     new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `Emitido em ${dataBR(dataDaEmissao(laudo.conteudoGerado))}`, size: 18, color: "475569" })] }),
   );

@@ -14,6 +14,9 @@ model Usuario {
   email         String   @unique
   nome          String?
   crea          String?
+  // Formação ("Engenheiro Civil", "Arquiteto e Urbanista"). A NBR 13752:2024
+  // exige nome, graduação e registro do profissional no laudo.
+  formacao      String?
   logoUrl       String?
   carimboUrl    String?
   // Emissão em nome de empresa (plano Profissional+). Todos nullable: quem não

@@ -1,13 +1,22 @@
+import type { TipoLaudo } from "@prisma/client";
+import { PERFIL } from "./modalidade.js";
+
 /**
- * Limitações e Ressalvas.
+ * Ressalvas e condições limitantes.
  *
- * É a blindagem jurídica do profissional que assina — não existia no laudo.
- * O texto abaixo é um RASCUNHO [VALIDAR COM PERITO]: está como template
- * padrão editável, e o perito pode reescrever por laudo (gravado em
- * conteudoGerado.limitacoes). Também dá para trocar o padrão por env sem
- * deploy, via LIMITACOES_PADRAO.
+ * É a blindagem jurídica do profissional que assina, e item obrigatório do
+ * laudo na ABNT NBR 13752:2024 ("pressupostos, ressalvas e condições
+ * limitantes", 7.3.3.1.2-d e equivalentes). O texto é padrão editável: o
+ * perito pode reescrever por laudo (conteudoGerado.limitacoes), e o padrão
+ * pode ser trocado por env sem deploy (LIMITACOES_PADRAO).
  */
 
+/**
+ * Lista da layoutVersion ≤ 6. Congelada: vale para laudos emitidos com ela.
+ * Dizia "A inspeção teve caráter exclusivamente visual" em todo tipo de
+ * laudo — inclusive no de patologias com extração de testemunho e no de
+ * constatação feito com termografia.
+ */
 export const LIMITACOES_ITENS_PADRAO = [
   "A inspeção teve caráter exclusivamente visual e não destrutivo, sem remoção de revestimentos, aberturas ou intervenções na edificação.",
   "Não foram realizados ensaios laboratoriais, provas de carga, sondagens ou testes instrumentados, salvo quando expressamente indicado neste laudo.",
@@ -17,24 +26,108 @@ export const LIMITACOES_ITENS_PADRAO = [
   "Este laudo não constitui garantia sobre o desempenho futuro da edificação nem dispensa a manutenção preventiva prevista na NBR 5674.",
 ];
 
-/** Itens padrão, com override por variável de ambiente (um item por linha). */
-export function limitacoesPadrao(): string[] {
-  const env = process.env.LIMITACOES_PADRAO?.trim();
-  if (!env) return LIMITACOES_ITENS_PADRAO;
-  return env
-    .split("\n")
-    .map((l) => l.trim())
-    .filter(Boolean);
+/** A partir desta layoutVersion as ressalvas são escritas conforme o tipo. */
+export const VERSAO_LIMITACOES_POR_TIPO = 7;
+
+/** Métodos que intervêm no material: com eles, "não destrutivo" seria falso. */
+const METODOS_DESTRUTIVOS = /testemunho|fenolftale[ií]na|carbonata/i;
+
+function lista(v: unknown): string[] {
+  if (Array.isArray(v)) return v.map(String).map((s) => s.trim()).filter(Boolean);
+  if (typeof v === "string" && v.trim()) return [v.trim()];
+  return [];
 }
 
 /**
- * Texto final da seção: o que o perito escreveu, ou o template padrão.
+ * Ressalvas padrão do laudo, conforme o tipo e o que o perito informou.
+ * Só afirma o que vale para o laudo: método destrutivo declarado muda a
+ * primeira frase; teste de funcionamento entra só na entrega.
+ */
+export function limitacoesDoTipo(
+  tipo: TipoLaudo,
+  respostas: Record<string, unknown> | null | undefined,
+): string[] {
+  const perfil = PERFIL[tipo];
+  const trabalho = perfil.modalidade === "inspecao_predial" ? "A inspeção" : "A vistoria";
+  const metodos = [
+    ...lista(respostas?.ensaiosRealizados),
+    ...lista(respostas?.metodologiaUtilizada),
+  ];
+  const destrutivo = metodos.some((m) => METODOS_DESTRUTIVOS.test(m));
+  const instrumentos = metodos.some((m) => !/inspe[cç][aã]o visual|registro fotogr/i.test(m));
+
+  const itens: string[] = [
+    destrutivo
+      ? `${trabalho} baseou-se em inspeção visual, complementada pelos métodos e ensaios indicados neste laudo. Fora dos pontos em que esses ensaios foram executados, não houve remoção de revestimentos, aberturas ou intervenções na edificação.`
+      : `${trabalho} teve caráter não destrutivo e baseou-se em inspeção visual${instrumentos ? " e nos instrumentos indicados neste laudo" : ""}, sem remoção de revestimentos, aberturas ou intervenções na edificação.`,
+    "Não foram realizados ensaios laboratoriais, provas de carga, sondagens ou outros testes além dos expressamente indicados neste laudo.",
+  ];
+
+  if (tipo === "ENTREGA_IMOVEL") {
+    // NBR 13752:2024, 7.3.3.6.5-c: teste de simples funcionamento não se
+    // confunde com ensaio de desempenho nem com comissionamento.
+    itens.push(
+      "As instalações e os equipamentos, quando verificados, foram submetidos apenas a testes de simples funcionamento, que não equivalem a ensaios de desempenho, comissionamento ou procedimentos de início de operação dos sistemas.",
+    );
+  }
+
+  itens.push(
+    "As constatações restringem-se aos elementos aparentes, acessíveis e efetivamente examinados na data da vistoria. Áreas sem acesso não foram avaliadas.",
+    "Documentação técnica não disponibilizada pelo solicitante (projetos, memoriais, manuais, laudos anteriores, registros de manutenção) não pôde ser considerada.",
+  );
+
+  const clima = typeof respostas?.condicoesClimaticas === "string" ? respostas.condicoesClimaticas.trim() : "";
+  if (clima) {
+    itens.push(
+      `Condição climática no momento da vistoria: ${clima.toLowerCase()}. Manifestações associadas à presença de água podem não se evidenciar em todas as condições climáticas.`,
+    );
+  }
+
+  itens.push(
+    "O documento retrata as condições existentes na data da vistoria. Manifestações patológicas podem evoluir, e alterações posteriores no imóvel ou no seu entorno não estão cobertas por ele.",
+  );
+
+  if (perfil.analiseCausal) {
+    // Causa e recomendação só existem nestes tipos — a ressalva também.
+    itens.push(
+      "As causas apontadas como prováveis decorrem dos elementos disponíveis na vistoria; a sua confirmação, quando indicada, depende das investigações e ensaios recomendados.",
+    );
+  }
+
+  itens.push(
+    "Este laudo não constitui garantia sobre o desempenho futuro da edificação nem dispensa a manutenção prevista na ABNT NBR 5674.",
+  );
+  return itens;
+}
+
+/** Itens padrão: override por env (um item por linha), ou o padrão do tipo. */
+export function limitacoesPadrao(
+  tipo?: TipoLaudo,
+  respostas?: Record<string, unknown> | null,
+  versao = VERSAO_LIMITACOES_POR_TIPO,
+): string[] {
+  const env = process.env.LIMITACOES_PADRAO?.trim();
+  if (env) {
+    return env
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean);
+  }
+  if (!tipo || versao < VERSAO_LIMITACOES_POR_TIPO) return LIMITACOES_ITENS_PADRAO;
+  return limitacoesDoTipo(tipo, respostas);
+}
+
+/**
+ * Texto final da seção: o que o perito escreveu, ou o padrão do tipo.
  * `areasNaoAcessadas` vem do formulário e entra como item extra — é o dado
- * que mais protege o profissional e já era coletado sem ir para o documento.
+ * que mais protege o profissional.
  */
 export function montarLimitacoes(params: {
   textoDoPerito?: string | null;
   areasNaoAcessadas?: string | null;
+  tipo?: TipoLaudo;
+  respostas?: Record<string, unknown> | null;
+  versao?: number;
 }): { itens: string[]; personalizado: boolean } {
   const custom = params.textoDoPerito?.trim();
   if (custom) {
@@ -44,7 +137,7 @@ export function montarLimitacoes(params: {
     };
   }
 
-  const itens = [...limitacoesPadrao()];
+  const itens = [...limitacoesPadrao(params.tipo, params.respostas, params.versao)];
   const areas = params.areasNaoAcessadas?.trim();
   if (areas) {
     itens.push(`Áreas não acessadas durante a vistoria: ${areas}`);

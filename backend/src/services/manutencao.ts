@@ -69,6 +69,7 @@ async function carregarLaudoParaPdf(id: string) {
         select: {
           nome: true,
           crea: true,
+          formacao: true,
           logoUrl: true,
           carimboUrl: true,
           empresaNome: true,

@@ -19,6 +19,7 @@ export const CAMPOS_POR_TIPO: Record<TipoLaudo, CampoLabel[]> = {
     { id: "partesVistoriadas", label: "Partes da edificação vistoriadas" },
     { id: "metodologiaUtilizada", label: "Metodologia utilizada" },
     { id: "condicoesClimaticas", label: "Condições climáticas no momento da vistoria" },
+    { id: "documentosConsiderados", label: "Documentos considerados", multiline: true },
   ],
   VISTORIA_CAUTELAR: [
     { id: "imovelVistoriado", label: "Relação do imóvel com a obra" },
@@ -35,6 +36,7 @@ export const CAMPOS_POR_TIPO: Record<TipoLaudo, CampoLabel[]> = {
     { id: "existeEflorescencia", label: "Eflorescências/manchas" },
     { id: "areasNaoAcessadas", label: "Áreas não acessadas durante a vistoria", multiline: true },
     { id: "presentes", label: "Pessoas presentes durante a vistoria", multiline: true },
+    { id: "documentosConsiderados", label: "Documentos considerados", multiline: true },
   ],
   INSPECAO_PREDIAL: [
     { id: "nivelInspecao", label: "Nível de inspeção predial" },
@@ -72,6 +74,7 @@ export const CAMPOS_POR_TIPO: Record<TipoLaudo, CampoLabel[]> = {
     { id: "chavesEntregues", label: "Chaves entregues", multiline: true },
     { id: "leituraAgua", label: "Leitura do hidrômetro" },
     { id: "leituraEnergia", label: "Leitura do medidor de energia" },
+    { id: "documentosConsiderados", label: "Documentos considerados", multiline: true },
   ],
   RELATORIO_FOTOGRAFICO: [
     { id: "finalidade", label: "Finalidade do relatório", multiline: true },
@@ -86,6 +89,7 @@ export const CAMPOS_POR_TIPO: Record<TipoLaudo, CampoLabel[]> = {
     { id: "hipoteseCausa", label: "Hipótese de causa principal" },
     { id: "ensaiosRealizados", label: "Ensaios e métodos utilizados" },
     { id: "normasReferencia", label: "Normas de referência" },
+    { id: "documentosConsiderados", label: "Documentos considerados", multiline: true },
   ],
 };
 

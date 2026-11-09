@@ -23,6 +23,7 @@ interface Perfil {
   nome?: string | null;
   email: string;
   crea?: string | null;
+  formacao?: string | null;
   empresaNome?: string | null;
   empresaCnpj?: string | null;
   empresaRegistro?: string | null;
@@ -42,6 +43,7 @@ export default function ConfiguracoesPage() {
   const [perfil, setPerfil] = useState<Perfil | null>(null);
   const [nome, setNome] = useState("");
   const [crea, setCrea] = useState("");
+  const [formacao, setFormacao] = useState("");
   const [empresaNome, setEmpresaNome] = useState("");
   const [empresaCnpj, setEmpresaCnpj] = useState("");
   const [empresaRegistro, setEmpresaRegistro] = useState("");
@@ -56,6 +58,7 @@ export default function ConfiguracoesPage() {
         setPerfil(p);
         setNome(p.nome ?? "");
         setCrea(p.crea ?? "");
+        setFormacao(p.formacao ?? "");
         setEmpresaNome(p.empresaNome ?? "");
         setEmpresaCnpj(p.empresaCnpj ?? "");
         setEmpresaRegistro(p.empresaRegistro ?? "");
@@ -68,7 +71,7 @@ export default function ConfiguracoesPage() {
   async function salvarPerfil() {
     setSalvando(true);
     try {
-      await api.put("/api/usuarios/me", { nome, crea });
+      await api.put("/api/usuarios/me", { nome, crea, formacao: formacao.trim() });
       toast.success("Perfil atualizado.");
     } catch {
       toast.error("Erro ao salvar perfil.");
@@ -149,6 +152,28 @@ export default function ConfiguracoesPage() {
           <div className="space-y-2">
             <Label>Nome completo</Label>
             <Input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Seu nome" />
+          </div>
+          {/* A NBR 13752:2024 pede, no laudo, nome, graduação e registro de
+              quem assina. Sai na identificação e abaixo da assinatura. */}
+          <div className="space-y-2">
+            <Label htmlFor="formacao">Formação</Label>
+            <Input
+              id="formacao"
+              list="formacoes"
+              value={formacao}
+              onChange={(e) => setFormacao(e.target.value)}
+              placeholder="Ex.: Engenheiro Civil"
+              maxLength={120}
+            />
+            <datalist id="formacoes">
+              <option value="Engenheiro Civil" />
+              <option value="Engenheira Civil" />
+              <option value="Arquiteto e Urbanista" />
+              <option value="Arquiteta e Urbanista" />
+            </datalist>
+            <p className="text-xs text-cinza-700">
+              Sai no laudo junto ao seu nome e registro, como pede a ABNT NBR 13752.
+            </p>
           </div>
           <div className="space-y-2">
             <Label>CREA / CAU</Label>

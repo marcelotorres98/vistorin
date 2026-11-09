@@ -113,6 +113,14 @@ export const laudoConstatacao: Template = {
       opcoes: ["Ensolarado", "Nublado", "Chuvoso", "Após chuva recente"],
       obrigatorio: false,
     },
+    {
+      id: "documentosConsiderados",
+      label: "Documentos considerados",
+      tipo: "textarea",
+      obrigatorio: false,
+      placeholder: "Um por linha. Ex.: Projeto arquitetônico",
+      ajuda: "Projetos, contratos, laudos anteriores ou outros documentos usados na vistoria. Saem numa seção própria do laudo.",
+    },
   ],
   estruturaPDF: [
     { id: "capa", titulo: "Capa", conteudo: "fixo" },

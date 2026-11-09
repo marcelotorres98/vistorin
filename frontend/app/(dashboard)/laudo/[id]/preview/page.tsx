@@ -39,7 +39,7 @@ export default function PreviewPage() {
   const api = useApi();
   const [laudo, setLaudo] = useState<LaudoDB | null>(null);
   // Plano só é afirmado depois de confirmado (nova tentativa em usePerfil).
-  const { perfil } = usePerfil<{ plano: Plano }>();
+  const { perfil } = usePerfil<{ plano: Plano; formacao?: string | null }>();
   const plano = perfil?.plano ?? null;
   const [gerando, setGerando] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
@@ -354,6 +354,18 @@ export default function PreviewPage() {
           <Button asChild variant="outline" size="sm">
             <Link href={`/laudo/${id}/editar?etapa=3`}>Revisar observações</Link>
           </Button>
+        </div>
+      )}
+
+      {/* A NBR 13752:2024 pede nome, graduação e registro de quem assina. Sem a
+          formação no perfil o laudo sai sem ela — aviso antes de emitir. */}
+      {!laudo.emitido && perfil && !perfil.formacao?.trim() && (
+        <div className="rounded-md border border-fio bg-superficie p-4 text-sm text-tinta">
+          Sua formação (ex.: Engenheiro Civil) não está no perfil. A ABNT NBR 13752 pede nome,
+          graduação e registro de quem assina o laudo.{" "}
+          <Link href="/configuracoes" className="font-medium underline">
+            Informar em Configurações
+          </Link>
         </div>
       )}
 

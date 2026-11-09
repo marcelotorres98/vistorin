@@ -49,6 +49,7 @@ pdfRouter.post("/gerar", async (req, res) => {
         select: {
           nome: true,
           crea: true,
+          formacao: true,
           logoUrl: true,
           carimboUrl: true,
           empresaNome: true,
@@ -164,6 +165,7 @@ pdfRouter.post("/gerar-docx", exigeRecurso("exportacaoDOCX"), async (req, res) =
         select: {
           nome: true,
           crea: true,
+          formacao: true,
           logoUrl: true,
           carimboUrl: true,
           empresaNome: true,

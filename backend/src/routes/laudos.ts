@@ -8,7 +8,7 @@ import { CRITICIDADES, prazoRecomendado } from "../lib/criticidade.js";
 import { constatacoesDocumentais } from "../lib/constatacoesDocumentais.js";
 import { limitacoesPadrao } from "../lib/limitacoes.js";
 import { mesclarConteudoGerado } from "../lib/conteudoGerado.js";
-import { emissaoDe, hashSnapshot, montarSnapshot } from "../lib/emissao.js";
+import { emissaoDe, hashSnapshot, LAYOUT_VERSION, montarSnapshot } from "../lib/emissao.js";
 import { fotosGuardadasAte, retencaoDe } from "../lib/retencao.js";
 import { apagarPdfsDoLaudo, storageConfigurado } from "../lib/armazenamentoPdf.js";
 import { apagarImagens, configCloudinary, idsReferenciados } from "../lib/cloudinaryAdmin.js";
@@ -284,7 +284,13 @@ laudosRouter.get("/:id/encerramento", async (req, res) => {
 
   res.json({
     constatacoes: todas.map((c) => ({ ...c, removida: removidas.includes(c.id) })),
-    limitacoesPadrao: limitacoesPadrao(),
+    // Padrão do tipo e do que foi informado (métodos, clima), na versão em que
+    // o laudo foi ou será emitido — o mesmo que o PDF imprime.
+    limitacoesPadrao: limitacoesPadrao(
+      laudo.tipo,
+      respostas,
+      emissaoDe(laudo.conteudoGerado)?.layoutVersion ?? LAYOUT_VERSION,
+    ),
     limitacoes: gerado.limitacoes ?? "",
     artRrt: gerado.artRrt ?? "",
     // Prazos default por criticidade, para o campo por anomalia mostrar de onde

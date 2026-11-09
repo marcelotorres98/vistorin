@@ -129,6 +129,8 @@ export interface LaudoCompleto {
   usuario: {
     nome: string | null;
     crea: string | null;
+    /** Graduação ("Engenheiro Civil"). Impressa a partir da v7. */
+    formacao?: string | null;
     logoUrl?: string | null;
     carimboUrl?: string | null;
     /** Emissão em nome de pessoa jurídica (plano Profissional+). */
@@ -424,12 +426,32 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
     "sistemasInspecionados",
     "anomaliasUrgentes",
   ];
-  const excluir =
-    laudo.tipo === "VISTORIA_CAUTELAR"
+  // v7: documentos ganham seção própria (item mínimo do laudo na NBR 13752:2024
+  // para entrega, conformidade e causalidade; "documentos analisados" na NBR 16747).
+  const idsDocumentos = versao >= 7 ? ["documentosConsiderados", "documentosAnalisados"] : [];
+  const excluir = [
+    ...(laudo.tipo === "VISTORIA_CAUTELAR"
       ? idsVcCondicoes
       : laudo.tipo === "INSPECAO_PREDIAL"
         ? idsIpNivel
-        : [];
+        : []),
+    ...idsDocumentos,
+  ];
+  const documentos =
+    versao >= 7
+      ? [
+          ...String(valorResposta(respostas, "documentosConsiderados"))
+            .split("\n")
+            .map((l) => l.trim().replace(/^[-•*]\s*/, ""))
+            .filter(Boolean),
+          ...(Array.isArray(respostas?.documentosAnalisados)
+            ? (respostas!.documentosAnalisados as unknown[]).map(String).filter(Boolean)
+            : []),
+        ]
+      : [];
+  const htmlDocumentos = documentos.length
+    ? `<ul class="lista-limitacoes">${documentos.map((d) => `<li>${esc(cap(d))}</li>`).join("")}</ul>`
+    : "";
 
   // Caracterização da Edificação
   const caracter = camposPreenchidos(laudo.tipo, respostas, excluir);
@@ -644,6 +666,9 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   const { itens: itensLimitacoes } = montarLimitacoes({
     textoDoPerito: gerado?.limitacoes,
     areasNaoAcessadas: valorResposta(respostas, "areasNaoAcessadas") || null,
+    tipo: laudo.tipo,
+    respostas,
+    versao,
   });
   const htmlLimitacoes = FLAG_PDF_V2
     ? `<ul class="lista-limitacoes">${itensLimitacoes.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`
@@ -662,6 +687,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   if (criteriosRisco)
     secoes.push({ titulo: "Classificação de Grau de Risco", html: criteriosRisco });
   if (caracterizacaoTabela) secoes.push({ titulo: "Caracterização da Edificação", html: caracterizacaoTabela });
+  if (htmlDocumentos) secoes.push({ titulo: "Documentos Considerados", html: htmlDocumentos });
   if (nivelVistoria) secoes.push({ titulo: "Escopo da Vistoria", html: nivelVistoria });
   if (htmlDocumentais) secoes.push({ titulo: "Constatações Documentais", html: htmlDocumentais });
   if (condicoes) secoes.push({ titulo: "Condições Pré-Existentes", html: condicoes });
@@ -680,7 +706,13 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   if (tabelaPrioridades)
     secoes.push({ titulo: "Plano de Prioridades de Intervenção", html: tabelaPrioridades });
   if (conclusao) secoes.push({ titulo: "Conclusão", html: `<p class="texto">${esc(conclusao).replace(/\n/g, "<br>")}</p>` });
-  if (htmlLimitacoes) secoes.push({ titulo: "Limitações e Ressalvas", html: htmlLimitacoes });
+  // v7: o nome do item na NBR 13752:2024 ("pressupostos, ressalvas e
+  // condições limitantes").
+  if (htmlLimitacoes)
+    secoes.push({
+      titulo: versao >= 7 ? "Ressalvas e Condições Limitantes" : "Limitações e Ressalvas",
+      html: htmlLimitacoes,
+    });
 
   const corpo = secoes.map((s, i) => `<h2>${i + 1}. ${s.titulo}</h2>${s.html}`).join("\n");
 
@@ -886,13 +918,28 @@ transform='rotate(-32 210 150)'>VISTORIN</text></svg>");
     </div>
   </header>
 
-  <h2>Dados do Solicitante</h2>
+  ${
+    versao >= 7
+      ? // v7: a NBR 13752:2024 pede identificação do solicitante e do objeto
+        // da vistoria como itens distintos — na cautelar e na locação são
+        // pessoas e imóveis diferentes —, e do profissional com graduação.
+        `<h2>Identificação</h2>
+  <table class="dados">
+    <tr><td class="k">Solicitante</td><td>${esc(laudo.cliente)}</td><td class="k">CPF/CNPJ</td><td>${esc(laudo.cpfCnpj || "—")}</td></tr>
+    <tr><td class="k">${laudo.tipo === "INSPECAO_PREDIAL" ? "Edificação inspecionada" : "Objeto da vistoria"}</td><td colspan="3">${esc(laudo.endereco)}</td></tr>
+    <tr><td class="k">Data da vistoria</td><td>${dataBR(laudo.dataVistoria)}</td><td class="k">ART/RRT</td><td>${esc(gerado?.artRrt || "—")}</td></tr>
+    <tr><td class="k">Responsável técnico</td><td>${esc(
+      [laudo.usuario.nome, laudo.usuario.formacao?.trim()].filter(Boolean).join(", ") || "—",
+    )}</td><td class="k">CREA/CAU</td><td>${esc(laudo.usuario.crea || "—")}</td></tr>
+  </table>`
+      : `<h2>Dados do Solicitante</h2>
   <table class="dados">
     <tr><td class="k">Cliente</td><td>${esc(laudo.cliente)}</td><td class="k">CPF/CNPJ</td><td>${esc(laudo.cpfCnpj || "—")}</td></tr>
     <tr><td class="k">Endereço</td><td colspan="3">${esc(laudo.endereco)}</td></tr>
     <tr><td class="k">Data da vistoria</td><td>${dataBR(laudo.dataVistoria)}</td><td class="k">Responsável</td><td>${esc(laudo.usuario.nome || "—")}</td></tr>
     <tr><td class="k">CREA/CAU</td><td>${esc(laudo.usuario.crea || "—")}</td><td class="k">ART/RRT</td><td>${esc(gerado?.artRrt || "—")}</td></tr>
-  </table>
+  </table>`
+  }
 
   ${
     // Mapa junto ao endereço e com metade da altura: ocupava um terço da
@@ -950,6 +997,7 @@ transform='rotate(-32 210 150)'>VISTORIN</text></svg>");
     ${laudo.usuario.carimboUrl ? `<img class="carimbo" src="${esc(laudo.usuario.carimboUrl)}" alt="Carimbo" />` : ""}
     <div class="linha"></div>
     <div class="nome">${esc(laudo.usuario.nome || "Responsável Técnico")}</div>
+    ${versao >= 7 && laudo.usuario.formacao?.trim() ? `<div class="credencial">${esc(laudo.usuario.formacao.trim())}</div>` : ""}
     <div class="credencial">${esc(NOME_LAUDO[laudo.tipo] === "Inspeção Predial" ? "Responsável Técnico pela Inspeção Predial" : "Responsável Técnico")}</div>
     <div class="credencial">CREA/CAU nº ${esc(laudo.usuario.crea || "—")}${
       gerado?.artRrt ? ` &nbsp;·&nbsp; ART/RRT nº ${esc(gerado.artRrt)}` : ""

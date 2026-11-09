@@ -15,6 +15,8 @@ usuariosRouter.get("/me", comUsuario, (req, res) => {
 const atualizarPerfilSchema = z.object({
   nome: z.string().min(1).optional(),
   crea: z.string().optional(),
+  // Graduação de quem assina — o laudo a imprime (NBR 13752:2024).
+  formacao: z.string().max(120).optional(),
   logoUrl: z.string().url().nullable().optional(),
   carimboUrl: z.string().url().nullable().optional(),
   // Emitente pessoa jurídica (Profissional+). O gate está abaixo: aceitar o

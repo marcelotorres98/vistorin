@@ -40,8 +40,11 @@ import { normalizarCriticidade, ROTULO } from "./criticidade.js";
  * cautelar, entrega e relatório fotográfico sem diagnóstico/causa/recomendação e
  * sem plano de prioridades, grau de risco opcional, itens rotulados "Constatação"
  * ou "Registro". Emissões < 6 mantêm o esqueleto da inspeção predial.
+ * v7: itens mínimos da NBR 13752:2024 — identificação com solicitante e objeto
+ * distintos e o profissional com graduação, seção "Documentos Considerados",
+ * ressalvas escritas conforme o tipo e os métodos informados (lib/limitacoes.ts).
  */
-export const LAYOUT_VERSION = 6;
+export const LAYOUT_VERSION = 7;
 
 /**
  * Versão da escala de grau de risco vigente na emissão.
@@ -89,6 +92,8 @@ export interface DadosEmissao {
 export interface EmitenteCongelado {
   nome: string | null;
   crea: string | null;
+  /** Graduação de quem assina (NBR 13752:2024). Ausente em emissões antigas. */
+  formacao?: string | null;
   logoUrl: string | null;
   carimboUrl: string | null;
   empresaNome: string | null;
@@ -253,6 +258,7 @@ export function registrarEmissao(
           emitente: {
             nome: u.nome ?? null,
             crea: u.crea ?? null,
+            formacao: u.formacao ?? null,
             logoUrl: u.logoUrl ?? null,
             carimboUrl: u.carimboUrl ?? null,
             empresaNome: u.empresaNome ?? null,
