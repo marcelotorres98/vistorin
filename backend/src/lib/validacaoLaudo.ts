@@ -2,6 +2,7 @@ import { conclusaoEstaStale } from "./conclusao.js";
 import type { TipoLaudo } from "@prisma/client";
 import { normalizarCriticidade } from "./criticidade.js";
 import { PERFIL, rotuloNumerado } from "./modalidade.js";
+import { ehNatureza, ORIGENS_POR_TIPO } from "./classificacao.js";
 
 /**
  * Guard de consistência do export.
@@ -15,7 +16,9 @@ export type CodigoProblema =
   | "CRITICIDADE_AUSENTE"
   | "CRITICIDADE_NAO_CONFIRMADA"
   | "CONCLUSAO_CLASSIFICA_RISCO"
-  | "DETERIORACAO_INCOERENTE";
+  | "DETERIORACAO_INCOERENTE"
+  | "ORIGEM_AUSENTE"
+  | "NATUREZA_AUSENTE";
 
 export interface ProblemaValidacao {
   codigo: CodigoProblema;
@@ -31,6 +34,8 @@ export interface ObservacaoValidavel {
   criticidade?: unknown;
   criticidadeOrigem?: unknown;
   sistema?: unknown;
+  origem?: unknown;
+  natureza?: unknown;
 }
 
 export interface LaudoValidavel {
@@ -138,6 +143,27 @@ export function validarParaExport(
         (typeof o?.textoEnriquecido === "string" && o.textoEnriquecido.trim()),
     );
     if (!temTexto) return; // anomalia vazia não conta
+
+    // Classificação quanto à origem e à natureza: item obrigatório do laudo de
+    // inspeção predial (IBAPE 2025, 5.9-i) e do de causalidade (NBR 13752:2024,
+    // 7.3.3.4.8-j). Independe do grau de risco — vem antes do return dele.
+    if (perfil?.classificaOrigem) {
+      const permitidas = ORIGENS_POR_TIPO[laudo.tipo as TipoLaudo] ?? [];
+      if (!(permitidas as readonly unknown[]).includes(o?.origem)) {
+        problemas.push({
+          codigo: "ORIGEM_AUSENTE",
+          anomalia: numero,
+          mensagem: `${rotulo(i)}: classifique a origem (anomalia endógena, exógena, funcional ou falha).`,
+        });
+      }
+    }
+    if (perfil?.classificaNatureza && !ehNatureza(o?.natureza)) {
+      problemas.push({
+        codigo: "NATUREZA_AUSENTE",
+        anomalia: numero,
+        mensagem: `${rotulo(i)}: classifique a natureza (vício, defeito, avaria, deterioração...).`,
+      });
+    }
 
     // 2) Anomalia sem classificação de risco
     if (!normalizarCriticidade(o?.criticidade)) {

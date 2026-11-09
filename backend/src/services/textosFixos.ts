@@ -91,6 +91,10 @@ export const textosFixos: Record<TipoLaudo, TextosLaudo> = {
 export interface ContextoTextos {
   /** Há ao menos uma foto nas anomalias. */
   temFotos: boolean;
+  /** Ensaios ou métodos além da inspeção visual declarados (patologias). */
+  ensaios?: boolean;
+  /** Anamnese registrada no laudo. */
+  anamnese?: boolean;
 }
 
 const fotografico = (c: ContextoTextos, frase: string) => (c.temFotos ? frase : "");
@@ -157,5 +161,23 @@ function textosV2(tipo: TipoLaudo, c: ContextoTextos): TextosLaudo {
  * emitido. Laudo emitido antes da v4 mantém o texto com que foi assinado.
  */
 export function textosDoLaudo(tipo: TipoLaudo, versao: number, c: ContextoTextos): TextosLaudo {
-  return versao >= 4 ? textosV2(tipo, c) : textosFixos[tipo];
+  if (versao < 4) return textosFixos[tipo];
+  const t = textosV2(tipo, c);
+  // v8: a metodologia das patologias descreve o que de fato foi feito —
+  // anamnese e ensaios quando declarados — e a classificação das ocorrências
+  // que o laudo passou a trazer (NBR 13752:2024, 7.3.3.4.4 e 7.3.3.4.5).
+  if (versao >= 8 && tipo === "LAUDO_PATOLOGIAS") {
+    const etapas = [
+      c.anamnese ? "anamnese junto aos responsáveis e usuários" : null,
+      `inspeção visual detalhada das manifestações identificadas${fotografico(c, ", com registro fotográfico")}`,
+      c.ensaios ? "métodos e ensaios indicados neste laudo, com os resultados apresentados" : null,
+      "análise técnica do nexo causal",
+      "classificação das ocorrências quanto à origem e à natureza, conforme a ABNT NBR 13752:2024",
+    ].filter(Boolean);
+    return {
+      ...t,
+      metodologia: `O diagnóstico foi conduzido por meio de: ${etapas.map((e, i) => `(${String.fromCharCode(97 + i)}) ${e}`).join("; ")}.`,
+    };
+  }
+  return t;
 }

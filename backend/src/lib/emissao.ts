@@ -43,8 +43,12 @@ import { normalizarCriticidade, ROTULO } from "./criticidade.js";
  * v7: itens mínimos da NBR 13752:2024 — identificação com solicitante e objeto
  * distintos e o profissional com graduação, seção "Documentos Considerados",
  * ressalvas escritas conforme o tipo e os métodos informados (lib/limitacoes.ts).
+ * v8: classificação das ocorrências quanto à origem (inspeção predial, IBAPE
+ * 2025) e à natureza (patologias, NBR 13752:2024, 7.3.3.4.5), seções de
+ * anamnese e de resultados de ensaios, metodologia das patologias conforme o
+ * que foi feito (lib/classificacao.ts).
  */
-export const LAYOUT_VERSION = 7;
+export const LAYOUT_VERSION = 8;
 
 /**
  * Versão da escala de grau de risco vigente na emissão.

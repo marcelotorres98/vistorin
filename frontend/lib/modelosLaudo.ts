@@ -661,9 +661,14 @@ export const MODELOS: ModeloLaudo[] = [
           "O que motivou a investigação e como foi feita: inspeção visual detalhada e os ensaios e instrumentos utilizados — percussão, fissurômetro, medidor de umidade, termografia, fenolftaleína, pacômetro, esclerometria.",
       },
       {
-        secao: "Caracterização da edificação",
+        secao: "Caracterização, anamnese e ensaios",
         conteudo:
-          "Tipo de edificação, elementos afetados, manifestações identificadas, grau de deterioração geral, hipótese de causa principal e normas de referência.",
+          "Tipo de edificação, elementos afetados e manifestações identificadas; a anamnese, com o histórico relatado; os documentos considerados; e os resultados dos ensaios realizados.",
+      },
+      {
+        secao: "Classificação das ocorrências",
+        conteudo:
+          "Cada ocorrência classificada quanto à origem (anomalia endógena, exógena ou funcional; falha de uso, operação ou manutenção; caso fortuito; força maior) e à natureza (vício aparente, oculto ou de informação técnica, defeito, avaria, deterioração, decrepitude...), como exige a NBR 13752:2024 (7.3.3.4.5).",
       },
       {
         secao: "Quadro-resumo das manifestações",
@@ -672,7 +677,7 @@ export const MODELOS: ModeloLaudo[] = [
       {
         secao: "Fichas das manifestações",
         conteudo:
-          "Uma ficha por manifestação: constatação, diagnóstico (o mecanismo que produz o sintoma), causa provável, recomendação de recuperação, grau de risco e fotos numeradas.",
+          "Uma ficha por manifestação: constatação, diagnóstico (o mecanismo que produz o sintoma), causa provável, classificação de origem e natureza, recomendação de recuperação, grau de risco e fotos numeradas.",
       },
       {
         secao: "Plano de prioridades de intervenção",

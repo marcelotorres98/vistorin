@@ -30,6 +30,14 @@ import { Input } from "@/components/ui/input";
 import { AutoTextarea } from "@/components/ui/auto-textarea";
 import { LinkPlanos, SeloPlano, temPlano } from "@/components/shared/PlanoGate";
 import { perfilDe, rotuloNumerado } from "@/lib/modalidade";
+import {
+  NATUREZA_INFO,
+  NATUREZAS,
+  ORIGEM_INFO,
+  origensDoTipo,
+  type Natureza,
+  type Origem,
+} from "@/lib/classificacao";
 
 export interface ObservacaoCardProps {
   observacao: ObservacaoItem;
@@ -462,6 +470,67 @@ export function ObservacaoCard({
           (ABNT NBR 13752:2024). O diagnóstico, a causa e a recomendação escritos antes ficam
           guardados, mas não entram no PDF.
         </p>
+      )}
+
+      {/* Classificação quanto à origem (e, nas patologias, à natureza): item
+          obrigatório do laudo — IBAPE 2025, 5.4, e NBR 13752:2024, 7.3.3.4.5.
+          Sempre visível, como o grau de risco: a emissão depende dela. */}
+      {perfil.classificaOrigem && (
+        <div
+          className={cn(
+            "grid gap-4 border border-fio bg-white p-4",
+            perfil.classificaNatureza && "sm:grid-cols-2",
+          )}
+        >
+          <div className="space-y-1.5">
+            <Label className="text-xs">
+              🧭 Origem <span className="text-danger">*</span>
+            </Label>
+            <select
+              value={observacao.origem ?? ""}
+              onChange={(e) =>
+                onUpdate(observacao.id, { origem: (e.target.value || undefined) as Origem | undefined })
+              }
+              className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+            >
+              <option value="">Selecione…</option>
+              {origensDoTipo(tipoLaudo).map((o) => (
+                <option key={o} value={o}>
+                  {ORIGEM_INFO[o].label}
+                </option>
+              ))}
+            </select>
+            {observacao.origem && (
+              <p className="text-xs text-cinza-700">{ORIGEM_INFO[observacao.origem].ajuda}</p>
+            )}
+          </div>
+          {perfil.classificaNatureza && (
+            <div className="space-y-1.5">
+              <Label className="text-xs">
+                🏷️ Natureza <span className="text-danger">*</span>
+              </Label>
+              <select
+                value={observacao.natureza ?? ""}
+                onChange={(e) =>
+                  onUpdate(observacao.id, {
+                    natureza: (e.target.value || undefined) as Natureza | undefined,
+                  })
+                }
+                className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+              >
+                <option value="">Selecione…</option>
+                {NATUREZAS.map((n) => (
+                  <option key={n} value={n}>
+                    {NATUREZA_INFO[n].label}
+                  </option>
+                ))}
+              </select>
+              {observacao.natureza && (
+                <p className="text-xs text-cinza-700">{NATUREZA_INFO[observacao.natureza].ajuda}</p>
+              )}
+            </div>
+          )}
+        </div>
       )}
 
       {/*

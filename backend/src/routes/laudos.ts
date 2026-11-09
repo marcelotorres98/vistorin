@@ -10,6 +10,7 @@ import { limitacoesPadrao } from "../lib/limitacoes.js";
 import { mesclarConteudoGerado } from "../lib/conteudoGerado.js";
 import { emissaoDe, hashSnapshot, LAYOUT_VERSION, montarSnapshot } from "../lib/emissao.js";
 import { fotosGuardadasAte, retencaoDe } from "../lib/retencao.js";
+import { NATUREZAS, ORIGENS } from "../lib/classificacao.js";
 import { apagarPdfsDoLaudo, storageConfigurado } from "../lib/armazenamentoPdf.js";
 import { apagarImagens, configCloudinary, idsReferenciados } from "../lib/cloudinaryAdmin.js";
 
@@ -123,6 +124,9 @@ const observacaoSchema = z
     escalaVersao: z.number().optional(),
     // Prazo definido pelo perito; sobrepõe a tabela por criticidade.
     prazoIntervencao: z.string().optional(),
+    // Classificação quanto à origem e à natureza (lib/classificacao.ts).
+    origem: z.enum(ORIGENS).optional(),
+    natureza: z.enum(NATUREZAS).optional(),
     // referenciaNBR: mantido no schema para não invalidar laudos gravados
     // antes da remoção; não é mais coletado nem impresso.
     referenciaNBR: z.string().optional(),

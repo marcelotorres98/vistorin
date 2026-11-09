@@ -40,6 +40,13 @@ export interface PerfilLaudo {
   analiseCausal: boolean;
   /** Tabela de prioridades de intervenção, com prazos. */
   planoPrioridades: boolean;
+  /**
+   * Classificação de cada item quanto à origem (lib/classificacao.ts):
+   * IBAPE 2025, 5.4 (inspeção) e NBR 13752:2024, 7.3.3.4.5.1 (causalidade).
+   */
+  classificaOrigem: boolean;
+  /** Quanto à natureza: só na causalidade (NBR 13752:2024, 7.3.3.4.5.2). */
+  classificaNatureza: boolean;
 }
 
 const INSPECAO: PerfilLaudo = {
@@ -49,9 +56,11 @@ const INSPECAO: PerfilLaudo = {
   grauRisco: "obrigatorio",
   analiseCausal: true,
   planoPrioridades: true,
+  classificaOrigem: true,
+  classificaNatureza: false,
 };
 
-const CAUSALIDADE: PerfilLaudo = { ...INSPECAO, modalidade: "causalidade" };
+const CAUSALIDADE: PerfilLaudo = { ...INSPECAO, modalidade: "causalidade", classificaNatureza: true };
 
 const CONSTATACAO: PerfilLaudo = {
   modalidade: "constatacao",
@@ -60,6 +69,8 @@ const CONSTATACAO: PerfilLaudo = {
   grauRisco: "opcional",
   analiseCausal: false,
   planoPrioridades: false,
+  classificaOrigem: false,
+  classificaNatureza: false,
 };
 
 const REGISTRO: PerfilLaudo = {
@@ -85,6 +96,8 @@ export const PERFIL: Record<TipoLaudo, PerfilLaudo> = {
 
 /** Layout a partir do qual o documento segue o perfil do tipo. */
 export const VERSAO_PERFIS = 6;
+/** Layout a partir do qual o documento traz a classificação de origem e natureza. */
+export const VERSAO_CLASSIFICACAO = 8;
 
 /**
  * Perfil com que o documento é renderizado. Emissões anteriores à v6 saíram
@@ -92,7 +105,10 @@ export const VERSAO_PERFIS = 6;
  * emitido não muda.
  */
 export function perfilParaRender(tipo: TipoLaudo, versao: number): PerfilLaudo {
-  return versao < VERSAO_PERFIS ? INSPECAO : PERFIL[tipo];
+  const base = versao < VERSAO_PERFIS ? INSPECAO : PERFIL[tipo];
+  return versao < VERSAO_CLASSIFICACAO
+    ? { ...base, classificaOrigem: false, classificaNatureza: false }
+    : base;
 }
 
 /** "Constatação 01". */

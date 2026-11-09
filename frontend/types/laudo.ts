@@ -30,6 +30,9 @@ export interface ObservacaoItem {
   recomendacao?: string;
   /** Prazo escrito pelo perito; sobrepõe o padrão da criticidade. */
   prazoIntervencao?: string;
+  /** Classificação quanto à origem e à natureza (lib/classificacao.ts). */
+  origem?: import("@/lib/classificacao").Origem;
+  natureza?: import("@/lib/classificacao").Natureza;
   referenciaNBR?: string; // Só no plano Perito
   /** Foto principal. Campo antigo, mantido para laudos já gravados. */
   imagemUrl?: string;

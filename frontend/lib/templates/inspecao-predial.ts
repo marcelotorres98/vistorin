@@ -143,6 +143,16 @@ export const inspecaoPredial: Template = {
       ],
       obrigatorio: false,
     },
+    {
+      id: "anamnese",
+      label: "Anamnese",
+      tipo: "textarea",
+      obrigatorio: false,
+      placeholder:
+        "Ex.: Segundo o síndico, a infiltração na garagem ocorre desde 2023; a fachada foi recuperada em 2021.",
+      ajuda:
+        "Entrevista com síndico, administrador, usuários ou equipe de manutenção: histórico de reparos, reformas e alterações de uso. Etapa obrigatória da inspeção (IBAPE 2025, 5.1).",
+    },
   ],
   estruturaPDF: [
     { id: "capa", titulo: "Capa", conteudo: "fixo" },

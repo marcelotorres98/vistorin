@@ -12,6 +12,14 @@ import { constatacoesDocumentais } from "../lib/constatacoesDocumentais.js";
 import { dataDaEmissao, emissaoDe, LAYOUT_VERSION } from "../lib/emissao.js";
 import { perfilParaRender, rotuloNumerado, type PerfilLaudo } from "../lib/modalidade.js";
 import { GRAU_RISCO_CRITERIO } from "../lib/contextoNormativo.js";
+import {
+  DEFINICAO_NATUREZA,
+  DEFINICAO_ORIGEM,
+  ehNatureza,
+  ehOrigem,
+  ROTULO_NATUREZA,
+  ROTULO_ORIGEM,
+} from "../lib/classificacao.js";
 
 /**
  * Versão de layout com que o documento é renderizado: a da emissão, se o laudo
@@ -85,6 +93,9 @@ export const FLAG_PDF_V2 = (process.env.FLAG_PDF_V2 ?? "true") !== "false";
 
 interface ObservacaoPdf {
   id?: string;
+  /** Classificação quanto à origem e à natureza (layout v8). */
+  origem?: string;
+  natureza?: string;
   texto?: string;
   textoEnriquecido?: string;
   diagnostico?: string;
@@ -368,6 +379,13 @@ function obsHtml(
       <div class="ficha-constatacao">${esc(constatacao)}</div>
       ${prof && obs.diagnostico ? bloco("Diagnóstico", capV(obs.diagnostico)) : ""}
       ${perito && obs.causa ? bloco("Causa provável", capV(obs.causa)) : ""}
+      ${(() => {
+        const partes = [
+          perfil.classificaOrigem && ehOrigem(obs.origem) ? `Origem: ${ROTULO_ORIGEM[obs.origem]}` : "",
+          perfil.classificaNatureza && ehNatureza(obs.natureza) ? `Natureza: ${ROTULO_NATUREZA[obs.natureza]}` : "",
+        ].filter(Boolean);
+        return partes.length ? bloco("Classificação", partes.join(" · ")) : "";
+      })()}
       ${prof && obs.recomendacao ? bloco("Recomendação", capV(obs.recomendacao)) : ""}
       ${
         fotos.length
@@ -404,7 +422,13 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
     figura += qtd;
   });
   const temFotos = figura > 0;
-  const textos = textosDoLaudo(laudo.tipo, versao, { temFotos });
+  const textos = textosDoLaudo(laudo.tipo, versao, {
+    temFotos,
+    ensaios: (Array.isArray(respostas?.ensaiosRealizados) ? respostas!.ensaiosRealizados : []).some(
+      (m) => typeof m === "string" && !/inspe[cç][aã]o visual/i.test(m),
+    ),
+    anamnese: Boolean(valorResposta(respostas, "anamnese")),
+  });
   // Respostas de texto livre também vão cruas para o documento.
   const cap = (t: string) => (versao >= 4 ? capitalizar(t) : t);
 
@@ -467,6 +491,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
         : []),
     ...idsDocumentos,
     ...idsPartes,
+    ...(versao >= 8 ? ["anamnese", "resultadosEnsaios"] : []),
   ];
   const documentos =
     versao >= 7
@@ -480,6 +505,35 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
             : []),
         ]
       : [];
+  // v8: anamnese (NBR 13752:2024, 7.3.3.4.4-a; IBAPE 2025, 5.1) e resultados
+  // de ensaios em seção própria, fora da tabela de caracterização.
+  const textoSecao = (id: string) => {
+    const v = versao >= 8 ? valorResposta(respostas, id) : "";
+    return v ? `<p class="texto">${esc(cap(v)).split("\n").join("<br>")}</p>` : "";
+  };
+  const htmlAnamnese = textoSecao("anamnese");
+  const htmlEnsaios = textoSecao("resultadosEnsaios");
+
+  // Critério da classificação: definições só das classes usadas no laudo.
+  const usadasOrigem = [...new Set(observacoes.map((o) => o.origem).filter(ehOrigem))];
+  const usadasNatureza = perfil.classificaNatureza
+    ? [...new Set(observacoes.map((o) => o.natureza).filter(ehNatureza))]
+    : [];
+  const htmlClassificacao =
+    perfil.classificaOrigem && (usadasOrigem.length || usadasNatureza.length)
+      ? `<p class="texto">${
+          laudo.tipo === "INSPECAO_PREDIAL"
+            ? "As anomalias e falhas constatadas foram classificadas quanto à sua origem, conforme a Norma de Inspeção Predial do IBAPE (2025), item 5.4."
+            : "As ocorrências foram classificadas quanto à origem e à natureza, conforme a ABNT NBR 13752:2024, item 7.3.3.4.5."
+        }</p>
+        ${[
+          ...usadasOrigem.map((k) => [ROTULO_ORIGEM[k], DEFINICAO_ORIGEM[k]] as const),
+          ...usadasNatureza.map((k) => [ROTULO_NATUREZA[k], DEFINICAO_NATUREZA[k]] as const),
+        ]
+          .map(([rotulo, def]) => `<div class="norma-item"><div class="norma-titulo">${esc(rotulo)}</div>${def ? `<div class="norma-texto">${esc(capitalizar(def))}</div>` : ""}</div>`)
+          .join("")}`
+      : "";
+
   const htmlDocumentos = documentos.length
     ? `<ul class="lista-limitacoes">${documentos.map((d) => `<li>${esc(cap(d))}</li>`).join("")}</ul>`
     : "";
@@ -599,7 +653,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   const quadroResumo =
     FLAG_PDF_V2 && anomaliasPreenchidas.length
       ? `<table class="tabela-quadro">
-          <thead><tr><th>#</th><th>${perfil.rotuloItem}</th><th>Sistema</th>${mostraGrau ? "<th>Grau de risco</th>" : ""}</tr></thead>
+          <thead><tr><th>#</th><th>${perfil.rotuloItem}</th><th>Sistema</th>${perfil.classificaOrigem ? "<th>Origem</th>" : ""}${mostraGrau ? "<th>Grau de risco</th>" : ""}</tr></thead>
           <tbody>${observacoes
             .map((o, i) => {
               if (!(o.textoEnriquecido || o.texto || "").trim()) return "";
@@ -623,6 +677,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
                 <td class="num">${String(i + 1).padStart(2, "0")}</td>
                 <td>${esc(resumo)}</td>
                 <td>${esc(o.sistema || "—")}</td>
+                ${perfil.classificaOrigem ? `<td>${ehOrigem(o.origem) ? esc(ROTULO_ORIGEM[o.origem]) : "—"}</td>` : ""}
                 ${mostraGrau ? `<td>${rotuloCriticidade(o) ? `<span class="chip-crit criticidade-${c}">${rotuloCriticidade(o)}</span>` : "—"}</td>` : ""}
               </tr>`;
             })
@@ -724,10 +779,13 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
       ? "Caracterização do Imóvel"
       : "Caracterização da Edificação";
   if (caracterizacaoTabela) secoes.push({ titulo: tituloCaracterizacao, html: caracterizacaoTabela });
+  if (htmlAnamnese) secoes.push({ titulo: "Anamnese", html: htmlAnamnese });
   if (htmlDocumentos) secoes.push({ titulo: "Documentos Considerados", html: htmlDocumentos });
+  if (htmlEnsaios) secoes.push({ titulo: "Ensaios e Resultados", html: htmlEnsaios });
   if (nivelVistoria) secoes.push({ titulo: "Escopo da Vistoria", html: nivelVistoria });
   if (htmlDocumentais) secoes.push({ titulo: "Constatações Documentais", html: htmlDocumentais });
   if (condicoes) secoes.push({ titulo: "Condições Pré-Existentes", html: condicoes });
+  if (htmlClassificacao) secoes.push({ titulo: "Classificação das Ocorrências", html: htmlClassificacao });
   if (criterioGrauResumido)
     secoes.push({ titulo: "Classificação de Grau de Risco", html: criterioGrauResumido });
   if (quadroResumo) secoes.push({ titulo: `Quadro-Resumo das ${perfil.rotuloItemPlural}`, html: quadroResumo });

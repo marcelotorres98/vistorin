@@ -110,9 +110,9 @@ test("validação: grau de risco obrigatório só na inspeção e nas patologias
     assert.deepEqual(validarParaExport({ ...base, tipo }), [], tipo);
   }
   for (const tipo of CAUSAL) {
-    const p = validarParaExport({ ...base, tipo });
-    assert.equal(p[0]?.codigo, "CRITICIDADE_AUSENTE", tipo);
-    assert.match(p[0].mensagem, /^Anomalia 01:/);
+    const p = validarParaExport({ ...base, tipo }).find((x) => x.codigo === "CRITICIDADE_AUSENTE");
+    assert.ok(p, tipo);
+    assert.match(p.mensagem, /^Anomalia 01:/);
   }
 });
 

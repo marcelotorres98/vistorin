@@ -20,6 +20,10 @@ export interface PerfilLaudo {
   grauRisco: "obrigatorio" | "opcional";
   analiseCausal: boolean;
   planoPrioridades: boolean;
+  /** Classifica a origem de cada item (IBAPE 2025; NBR 13752 na causalidade). */
+  classificaOrigem: boolean;
+  /** Classifica a natureza (só causalidade, NBR 13752:2024, 7.3.3.4.5.2). */
+  classificaNatureza: boolean;
 }
 
 const INSPECAO: PerfilLaudo = {
@@ -30,6 +34,8 @@ const INSPECAO: PerfilLaudo = {
   grauRisco: "obrigatorio",
   analiseCausal: true,
   planoPrioridades: true,
+  classificaOrigem: true,
+  classificaNatureza: false,
 };
 
 const CONSTATACAO: PerfilLaudo = {
@@ -40,11 +46,13 @@ const CONSTATACAO: PerfilLaudo = {
   grauRisco: "opcional",
   analiseCausal: false,
   planoPrioridades: false,
+  classificaOrigem: false,
+  classificaNatureza: false,
 };
 
 export const PERFIL: Record<TipoLaudo, PerfilLaudo> = {
   "inspecao-predial": INSPECAO,
-  "laudo-patologias": { ...INSPECAO, modalidade: "causalidade" },
+  "laudo-patologias": { ...INSPECAO, modalidade: "causalidade", classificaNatureza: true },
   "laudo-constatacao": CONSTATACAO,
   "vistoria-cautelar": CONSTATACAO,
   "entrega-imovel": CONSTATACAO,

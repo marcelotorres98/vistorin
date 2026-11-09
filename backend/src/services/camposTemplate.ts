@@ -56,6 +56,7 @@ export const CAMPOS_POR_TIPO: Record<TipoLaudo, CampoLabel[]> = {
     // antes da remoção continuem legíveis; não é mais coletado nem impresso.
     { id: "anomaliasUrgentes", label: "Anomalias de atendimento urgente (campo descontinuado)", multiline: true },
     { id: "documentosAnalisados", label: "Documentos analisados" },
+    { id: "anamnese", label: "Anamnese", multiline: true },
   ],
   ENTREGA_IMOVEL: [
     { id: "motivoEntrega", label: "Finalidade da vistoria" },
@@ -120,8 +121,13 @@ export const CAMPOS_POR_TIPO: Record<TipoLaudo, CampoLabel[]> = {
     { id: "tipoEdificacao", label: "Tipo de edificação" },
     { id: "elementoAfetado", label: "Elemento(s) afetado(s)" },
     { id: "manifestacoesIdentificadas", label: "Manifestações patológicas identificadas" },
+    // grauDeterioracao e hipoteseCausa saíram do formulário na v8 (sem base
+    // normativa; a origem passou a ser classificada por ocorrência). Ficam
+    // aqui para os laudos que já os têm.
     { id: "grauDeterioracao", label: "Grau de deterioração geral" },
     { id: "hipoteseCausa", label: "Hipótese de causa principal" },
+    { id: "anamnese", label: "Anamnese", multiline: true },
+    { id: "resultadosEnsaios", label: "Resultados dos ensaios", multiline: true },
     { id: "ensaiosRealizados", label: "Ensaios e métodos utilizados" },
     { id: "normasReferencia", label: "Normas de referência" },
     { id: "documentosConsiderados", label: "Documentos considerados", multiline: true },

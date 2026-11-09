@@ -33,6 +33,7 @@ import { usePerfil } from "@/lib/usePerfil";
 import { mensagemDoErro } from "@/lib/api";
 import { dataCurta, RETENCAO_FOTOS_MESES } from "@/lib/retencao";
 import { concordar, itemMinusculo, perfilDe, rotuloNumerado } from "@/lib/modalidade";
+import { origensDoTipo } from "@/lib/classificacao";
 
 export default function PreviewPage() {
   const { id } = useParams<{ id: string }>();
@@ -122,7 +123,20 @@ export default function PreviewPage() {
   const perfilTipo = perfilDe(ENUM_PARA_TIPO[laudo.tipo]);
   const faltandoCriticidade = perfilTipo.grauRisco === "obrigatorio" ? semCriticidade(observacoes) : [];
   const aConfirmar = pendentesDeConfirmacao(observacoes);
-  const bloqueado = faltandoCriticidade.length > 0 || aConfirmar.length > 0;
+  // Classificação quanto à origem e à natureza: obrigatória na inspeção predial
+  // (IBAPE 2025) e nas patologias (NBR 13752:2024). Laudo emitido não é revalidado.
+  const tipoSlug = ENUM_PARA_TIPO[laudo.tipo];
+  const origensValidas = origensDoTipo(tipoSlug) as string[];
+  const semClassificacao = laudo.emitido
+    ? []
+    : observacoes.filter(
+        (o) =>
+          (o.texto?.trim() || o.textoEnriquecido?.trim()) &&
+          ((perfilTipo.classificaOrigem && !origensValidas.includes(o.origem ?? "")) ||
+            (perfilTipo.classificaNatureza && !o.natureza)),
+      );
+  const bloqueado =
+    faltandoCriticidade.length > 0 || aConfirmar.length > 0 || semClassificacao.length > 0;
   const semConclusao = !laudo.conteudoGerado?.conclusao?.trim();
   const textoCru = observacoes.filter((o) => o.texto?.trim() && !o.textoEnriquecido?.trim());
   const fotosRemovidasEm = laudo.emitido?.fotosRemovidasEm ?? null;
@@ -249,6 +263,30 @@ export default function PreviewPage() {
             {/* Abre direto na etapa de anomalias, rolando até a primeira
                 pendente — antes caía na etapa 1 e a pessoa tinha de procurar. */}
             <Link href={`/laudo/${id}/editar?etapa=3&anomalia=${faltandoCriticidade[0].id}`}>
+              Classificar agora
+            </Link>
+          </Button>
+        </div>
+      )}
+
+      {semClassificacao.length > 0 && (
+        <div className="rounded-md border border-destructive/40 bg-red-50 p-4">
+          <p className="flex items-center gap-2 font-medium text-red-900">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            Classificação {perfilTipo.classificaNatureza ? "de origem e natureza" : "de origem"} pendente
+          </p>
+          <p className="mt-1 text-sm text-red-900/80">
+            {perfilTipo.classificaNatureza
+              ? "A NBR 13752:2024 exige classificar cada ocorrência quanto à origem e à natureza."
+              : "A Norma de Inspeção Predial do IBAPE (2025) exige classificar cada irregularidade quanto à origem."}
+          </p>
+          <ul className="mt-2 space-y-1 text-sm text-red-900/80">
+            {semClassificacao.map((o) => (
+              <li key={o.id}>• {rotuloNumerado(perfilTipo, observacoes.indexOf(o))}</li>
+            ))}
+          </ul>
+          <Button asChild variant="outline" size="sm" className="mt-3">
+            <Link href={`/laudo/${id}/editar?etapa=3&anomalia=${semClassificacao[0].id}`}>
               Classificar agora
             </Link>
           </Button>
