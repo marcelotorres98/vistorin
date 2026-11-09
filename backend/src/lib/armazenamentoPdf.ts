@@ -17,7 +17,9 @@
 const BUCKET_PADRAO = "laudos-emitidos";
 
 function config() {
-  const url = process.env.SUPABASE_URL?.replace(/\/+$/, "");
+  // A tela "Data API" do Supabase mostra a URL com /rest/v1 — que é a API do
+  // banco, não a do Storage. Aceita colada assim e usa só a raiz do projeto.
+  const url = process.env.SUPABASE_URL?.trim().replace(/\/+$/, "").replace(/\/rest\/v1$/, "");
   const chave = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !chave) return null;
   return { url, chave, bucket: process.env.SUPABASE_BUCKET_LAUDOS || BUCKET_PADRAO };
