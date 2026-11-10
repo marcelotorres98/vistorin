@@ -110,37 +110,17 @@ test("legenda não repete 'Figura' depois de 'Figura N —'", async () => {
   assert.equal(legendaLimpa(""), "Registro fotográfico");
 });
 
-// --- deterioração geral x grau de risco (Laudo de Patologias) ----------------
+// --- deterioração geral (Laudo de Patologias) -------------------------------
 
-test("deterioração 'Crítico' sem nenhuma anomalia crítica bloqueia", async () => {
+// O campo saiu do formulário na v8: um rascunho antigo com o valor gravado não
+// pode ficar bloqueado por algo que o perito não consegue mais editar.
+test("grau de deterioração antigo não bloqueia a exportação", async () => {
   const { validarParaExport } = await import("../validacaoLaudo.js");
   const p = validarParaExport({
     status: "RASCUNHO",
     tipo: "LAUDO_PATOLOGIAS",
     respostasTemplate: { grauDeterioracao: "Crítico — risco iminente" },
     observacoes: [{ texto: "fissura", criticidade: "medio", criticidadeOrigem: "perito" }],
-  });
-  assert.ok(p.some((x) => x.codigo === "DETERIORACAO_INCOERENTE"));
-});
-
-test("deterioração 'Baixo' com anomalia estrutural crítica bloqueia", async () => {
-  const { validarParaExport } = await import("../validacaoLaudo.js");
-  const p = validarParaExport({
-    status: "RASCUNHO",
-    tipo: "LAUDO_PATOLOGIAS",
-    respostasTemplate: { grauDeterioracao: "Baixo — sem comprometimento estrutural" },
-    observacoes: [{ texto: "trinca no pilar", criticidade: "critico", sistema: "Estrutura", criticidadeOrigem: "perito" }],
-  });
-  assert.ok(p.some((x) => x.codigo === "DETERIORACAO_INCOERENTE"));
-});
-
-test("deterioração 'Médio' com anomalia crítica não estrutural é aceita", async () => {
-  const { validarParaExport } = await import("../validacaoLaudo.js");
-  const p = validarParaExport({
-    status: "RASCUNHO",
-    tipo: "LAUDO_PATOLOGIAS",
-    respostasTemplate: { grauDeterioracao: "Médio — comprometimento funcional" },
-    observacoes: [{ texto: "pastilha caindo", criticidade: "critico", sistema: "Fachadas e revestimentos", criticidadeOrigem: "perito" }],
   });
   assert.ok(!p.some((x) => x.codigo === "DETERIORACAO_INCOERENTE"));
 });

@@ -7,8 +7,11 @@
  * de ficha — e termina no cadastro.
  *
  * REGRA DE CONTEÚDO: só cita norma que o produto já usa e que foi conferida
- * (NBR 16747:2020, IBAPE 2012, NBR 5674, NBR 5419, NBR 13752). Nada de
- * exigência normativa inventada: na dúvida, o texto fala em boa prática.
+ * (NBR 16747:2020 e Norma de Inspeção Predial do IBAPE 2025 — níveis de
+ * inspeção da versão 2012 —, Norma de Vistoria Cautelar de Vizinhança do
+ * IBAPE/SP 2025, NBR 13752:2024, NBR 5674, NBR 5419, NBR 17170, NBR 14037,
+ * NBR 15575 e Lei 8.245/1991). Nada de exigência normativa inventada: na
+ * dúvida, o texto fala em boa prática.
  */
 
 export interface SecaoModelo {
@@ -54,7 +57,7 @@ export const MODELOS: ModeloLaudo[] = [
     h1: "Modelo de laudo de inspeção predial (NBR 16747)",
     tituloSeo: "Modelo de Laudo de Inspeção Predial — estrutura completa (NBR 16747)",
     descricao:
-      "Estrutura completa de um laudo de inspeção predial conforme a ABNT NBR 16747:2020 e a Norma de Inspeção Predial do IBAPE (2025): patamares de prioridade, avaliação da manutenção e do uso e um exemplo de ficha de anomalia. Para engenheiros e arquitetos.",
+      "Estrutura completa de um laudo de inspeção predial conforme a ABNT NBR 16747:2020 e a Norma de Inspeção Predial do IBAPE (2025): patamares de prioridade, avaliação da manutenção e do uso e um exemplo de ficha. Para engenheiros e arquitetos.",
     intro: [
       "O laudo de inspeção predial avalia as condições técnicas, de uso, de operação e de manutenção de uma edificação. É o documento que o síndico ou o proprietário recebe para saber o que precisa ser corrigido, com que urgência e em que ordem.",
       "Abaixo está a estrutura que um laudo completo deve ter, seção por seção — a mesma que o Vistorin monta automaticamente a partir das suas anotações e fotos de campo —, seguida de um exemplo de ficha de anomalia redigida e dos erros que mais enfraquecem um laudo.",
@@ -74,7 +77,7 @@ export const MODELOS: ModeloLaudo[] = [
       {
         secao: "Dados do solicitante e da edificação",
         conteudo:
-          "Cliente, CPF/CNPJ, endereço completo, data da vistoria, responsável técnico com CREA/CAU e número da ART/RRT.",
+          "Solicitante e CPF/CNPJ, edificação inspecionada e responsável legal, data da vistoria, equipe e responsável técnico com formação, CREA/CAU e ART/RRT.",
       },
       {
         secao: "Introdução e objetivo",
@@ -99,7 +102,7 @@ export const MODELOS: ModeloLaudo[] = [
       {
         secao: "Caracterização da edificação",
         conteudo:
-          "Tipo de uso, número de pavimentos, idade aproximada, sistemas inspecionados e documentos analisados.",
+          "Tipo de uso, número de pavimentos, idade aproximada, sistemas inspecionados e a anamnese — o histórico de reformas, manutenções e ocorrências relatado pelo responsável.",
       },
       {
         secao: "Constatações documentais",
@@ -129,21 +132,22 @@ export const MODELOS: ModeloLaudo[] = [
       {
         secao: "Plano de prioridades de intervenção",
         conteudo:
-          "As anomalias ordenadas da mais crítica para a mínima, com o prazo recomendado de cada uma. Deve decorrer diretamente do grau atribuído nas fichas.",
+          "As anomalias ordenadas da prioridade 1 à 3, com o prazo recomendado de cada uma. Deve decorrer diretamente da prioridade atribuída nas fichas.",
       },
       {
         secao: "Conclusão",
         conteudo:
-          "Síntese do estado da edificação, as anomalias que pedem atenção prioritária e o encaminhamento ao solicitante — sem contradizer as fichas.",
+          "Síntese do estado da edificação, as anomalias que pedem atenção prioritária, o encaminhamento ao solicitante e a periodicidade recomendada para a próxima inspeção — sem contradizer as fichas.",
       },
       {
-        secao: "Limitações e ressalvas",
+        secao: "Ressalvas e condições limitantes",
         conteudo:
           "Caráter visual e não destrutivo da inspeção, áreas não acessadas, documentação não disponibilizada. É o que protege quem assina.",
       },
       {
         secao: "Encerramento e assinatura",
-        conteudo: "Local, data, nome, registro profissional e ART/RRT do responsável técnico.",
+        conteudo:
+          "Local, data, nome, formação, registro no CREA/CAU e ART/RRT do responsável técnico.",
       },
     ],
     ficha: {
@@ -228,7 +232,7 @@ export const MODELOS: ModeloLaudo[] = [
       {
         secao: "Dados do solicitante e do imóvel",
         conteudo:
-          "Solicitante (geralmente a construtora), endereço do imóvel vistoriado, data da vistoria, responsável técnico com CREA/CAU e ART/RRT.",
+          "Solicitante (geralmente a construtora), endereço do imóvel vistoriado, data da vistoria, responsável técnico com formação, registro no CREA/CAU e ART/RRT.",
       },
       {
         secao: "Introdução e objetivo",
@@ -253,7 +257,7 @@ export const MODELOS: ModeloLaudo[] = [
       {
         secao: "Condições pré-existentes",
         conteudo:
-          "Estado geral de conservação e a presença — ou não — de fissuras, infiltrações, indícios de recalque, oxidação e eflorescências. \"Não observado\" também é um registro.",
+          "Estado de conservação e padrão construtivo na escala do IBAPE/SP e a presença — ou não — de fissuras, infiltrações, indícios de recalque, oxidação e eflorescências. \"Não observado\" também é um registro.",
       },
       {
         secao: "Quadro-resumo das constatações",
@@ -271,13 +275,14 @@ export const MODELOS: ModeloLaudo[] = [
           "Registro de que o laudo documenta o estado pré-existente do imóvel e serve de referência para comparação posterior.",
       },
       {
-        secao: "Limitações e ressalvas",
+        secao: "Ressalvas e condições limitantes",
         conteudo:
           "Áreas não acessadas (cobertura, cômodos fechados) e pessoas presentes durante a vistoria.",
       },
       {
-        secao: "Encerramento e assinatura",
-        conteudo: "Local, data, nome, registro profissional e ART/RRT.",
+        secao: "Encerramento, assinatura e anexos",
+        conteudo:
+          "Local, data, nome, formação, registro no CREA/CAU e ART/RRT; em anexo, o termo de autorização de acesso assinado pelo proprietário ou ocupante.",
       },
     ],
     ficha: {
@@ -342,7 +347,7 @@ export const MODELOS: ModeloLaudo[] = [
       "Ao contrário do laudo de patologias, o foco é o registro fiel do que foi observado: a constatação não investiga causas nem prescreve soluções. Abaixo está a estrutura completa e um exemplo de ficha.",
     ],
     quandoUsar: [
-      "Registro do estado de um imóvel na entrega de obra, compra ou locação.",
+      "Registro do estado de um imóvel na compra (para locação e entrega de obra, use os modelos específicos).",
       "Documentação de danos após um sinistro (infiltração, incêndio, impacto).",
       "Prova técnica em disputas entre vizinhos, condôminos, inquilinos e proprietários.",
       "Registro prévio antes de uma reforma que possa ser questionada.",
@@ -355,7 +360,7 @@ export const MODELOS: ModeloLaudo[] = [
       {
         secao: "Dados do solicitante e do imóvel",
         conteudo:
-          "Solicitante, endereço, data da vistoria, responsável técnico com CREA/CAU e ART/RRT.",
+          "Solicitante, endereço, data da vistoria, responsável técnico com formação, registro no CREA/CAU e ART/RRT.",
       },
       {
         secao: "Introdução e objetivo",
@@ -381,12 +386,12 @@ export const MODELOS: ModeloLaudo[] = [
         conteudo: "Síntese do que foi constatado, sem extrapolar o que os registros sustentam.",
       },
       {
-        secao: "Limitações e ressalvas",
+        secao: "Ressalvas e condições limitantes",
         conteudo: "O que não pôde ser examinado e por quê.",
       },
       {
         secao: "Encerramento e assinatura",
-        conteudo: "Local, data, nome, registro profissional e ART/RRT.",
+        conteudo: "Local, data, nome, formação, registro no CREA/CAU e ART/RRT.",
       },
     ],
     ficha: {
@@ -494,7 +499,7 @@ export const MODELOS: ModeloLaudo[] = [
       },
       {
         secao: "Encerramento e assinatura",
-        conteudo: "Local, data, nome, formação, registro profissional e ART/RRT.",
+        conteudo: "Local, data, nome, formação, registro no CREA/CAU e ART/RRT.",
       },
     ],
     ficha: {
@@ -669,7 +674,7 @@ export const MODELOS: ModeloLaudo[] = [
       {
         secao: "Dados do solicitante e da edificação",
         conteudo:
-          "Solicitante, endereço, data da vistoria, responsável técnico com CREA/CAU e ART/RRT.",
+          "Solicitante, endereço, data da vistoria, responsável técnico com formação, registro no CREA/CAU e ART/RRT.",
       },
       {
         secao: "Introdução, objetivo e metodologia",
@@ -706,13 +711,13 @@ export const MODELOS: ModeloLaudo[] = [
           "Síntese do quadro patológico, das causas apuradas e das intervenções prioritárias, coerente com as fichas.",
       },
       {
-        secao: "Limitações e ressalvas",
+        secao: "Ressalvas e condições limitantes",
         conteudo:
           "Ensaios não realizados, áreas não acessadas e causas que dependem de investigação complementar.",
       },
       {
         secao: "Encerramento e assinatura",
-        conteudo: "Local, data, nome, registro profissional e ART/RRT.",
+        conteudo: "Local, data, nome, formação, registro no CREA/CAU e ART/RRT.",
       },
     ],
     ficha: {
@@ -758,7 +763,7 @@ export const MODELOS: ModeloLaudo[] = [
       },
       {
         p: "Quais ensaios são necessários num laudo de patologias?",
-        r: "Depende da manifestação. Percussão para revestimentos, fissurômetro para monitorar trincas, medidor de umidade e termografia para infiltrações, fenolftaleína e pacômetro para estruturas de concreto. O laudo registra os que foram feitos e, nas limitações, os que não foram.",
+        r: "Depende da manifestação. Percussão para revestimentos, fissurômetro para monitorar trincas, medidor de umidade e termografia para infiltrações, fenolftaleína e pacômetro para estruturas de concreto. O laudo registra os que foram feitos e, nas ressalvas, os que não foram.",
       },
       {
         p: "O laudo de patologias precisa de ART ou RRT?",
@@ -796,7 +801,7 @@ export const MODELOS: ModeloLaudo[] = [
       {
         secao: "Dados do solicitante e do local",
         conteudo:
-          "Solicitante, endereço da obra ou do imóvel, data do registro, responsável técnico com CREA/CAU e ART/RRT.",
+          "Solicitante, endereço da obra ou do imóvel, data do registro, responsável técnico com formação, registro no CREA/CAU e ART/RRT.",
       },
       {
         secao: "Introdução, objetivo e metodologia",
@@ -815,19 +820,19 @@ export const MODELOS: ModeloLaudo[] = [
       {
         secao: "Fichas do registro",
         conteudo:
-          "Uma ficha por item registrado: título, local, descrição técnica e as fotos numeradas, com legenda e a data e a hora em que cada uma foi tirada — lidas do próprio arquivo da câmera.",
+          "Uma ficha por item registrado: título, local, descrição técnica e as fotos numeradas, com legenda e a data e a hora em que cada uma foi tirada — lidas do arquivo da câmera, quando ele traz essa informação, ou informadas por você.",
       },
       {
         secao: "Conclusão",
         conteudo: "Síntese do que foi registrado na data.",
       },
       {
-        secao: "Limitações e ressalvas",
+        secao: "Ressalvas e condições limitantes",
         conteudo: "Áreas não acessadas e o caráter visual do registro.",
       },
       {
         secao: "Encerramento e assinatura",
-        conteudo: "Local, data, nome, registro profissional e ART/RRT.",
+        conteudo: "Local, data, nome, formação, registro no CREA/CAU e ART/RRT.",
       },
     ],
     ficha: {

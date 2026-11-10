@@ -32,7 +32,7 @@ export const inspecaoPredial: Template = {
   tipo: "inspecao-predial",
   nome: "Inspeção Predial",
   descricao:
-    "Avaliação técnica sistemática das condições de uso, manutenção e desempenho da edificação, conforme NBR 16747.",
+    "Avaliação técnica sistemática das condições de uso, manutenção e desempenho da edificação, conforme a NBR 16747 e a Norma de Inspeção Predial do IBAPE (2025).",
   icone: "🏢",
   campos: [
     // Substitui o antigo campo "grauRisco" (radio "Grau 1/2/3 — Baixo/Médio/Alto",
@@ -68,7 +68,7 @@ export const inspecaoPredial: Template = {
       opcoes: ["Não — definido pelo inspetor", "Sim — definido pelo contratante"],
       obrigatorio: false,
       ajuda:
-        "A norma IBAPE (item 6.1) exige que, quando o nível é determinado pelo contratante, isso conste do laudo com ressalva sobre eventuais não conformidades. A ressalva é inserida automaticamente.",
+        "A Norma de Inspeção Predial do IBAPE (2012), item 6.1, exige que, quando o nível é determinado pelo contratante, isso conste do laudo com ressalva sobre eventuais não conformidades. A ressalva é inserida automaticamente.",
     },
     {
       id: "tipoEdificacao",

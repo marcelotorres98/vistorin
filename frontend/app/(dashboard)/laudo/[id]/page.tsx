@@ -14,9 +14,10 @@ import {
   Lock,
   Pencil,
 } from "lucide-react";
-import type { LaudoDB, Plano } from "@/types/laudo";
+import type { Criticidade, LaudoDB, Plano } from "@/types/laudo";
 import { ENUM_PARA_TIPO, getTemplate } from "@/lib/templates";
-import { infoCriticidade, problemasDoErro, semCriticidade } from "@/lib/criticidade";
+import { CRIT_INFO, infoCriticidade, problemasDoErro, semCriticidade } from "@/lib/criticidade";
+import { NATUREZA_INFO, ORIGEM_INFO } from "@/lib/classificacao";
 import { useApi } from "@/lib/useApi";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -25,7 +26,7 @@ import { formatarDataVistoria } from "@/lib/datas";
 import { usePerfil } from "@/lib/usePerfil";
 import { mensagemDoErro } from "@/lib/api";
 import { dataCurta, RETENCAO_FOTOS_MESES } from "@/lib/retencao";
-import { itemMinusculo, perfilDe } from "@/lib/modalidade";
+import { concordar, itemMinusculo, perfilDe, rotuloNumerado } from "@/lib/modalidade";
 
 export default function LaudoViewPage() {
   const { id } = useParams<{ id: string }>();
@@ -90,6 +91,13 @@ export default function LaudoViewPage() {
   const pendencias =
     perfilTipo.grauRisco === "obrigatorio" ? semCriticidade(laudo.observacoes ?? []) : [];
   const respostas = (laudo.respostasTemplate ?? {}) as Record<string, unknown>;
+  // Inspeção predial (IBAPE 2025): o mesmo valor sai como "Prioridade 1/2/3".
+  const porPrioridade = perfilTipo.escalaRisco === "prioridade";
+  const rotuloEscala = (c: string) => {
+    const info = CRIT_INFO[c as Criticidade];
+    if (info) return porPrioridade ? `Prioridade ${info.patamar}` : info.label;
+    return infoCriticidade(c)?.label ?? c;
+  };
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -163,12 +171,14 @@ export default function LaudoViewPage() {
           <p className="flex items-center gap-2 font-medium text-red-900">
             <AlertTriangle className="h-4 w-4 shrink-0" />
             {pendencias.length === 1
-              ? `1 ${itemMinusculo(perfilTipo)} sem classificação de risco`
-              : `${pendencias.length} ${itemMinusculo(perfilTipo, true)} sem classificação de risco`}
+              ? `1 ${itemMinusculo(perfilTipo)} sem ${porPrioridade ? "prioridade definida" : "classificação de risco"}`
+              : `${pendencias.length} ${itemMinusculo(perfilTipo, true)} sem ${porPrioridade ? "prioridade definida" : "classificação de risco"}`}
           </p>
           <p className="mt-1 text-sm text-red-900/80">
-            Classificar o risco é ato do responsável técnico. Enquanto houver anomalia sem
-            criticidade, o laudo não pode ser exportado — nem em PDF, nem em DOCX.
+            {porPrioridade ? "Definir a prioridade" : "Classificar o risco"} é ato do responsável
+            técnico. Enquanto houver {concordar(perfilTipo, "alguma", "algum")} {itemMinusculo(perfilTipo)} sem{" "}
+            {porPrioridade ? "prioridade" : "grau de risco"}, o laudo não pode ser exportado — nem em
+            PDF, nem em DOCX.
           </p>
           <Button asChild variant="outline" size="sm" className="mt-3">
             <Link href={`/laudo/${laudo.id}/editar`}>Classificar agora</Link>
@@ -208,7 +218,7 @@ export default function LaudoViewPage() {
           <CardTitle>Dados gerais</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2">
-          <Info label="Cliente" valor={laudo.cliente} />
+          <Info label="Solicitante" valor={laudo.cliente} />
           <Info label="CPF / CNPJ" valor={laudo.cpfCnpj} />
           <Info label="Endereço" valor={laudo.endereco} className="sm:col-span-2" />
           <Info
@@ -243,22 +253,35 @@ export default function LaudoViewPage() {
       {laudo.observacoes && laudo.observacoes.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>Observações ({laudo.observacoes.length})</CardTitle>
+            <CardTitle>
+              {perfilTipo.rotuloItemPlural} ({laudo.observacoes.length})
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             {laudo.observacoes.map((obs, i) => (
               <div key={obs.id} className="space-y-2 rounded-md border border-fio p-4">
-                <p className="text-sm font-medium text-aco-900">Observação #{i + 1}</p>
+                <p className="text-sm font-medium text-aco-900">{rotuloNumerado(perfilTipo, i)}</p>
                 <Info label="Registro" valor={obs.textoEnriquecido || obs.texto} />
-                {obs.diagnostico && <Info label="Diagnóstico" valor={obs.diagnostico} />}
-                {obs.recomendacao && <Info label="Recomendação" valor={obs.recomendacao} />}
-                {obs.criticidade && (
-                  <Info
-                    label="Grau de risco"
-                    valor={infoCriticidade(obs.criticidade)?.label ?? obs.criticidade}
-                  />
+                {/* Diagnóstico, causa e recomendação só existem na análise causal
+                    (inspeção predial e patologias); a constatação não os imprime. */}
+                {perfilTipo.analiseCausal && obs.diagnostico && (
+                  <Info label="Diagnóstico" valor={obs.diagnostico} />
                 )}
-                {obs.referenciaNBR && <Info label="NBR" valor={obs.referenciaNBR} />}
+                {perfilTipo.analiseCausal && obs.causa && (
+                  <Info label={porPrioridade ? "Hipótese de causa" : "Causa provável"} valor={obs.causa} />
+                )}
+                {perfilTipo.analiseCausal && obs.recomendacao && (
+                  <Info label="Recomendação" valor={obs.recomendacao} />
+                )}
+                {perfilTipo.classificaOrigem && obs.origem && (
+                  <Info label="Origem" valor={ORIGEM_INFO[obs.origem]?.label ?? obs.origem} />
+                )}
+                {perfilTipo.classificaNatureza && obs.natureza && (
+                  <Info label="Natureza" valor={NATUREZA_INFO[obs.natureza]?.label ?? obs.natureza} />
+                )}
+                {obs.criticidade && (
+                  <Info label={porPrioridade ? "Prioridade" : "Grau de risco"} valor={rotuloEscala(obs.criticidade)} />
+                )}
                 {obs.imagemUrl && (
                   <p className="text-xs text-muted-foreground">📷 {obs.legenda || "Foto anexada"}</p>
                 )}

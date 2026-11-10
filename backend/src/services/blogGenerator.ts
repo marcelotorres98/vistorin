@@ -13,11 +13,11 @@ export interface ArtigoGerado {
 // Lista fechada do que o Vistorin realmente faz. A IA só pode citar isto na
 // seção final — evita publicar propaganda enganosa sem revisão humana.
 const FEATURES_REAIS = [
-  "6 modelos prontos de laudo: constatação, vistoria cautelar, inspeção predial, entrega de imóvel, relatório fotográfico e patologias",
+  "7 modelos de laudo, cada um com a sua estrutura: inspeção predial, vistoria cautelar de vizinhança, laudo de constatação, vistoria de locação, vistoria de entrega e recebimento de obra, laudo de patologias e relatório fotográfico",
   "formulário guiado em etapas, com os campos técnicos específicos de cada tipo de laudo",
-  "assistência de IA que eleva a linguagem técnica das observações e sugere diagnóstico, causa provável, recomendação, criticidade e norma aplicável (conforme o plano)",
+  "assistência de IA que transforma as anotações de campo em linguagem técnica e, na inspeção predial e no laudo de patologias, redige diagnóstico, hipótese de causa e recomendação para o engenheiro revisar (conforme o plano); a classificação de prioridade ou de risco é sempre do engenheiro",
   "busca de endereço com mapa de localização incluído no documento",
-  "upload de fotos nas observações, com legenda técnica gerada automaticamente",
+  "upload de fotos em cada item, com legenda técnica gerada automaticamente e a data e a hora da foto",
   "geração de PDF profissional estruturado, com anexo fotográfico e espaço para assinatura",
   "exportação em DOCX (plano Perito)",
   "logo e carimbo do profissional aplicados no documento",
@@ -107,6 +107,7 @@ Regras OBRIGATÓRIAS:
 6. Inclua uma introdução, 3-5 seções de desenvolvimento, e uma conclusão prática.
 7. Tamanho: 800-1200 palavras.
 8. NÃO mencione o Vistorin no meio do texto de forma forçada — o artigo deve ser educativo primeiro.
+8.1. Referências normativas atuais (não contradiga): a ABNT NBR 13752 vigente é a de 2024 — não cite a versão de 1996 nem números de item que você não conhece. Vistorias de constatação (cautelar, locação, entrega) descrevem o que foi constatado, sem determinar causas, responsabilidades ou soluções. A inspeção predial segue a ABNT NBR 16747:2020 e a Norma de Inspeção Predial do IBAPE (2025), que organiza as recomendações em patamares de prioridade (Prioridade 1, 2 e 3) — não fale em "grau de risco" na inspeção predial. A vistoria cautelar de vizinhança também segue a norma do IBAPE/SP (2025).
 9. Ao final, inclua uma seção "## Como o Vistorin pode ajudar" com 2-3 frases conectando o tema à ferramenta, sem ser excessivamente promocional.
 9.1. CRÍTICO: nessa seção, mencione APENAS funcionalidades da lista abaixo. É PROIBIDO citar qualquer recurso que não esteja nela (não invente assinatura digital, emissão de ART, integração com cartório, app mobile, nuvem compartilhada etc.). Funcionalidades reais do Vistorin:
 ${FEATURES_REAIS.map((f) => `   - ${f}`).join("\n")}

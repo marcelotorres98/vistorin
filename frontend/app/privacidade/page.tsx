@@ -21,9 +21,23 @@ export default function PrivacidadePage() {
           <section>
             <h2 className="font-display font-semibold text-tinta">1. Dados coletados</h2>
             <p className="mt-2">
-              Coletamos os dados necessários à prestação do serviço: nome, e-mail, registro
-              profissional (CREA/CAU), o conteúdo dos laudos elaborados e as fotos enviadas para as
-              observações.
+              Coletamos os dados necessários à prestação do serviço: nome, e-mail, formação e
+              registro profissional (CREA/CAU), dados da empresa emitente quando informados (razão
+              social, CNPJ, registro, logo e carimbo), o conteúdo dos laudos elaborados e as fotos
+              enviadas.
+            </p>
+            <p className="mt-2">
+              Os laudos podem conter dados de terceiros que você informa — solicitante, locador e
+              locatário, responsável legal pela edificação, pessoas presentes na vistoria. Você é
+              responsável por informar apenas o necessário ao laudo e por ter base legal para
+              tratá-los; o Vistorin os utiliza somente para elaborar e guardar o documento.
+            </p>
+            <p className="mt-2">
+              Ao enviar uma foto, o aplicativo lê no próprio aparelho a data e a hora em que ela foi
+              tirada, que entram na legenda do laudo. A localização (GPS) gravada no arquivo não é
+              lida nem guardada: a foto é reprocessada no aparelho antes do envio, e esses dados são
+              descartados — exceto em formatos que o navegador não consegue processar, como fotos
+              HEIC em alguns computadores, que são enviadas como estão.
             </p>
           </section>
 
@@ -43,8 +57,9 @@ export default function PrivacidadePage() {
               Os dados dos laudos são armazenados em banco de dados gerenciado (Supabase) e as imagens
               em serviço de mídia (Cloudinary). A autenticação é gerida pelo Clerk. O processamento de
               texto e de fotos por IA utiliza a OpenRouter, recebendo apenas o conteúdo necessário
-              para a redação solicitada. Os pagamentos são processados pelo Stripe; não armazenamos
-              dados de cartão.
+              para a redação solicitada. Os endereços dos imóveis são enviados ao Google Maps para
+              localização e para gerar o mapa e o croqui do laudo. Os pagamentos são processados pelo
+              Stripe; não armazenamos dados de cartão.
             </p>
             <p className="mt-2">
               O PDF de cada laudo emitido fica guardado em armazenamento privado (Supabase), sem link

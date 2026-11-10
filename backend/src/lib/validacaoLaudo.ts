@@ -187,12 +187,9 @@ export function validarParaExport(
     }
   });
 
-  // 5) Escala de deterioração geral coerente com as anomalias (Patologias)
-  if (laudo.tipo === "LAUDO_PATOLOGIAS") {
-    const respostas = (laudo.respostasTemplate ?? {}) as Record<string, unknown>;
-    const msg = deterioracaoIncoerente(respostas.grauDeterioracao, observacoes);
-    if (msg) problemas.push({ codigo: "DETERIORACAO_INCOERENTE", mensagem: msg });
-  }
+  // 5) (Desligada.) A coerência entre "grau de deterioração geral" e as
+  // anomalias deixou de ser checada: o campo saiu do formulário na v8, e um
+  // rascunho antigo com o valor gravado ficaria bloqueado sem como corrigi-lo.
 
   // 4) Rede secundária — a conclusão não pode classificar risco em texto
   if (conclusao) {

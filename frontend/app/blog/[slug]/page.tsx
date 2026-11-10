@@ -16,6 +16,7 @@ const MODELO_POR_CATEGORIA: Record<string, string> = {
   "entrega-obra": "vistoria-de-entrega-de-imovel",
   "vistoria-locacao": "vistoria-de-locacao",
   patologias: "laudo-de-patologias",
+  "relatorio-fotografico": "relatorio-fotografico",
 };
 
 export async function generateMetadata({

@@ -20,7 +20,8 @@ export const CATEGORIAS: Record<string, string> = {
   "vistoria-cautelar": "Vistoria Cautelar",
   "inspecao-predial": "Inspeção Predial",
   "laudo-constatacao": "Laudo de Constatação",
-  "entrega-imovel": "Entrega de Imóvel",
+  // Categoria legada: os artigos antigos de entrega tratam de entrega de obra.
+  "entrega-imovel": "Entrega de Obra",
   "vistoria-locacao": "Vistoria de Locação",
   "entrega-obra": "Entrega de Obra",
   "relatorio-fotografico": "Relatório Fotográfico",

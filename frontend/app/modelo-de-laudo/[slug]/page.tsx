@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { AlertTriangle, ArrowRight, Check, ChevronLeft, FileText, Info } from "lucide-react";
 import { MODELOS, buscarModelo, type FichaExemplo } from "@/lib/modelosLaudo";
 import { PublicoHeader, PublicoFooter } from "@/components/shared/PublicoHeader";
-import { perfilDe, rotuloNumerado } from "@/lib/modalidade";
+import { perfilDe, rotuloNumerado, type PerfilLaudo } from "@/lib/modalidade";
 import type { TipoLaudo } from "@/types/laudo";
 
 const BASE = "https://vistorin.com.br";
@@ -48,16 +48,23 @@ function Titulo({ children, id }: { children: React.ReactNode; id?: string }) {
   );
 }
 
-function Cta({ tipoApp, nome }: { tipoApp: string; nome: string }) {
+function Cta({ tipoApp, nome, perfil }: { tipoApp: string; nome: string; perfil: PerfilLaudo }) {
+  // "Laudo de Constatação" e "Relatório Fotográfico" já trazem o substantivo;
+  // os demais nomes curtos ("Inspeção Predial") pedem "laudo de".
+  const documento = /^(laudo|relatório)\s/i.test(nome)
+    ? nome.toLowerCase()
+    : `laudo de ${nome.toLowerCase()}`;
   return (
     <div className="rounded-md border border-accent/30 bg-accent/5 p-8 text-center">
       <p className="font-display text-[26px] font-semibold text-tinta">
-        Gere o seu laudo de {nome.toLowerCase()} pronto para assinar
+        Gere o seu {documento} pronto para assinar
       </p>
       <p className="mx-auto mt-2 max-w-[52ch] text-[15px] text-cinza-700">
         Anote em campo do seu jeito e envie as fotos. O Vistorin redige cada ficha com linguagem
-        técnica, monta o quadro-resumo e o plano de prioridades e exporta o PDF. O grau de risco é
-        sempre seu.
+        técnica,{" "}
+        {perfil.planoPrioridades
+          ? "monta o quadro-resumo e o plano de prioridades e exporta o PDF. A classificação é sempre sua."
+          : "monta o quadro-resumo e as ressalvas e exporta o PDF."}
       </p>
       <div className="mt-5 flex flex-wrap justify-center gap-3">
         <Link
@@ -124,6 +131,8 @@ export default function ModeloPage({ params }: { params: { slug: string } }) {
   const f = m.ficha;
   // A ficha de exemplo segue a mesma regra do documento (lib/modalidade.ts).
   const perfil = perfilDe(m.tipoApp as TipoLaudo);
+  // Inspeção predial (IBAPE 2025): prioridade 1/2/3 e "hipótese de causa".
+  const porPrioridade = perfil.escalaRisco === "prioridade";
 
   return (
     <div className="flex min-h-screen flex-col bg-papel">
@@ -158,7 +167,7 @@ export default function ModeloPage({ params }: { params: { slug: string } }) {
                 <li><a href="#quando" className="hover:underline">Quando é usado</a></li>
                 <li><a href="#normas" className="hover:underline">Base normativa</a></li>
                 <li><a href="#estrutura" className="hover:underline">Estrutura do laudo, seção por seção</a></li>
-                <li><a href="#exemplo" className="hover:underline">Exemplo de ficha de anomalia</a></li>
+                <li><a href="#exemplo" className="hover:underline">Exemplo de ficha</a></li>
                 <li><a href="#erros" className="hover:underline">Erros que enfraquecem o laudo</a></li>
                 <li><a href="#perguntas" className="hover:underline">Perguntas frequentes</a></li>
               </ol>
@@ -199,7 +208,11 @@ export default function ModeloPage({ params }: { params: { slug: string } }) {
             <Titulo id="exemplo">Exemplo de ficha</Titulo>
             <p className="mt-4 text-[15px] leading-relaxed text-ink">
               {perfil.analiseCausal
-                ? "É assim que uma ficha bem redigida fica no documento final: constatação objetiva, diagnóstico que explica o mecanismo, recomendação direta e o grau de risco atribuído pelo responsável técnico."
+                ? `É assim que uma ficha bem redigida fica no documento final: constatação objetiva, diagnóstico que explica o mecanismo, recomendação direta e ${
+                    porPrioridade
+                      ? "a prioridade definida pelo responsável técnico."
+                      : "o grau de risco atribuído pelo responsável técnico."
+                  }`
                 : "É assim que uma ficha bem redigida fica no documento final: o fato descrito com localização e características, sem causa e sem reparo, como pede a vistoria de constatação."}
             </p>
             <figure className="mt-5 overflow-hidden rounded-md border border-fio" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
@@ -221,7 +234,7 @@ export default function ModeloPage({ params }: { params: { slug: string } }) {
                 {(
                   [
                     ["Diagnóstico", f.diagnostico],
-                    ["Causa provável", f.causa],
+                    [porPrioridade ? "Hipótese de causa" : "Causa provável", f.causa],
                     ["Recomendação", f.recomendacao],
                   ].filter(([, texto]) => perfil.analiseCausal && texto) as [string, string][]
                 ).map(([rotulo, texto]) => (
@@ -273,7 +286,7 @@ export default function ModeloPage({ params }: { params: { slug: string } }) {
           </article>
 
           <div className="mt-8">
-            <Cta tipoApp={m.tipoApp} nome={m.nomeCurto} />
+            <Cta tipoApp={m.tipoApp} nome={m.nomeCurto} perfil={perfil} />
           </div>
 
           <section className="mt-12">

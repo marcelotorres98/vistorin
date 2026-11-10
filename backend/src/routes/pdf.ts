@@ -4,7 +4,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { comUsuario } from "../middleware/auth.js";
 import { exigeRecurso } from "../middleware/plano.js";
-import { gerarPDF, type LaudoCompleto } from "../services/pdf.js";
+import { FotosIndisponiveis, gerarPDF, type LaudoCompleto } from "../services/pdf.js";
 import { gerarDOCX } from "../services/docx.js";
 import { validarParaExport, type LaudoValidavel } from "../lib/validacaoLaudo.js";
 import { dadosParaRender, emissaoDe, planoParaRender, registrarEmissao } from "../lib/emissao.js";
@@ -78,7 +78,8 @@ pdfRouter.post("/gerar", async (req, res) => {
       res.setHeader("X-Laudo-Revisao", String(revisao));
       return res.send(pdf);
     } catch (err) {
-      if (err instanceof PdfIndisponivel) return res.status(410).json({ erro: err.message });
+      if (err instanceof PdfIndisponivel) return res.status(err.temporario ? 503 : 410).json({ erro: err.message });
+      if (err instanceof FotosIndisponiveis) return res.status(503).json({ erro: err.message });
       console.error("Erro ao servir PDF emitido:", err);
       return res.status(500).json({ erro: "Falha ao gerar o PDF" });
     }
@@ -147,6 +148,7 @@ pdfRouter.post("/gerar", async (req, res) => {
     res.setHeader("X-Laudo-Revisao", String(emissao.revisao));
     res.send(pdf);
   } catch (err) {
+    if (err instanceof FotosIndisponiveis) return res.status(503).json({ erro: err.message });
     console.error("Erro ao gerar PDF:", err);
     res.status(500).json({ erro: "Falha ao gerar o PDF" });
   }

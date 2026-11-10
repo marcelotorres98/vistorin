@@ -217,7 +217,7 @@ const CRIT: Record<string, { label: string; bg: string; cor: string }> = {
  * O rótulo congelado na emissão VENCE a tabela vigente: laudo já assinado não
  * muda de vocabulário porque a escala do produto mudou depois.
  */
-function rotuloCriticidade(
+export function rotuloCriticidade(
   obs: { criticidade?: string; criticidadeLabel?: string },
   perfil?: PerfilLaudo,
 ): string | null {
@@ -472,6 +472,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   const versao = versaoDoLayout(laudo);
   const perfil = perfilParaRender(laudo.tipo, versao);
   const ip2025 = laudo.tipo === "INSPECAO_PREDIAL" && versao >= 11;
+  const identidadeImovel = (laudo.tipo === "VISTORIA_LOCACAO" || laudo.tipo === "ENTREGA_OBRA") && versao >= 12;
   const nome = NOME_LAUDO[laudo.tipo];
   const observacoes: ObservacaoPdf[] = Array.isArray(laudo.observacoes)
     ? (laudo.observacoes as ObservacaoPdf[])
@@ -563,6 +564,11 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
     ...idsPartes,
     ...(versao >= 8 ? ["anamnese", "resultadosEnsaios"] : []),
     ...(ip2025 ? IDS_IP_2025 : []),
+    ...(identidadeImovel ? ["chavesEntregues", "leituraAgua", "leituraEnergia", "leituraGas"] : []),
+    ...(laudo.tipo === "ENTREGA_OBRA" && versao >= 12 ? ["testesRealizados", "itensNaoTestados"] : []),
+    // Saíram do formulário na v8; rascunhos antigos ainda guardam o valor, que
+    // o perito não vê nem consegue apagar — não pode ir para o documento.
+    ...(laudo.tipo === "LAUDO_PATOLOGIAS" && versao >= 12 ? ["grauDeterioracao", "hipoteseCausa"] : []),
   ];
   const documentos =
     versao >= 7 && !ip2025
@@ -771,6 +777,9 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
       ["Eflorescências/manchas", "existeEflorescencia"],
     ]
       .map(([rotulo, id]) => {
+        // v12: "Estado geral" (campo antigo, fora do formulário) não convive
+        // com a escala do IBAPE/SP — as duas poderiam se contradizer.
+        if (id === "estadoGeral" && versao >= 12 && valorResposta(respostas, "estadoConservacao")) return "";
         const v = valorResposta(respostas, id);
         return v ? `<tr><td>${esc(rotulo)}</td><td>${esc(v)}</td></tr>` : "";
       })
@@ -816,6 +825,51 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
 
   // 4.3 Quadro-resumo: quem paga o laudo geralmente não é engenheiro e precisa
   // da visão geral antes do detalhe.
+  // Relatório fotográfico (v12): no lugar do quadro-resumo, um índice com o
+  // local, o número de fotos e a data de cada registro.
+  const indiceRegistros =
+    FLAG_PDF_V2 && versao >= 12 && perfil.modalidade === "registro" && anomaliasPreenchidas.length
+      ? `<table class="tabela-quadro"><thead><tr><th>#</th><th>Registro</th><th>Local</th><th>Fotos</th><th>Data da foto</th></tr></thead><tbody>${observacoes
+          .map((o, i) => {
+            if (!(o.textoEnriquecido || o.texto || "").trim()) return "";
+            const datas = [o.dataFoto, ...(o.imagens ?? []).map((im) => im.data)].filter(Boolean) as string[];
+            const qtd = (o.imagemUrl ? 1 : 0) + (o.imagens?.length ?? 0);
+            return `<tr><td class="num">${String(i + 1).padStart(2, "0")}</td><td>${esc(cap(resumirAnomalia(o)))}</td><td>${esc(o.ambiente || "—")}</td><td class="num">${qtd || "—"}</td><td>${datas.length ? esc(dataHoraFoto(datas.sort()[0])) : "—"}</td></tr>`;
+          })
+          .join("")}</tbody></table>`
+      : "";
+
+  // Locação e entrega de obra (v12): medidores e chaves em seção própria — é o
+  // que encerra as discussões sobre consumo e acesso na troca de posse.
+  const MEDIDORES: [string, string][] = [
+    ["Chaves e controles", "chavesEntregues"],
+    ["Hidrômetro", "leituraAgua"],
+    ["Medidor de energia", "leituraEnergia"],
+    ["Medidor de gás", "leituraGas"],
+  ];
+  const linhasMedidores = identidadeImovel
+    ? MEDIDORES.map(([r, id]) => [r, valorResposta(respostas, id)] as const).filter(([, v]) => v)
+    : [];
+  const htmlMedidores = linhasMedidores.length
+    ? `<table class="tabela-condicoes"><thead><tr><th>Item</th><th>Registro</th></tr></thead><tbody>${linhasMedidores
+        .map(([r, v]) => `<tr><td>${esc(r)}</td><td>${esc(cap(v)).split("\n").join("<br>")}</td></tr>`)
+        .join("")}</tbody></table>`
+    : "";
+
+  // Entrega de obra (v12): testes de simples funcionamento (NBR 13752, 7.3.3.6.5-c).
+  const testes = laudo.tipo === "ENTREGA_OBRA" && versao >= 12 ? valorResposta(respostas, "testesRealizados") : "";
+  const naoTestados = laudo.tipo === "ENTREGA_OBRA" && versao >= 12 ? valorResposta(respostas, "itensNaoTestados") : "";
+  // Os itens não testados são limitação do laudo e ficam nas Ressalvas; aqui
+  // só a remissão, para não repetir a lista.
+  const htmlTestes =
+    testes || naoTestados
+      ? `${
+          testes
+            ? `<p class="texto">As instalações e os equipamentos abaixo foram verificados por testes de simples funcionamento, conforme o escopo acordado (ABNT NBR 13752:2024, item 7.3.3.6.5).</p><p class="texto"><strong>Testados:</strong> ${esc(testes)}.</p>`
+            : `<p class="texto">Não foram realizados testes de simples funcionamento (ABNT NBR 13752:2024, item 7.3.3.6.5).</p>`
+        }${naoTestados ? `<p class="texto">Os itens não testados estão relacionados em Ressalvas e Condições Limitantes.</p>` : ""}`
+      : "";
+
   const quadroResumo =
     FLAG_PDF_V2 && anomaliasPreenchidas.length
       ? `<table class="tabela-quadro">
@@ -944,11 +998,10 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   if (nivelCautelar) secoes.push({ titulo: "Nível de Vistoria", html: nivelCautelar });
   // Locação e entrega de obra tratam de uma unidade, não da edificação (tipos
   // novos da v7: não há documento emitido com o título anterior).
-  const tituloCaracterizacao =
-    laudo.tipo === "VISTORIA_LOCACAO" || laudo.tipo === "ENTREGA_OBRA"
-      ? "Caracterização do Imóvel"
-      : "Caracterização da Edificação";
+  const tituloCaracterizacao = perfil.tituloCaracterizacao;
   if (caracterizacaoTabela) secoes.push({ titulo: tituloCaracterizacao, html: caracterizacaoTabela });
+  if (htmlMedidores) secoes.push({ titulo: "Medidores e Chaves", html: htmlMedidores });
+  if (htmlTestes) secoes.push({ titulo: "Testes de Funcionamento", html: htmlTestes });
   if (htmlAnamnese) secoes.push({ titulo: "Anamnese", html: htmlAnamnese });
   if (htmlDocumentos) secoes.push({ titulo: "Documentos Considerados", html: htmlDocumentos });
   if (htmlDocsIp) secoes.push({ titulo: "Documentos Solicitados e Disponibilizados", html: htmlDocsIp });
@@ -959,9 +1012,14 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   if (htmlClassificacao) secoes.push({ titulo: "Classificação das Ocorrências", html: htmlClassificacao });
   if (criterioGrauResumido)
     secoes.push({ titulo: "Classificação de Grau de Risco", html: criterioGrauResumido });
-  if (quadroResumo) secoes.push({ titulo: `Quadro-Resumo das ${perfil.rotuloItemPlural}`, html: quadroResumo });
+  if (indiceRegistros) secoes.push({ titulo: "Índice dos Registros", html: indiceRegistros });
+  else if (quadroResumo)
+    secoes.push({
+      titulo: `Quadro-Resumo ${versao >= 12 && !perfil.feminino ? "dos" : "das"} ${perfil.rotuloItemPlural}`,
+      html: quadroResumo,
+    });
   // Relatório fotográfico: a seção dos itens é o próprio registro.
-  const tituloItens = perfil.modalidade === "registro" ? "Registro Fotográfico" : "Constatações";
+  const tituloItens = perfil.tituloItens;
   secoes.push({
     titulo: tituloItens,
     html: observacoes.length
@@ -1341,6 +1399,15 @@ function rodapeTemplate(laudo: LaudoCompleto, marcaDagua: boolean): string {
     </div>`;
 }
 
+/** Alguma foto do laudo não carregou na renderização (ver gerarPDF). */
+export class FotosIndisponiveis extends Error {
+  constructor(public quantidade: number) {
+    super(
+      `${quantidade === 1 ? "Uma foto não carregou" : `${quantidade} fotos não carregaram`}. Tente novamente em alguns minutos.`,
+    );
+  }
+}
+
 export async function gerarPDF(laudo: LaudoCompleto, plano: Plano): Promise<Buffer> {
   // O croqui da cautelar é item mínimo do laudo (IBAPE/SP 2025, 7-g): sai em
   // todos os planos — o plano limita a assistência, nunca o documento. O mapa
@@ -1371,6 +1438,21 @@ export async function gerarPDF(laudo: LaudoCompleto, plano: Plano): Promise<Buff
   try {
     const page = await browser.newPage();
     await page.setContent(html, { waitUntil: "networkidle0" });
+
+    // O PDF emitido é guardado como definitivo e, depois do prazo de guarda,
+    // é a única cópia das fotos. Se alguma foto não carregou (instabilidade
+    // do Cloudinary), tenta de novo uma vez e, se persistir, falha em vez de
+    // produzir um documento com a imagem quebrada. Logo e carimbo ficam fora:
+    // a falta deles não pode travar a emissão.
+    const fotosQuebradas = () =>
+      page.evaluate(
+        `Array.from(document.querySelectorAll("img:not(.logo-img):not(.carimbo)")).filter((i) => !(i.complete && i.naturalWidth > 0)).length`,
+      ) as Promise<number>;
+    if ((await fotosQuebradas()) > 0) {
+      await page.setContent(html, { waitUntil: "networkidle0" });
+      const n = await fotosQuebradas();
+      if (n > 0) throw new FotosIndisponiveis(n);
+    }
 
     const cabecalhoRodape = FLAG_PDF_V2
       ? {

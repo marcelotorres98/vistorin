@@ -9,7 +9,7 @@ import { evento, PRECO_PLANO } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { TabelaPlanos } from "@/components/shared/TabelaPlanos";
-import { PARA_QUEM } from "@/lib/planos";
+import { PARA_QUEM, RECURSOS_PLANO } from "@/lib/planos";
 
 const PLANOS: {
   id: Plano;
@@ -24,12 +24,7 @@ const PLANOS: {
     nome: "Gratuito",
     preco: "R$0",
     periodo: "",
-    recursos: [
-      "2 laudos por mês",
-      "3 redações assistidas por laudo",
-      "Sua logo e carimbo no PDF",
-      "PDF com marca Vistorin",
-    ],
+    recursos: RECURSOS_PLANO[0],
   },
   {
     id: "PROFISSIONAL",
@@ -37,14 +32,7 @@ const PLANOS: {
     preco: "R$49",
     periodo: "/mês",
     destaque: true,
-    recursos: [
-      "Laudos ilimitados",
-      "Diagnóstico por IA",
-      "Recomendação por IA",
-      "Mapa de localização no PDF",
-      "PDF sem marca d'água",
-      "Emissão em nome da empresa",
-    ],
+    recursos: RECURSOS_PLANO[1],
   },
   {
     id: "PERITO",
@@ -57,12 +45,8 @@ const PLANOS: {
      * sugerida pela IA — é ato do responsável técnico, não recurso pago — e o
      * campo de norma por anomalia foi retirado do formulário e do documento.
      */
-    recursos: [
-      "Tudo do Profissional",
-      "Redação que lê as fotos da anomalia",
-      "Causa provável de cada anomalia",
-      "Exportação em DOCX",
-    ],
+    // Mesmos recursos dos cards da landing (fonte única em lib/planos.ts).
+    recursos: RECURSOS_PLANO[2],
   },
 ];
 

@@ -16,8 +16,11 @@ import {
 } from "docx";
 import type { Plano } from "@prisma/client";
 import { NOME_LAUDO, textosDoLaudo } from "./textosFixos.js";
-import { dataHoraFoto, type LaudoCompleto } from "./pdf.js";
+import { dataHoraFoto, rotuloCriticidade, type LaudoCompleto } from "./pdf.js";
 import { perfilParaRender, rotuloNumerado } from "../lib/modalidade.js";
+import { ehNatureza, ehOrigem, ROTULO_NATUREZA, ROTULO_ORIGEM } from "../lib/classificacao.js";
+import { montarLimitacoes } from "../lib/limitacoes.js";
+import { valorResposta } from "./camposTemplate.js";
 
 interface ObservacaoDocx {
   texto?: string;
@@ -28,8 +31,12 @@ interface ObservacaoDocx {
   recomendacao?: string;
   referenciaNBR?: string;
   legenda?: string;
+  criticidadeLabel?: string;
+  origem?: string;
+  natureza?: string;
   imagemUrl?: string;
   dataFoto?: string;
+  imagens?: { url: string; legenda?: string; data?: string }[];
 }
 
 type ImgType = "png" | "jpg" | "gif" | "bmp";
@@ -95,7 +102,17 @@ export async function gerarDOCX(laudo: LaudoCompleto, _plano: Plano): Promise<Bu
     ? (laudo.observacoes as ObservacaoDocx[])
     : [];
   const versao = emissaoDe(laudo.conteudoGerado)?.layoutVersion ?? LAYOUT_VERSION;
-  const textos = textosDoLaudo(laudo.tipo, versao, { temFotos: observacoes.some((o) => o.imagemUrl) });
+  const respostas = (laudo.respostasTemplate as Record<string, unknown> | null) ?? null;
+  const gerado = (laudo.conteudoGerado as { conclusao?: string; limitacoes?: string } | null) ?? null;
+  // Mesmos textos fixos do PDF (a metodologia de patologias depende de
+  // ensaios e anamnese).
+  const textos = textosDoLaudo(laudo.tipo, versao, {
+    temFotos: observacoes.some((o) => o.imagemUrl || o.imagens?.length),
+    ensaios: (Array.isArray(respostas?.ensaiosRealizados) ? respostas!.ensaiosRealizados : []).some(
+      (m) => typeof m === "string" && !/inspe[cç][aã]o visual/i.test(m),
+    ),
+    anamnese: Boolean(valorResposta(respostas, "anamnese")),
+  });
   // Mesmo perfil do PDF: na constatação não há diagnóstico, causa nem recomendação.
   const perfil = perfilParaRender(laudo.tipo, versao);
 
@@ -161,8 +178,8 @@ export async function gerarDOCX(laudo: LaudoCompleto, _plano: Plano): Promise<Bu
   children.push(titulo("2. Objetivo"), paragrafo(textos.objetivo));
   children.push(titulo("3. Metodologia"), paragrafo(textos.metodologia));
 
-  // Constatações
-  children.push(titulo("4. Constatações"));
+  // Itens: nome próprio de cada tipo (v12), como no PDF.
+  children.push(titulo(`4. ${perfil.tituloItens}`));
   if (!observacoes.length) {
     children.push(paragrafo("Nenhuma observação registrada."));
   }
@@ -184,13 +201,28 @@ export async function gerarDOCX(laudo: LaudoCompleto, _plano: Plano): Promise<Bu
     );
     if (perfil.analiseCausal) {
       if (o.diagnostico) children.push(linhaRotulada("Diagnóstico", o.diagnostico));
-      if (o.causa) children.push(linhaRotulada("Causa provável", o.causa));
+      if (o.causa)
+        children.push(linhaRotulada(perfil.escalaRisco === "prioridade" ? "Hipótese de causa" : "Causa provável", o.causa));
       if (o.recomendacao) children.push(linhaRotulada("Recomendação", o.recomendacao));
     }
-    if (o.criticidade) children.push(linhaRotulada("Criticidade", o.criticidade.toUpperCase()));
+    // Classificação do perito, na escala do tipo (prioridade na inspeção
+    // predial a partir da v11; grau de risco nos demais).
+    const classe = rotuloCriticidade(o, perfil);
+    if (classe) {
+      const prioridade = perfil.escalaRisco === "prioridade";
+      // "Prioridade: 1", não "Prioridade: PRIORIDADE 1".
+      children.push(linhaRotulada(prioridade ? "Prioridade" : "Grau de risco", prioridade ? classe.replace(/^PRIORIDADE\s*/, "") : classe));
+    }
+    if (perfil.classificaOrigem && ehOrigem(o.origem)) children.push(linhaRotulada("Origem", ROTULO_ORIGEM[o.origem]));
+    if (perfil.classificaNatureza && ehNatureza(o.natureza))
+      children.push(linhaRotulada("Natureza", ROTULO_NATUREZA[o.natureza]));
     if (o.referenciaNBR) children.push(linhaRotulada("Norma aplicável", o.referenciaNBR));
-    if (o.imagemUrl) {
-      const img = await fetchImg(o.imagemUrl);
+    const fotos = [
+      ...(o.imagemUrl ? [{ url: o.imagemUrl, legenda: o.legenda, data: o.dataFoto }] : []),
+      ...(o.imagens ?? []).filter((f) => f?.url),
+    ];
+    for (const foto of fotos) {
+      const img = await fetchImg(foto.url);
       if (img) {
         children.push(
           new Paragraph({
@@ -202,13 +234,13 @@ export async function gerarDOCX(laudo: LaudoCompleto, _plano: Plano): Promise<Bu
         );
       }
       // v9: a data da foto acompanha a legenda, como no PDF.
-      const quando = versao >= 9 ? dataHoraFoto(o.dataFoto) : null;
-      if (o.legenda || quando) {
+      const quando = versao >= 9 ? dataHoraFoto(foto.data) : null;
+      if (foto.legenda || quando) {
         children.push(
           new Paragraph({
             children: [
               new TextRun({
-                text: [o.legenda, quando ? `(foto de ${quando})` : ""].filter(Boolean).join(" "),
+                text: [foto.legenda, quando ? `(foto de ${quando})` : ""].filter(Boolean).join(" "),
                 italics: true,
                 size: 18,
                 color: "475569",
@@ -218,6 +250,25 @@ export async function gerarDOCX(laudo: LaudoCompleto, _plano: Plano): Promise<Bu
         );
       }
     }
+  }
+
+  // Conclusão e ressalvas: as mesmas do PDF.
+  let secao = 5;
+  const conclusao = gerado?.conclusao?.trim();
+  if (conclusao) {
+    children.push(titulo(`${secao++}. Conclusão`));
+    for (const p of conclusao.split(/\n+/).filter((l) => l.trim())) children.push(paragrafo(p.trim()));
+  }
+  const { itens: ressalvas } = montarLimitacoes({
+    textoDoPerito: gerado?.limitacoes,
+    areasNaoAcessadas: valorResposta(respostas, "areasNaoAcessadas") || null,
+    tipo: laudo.tipo,
+    respostas,
+    versao,
+  });
+  if (ressalvas.length) {
+    children.push(titulo(`${secao++}. ${versao >= 7 ? "Ressalvas e Condições Limitantes" : "Limitações e Ressalvas"}`));
+    for (const r of ressalvas) children.push(new Paragraph({ bullet: { level: 0 }, spacing: { after: 80 }, children: [new TextRun({ text: r, size: 22 })] }));
   }
 
   // Disclaimer de responsabilidade

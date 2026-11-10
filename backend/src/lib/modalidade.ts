@@ -53,6 +53,12 @@ export interface PerfilLaudo {
    * O dado é o mesmo (`criticidade`); muda o nome e o critério impresso.
    */
   escalaRisco: "grau" | "prioridade";
+  /** Concordância: "das Constatações" / "dos Registros". */
+  feminino: boolean;
+  /** Título da seção dos itens no PDF (v12). */
+  tituloItens: string;
+  /** Título da seção de caracterização no PDF (v12). */
+  tituloCaracterizacao: string;
 }
 
 const INSPECAO: PerfilLaudo = {
@@ -65,6 +71,9 @@ const INSPECAO: PerfilLaudo = {
   classificaOrigem: true,
   classificaNatureza: false,
   escalaRisco: "prioridade",
+  feminino: true,
+  tituloItens: "Anomalias e Falhas Constatadas",
+  tituloCaracterizacao: "Caracterização da Edificação",
 };
 
 const CAUSALIDADE: PerfilLaudo = {
@@ -72,6 +81,7 @@ const CAUSALIDADE: PerfilLaudo = {
   modalidade: "causalidade",
   classificaNatureza: true,
   escalaRisco: "grau",
+  tituloItens: "Manifestações Patológicas",
 };
 
 const CONSTATACAO: PerfilLaudo = {
@@ -84,6 +94,9 @@ const CONSTATACAO: PerfilLaudo = {
   classificaOrigem: false,
   classificaNatureza: false,
   escalaRisco: "grau",
+  feminino: true,
+  tituloItens: "Constatações",
+  tituloCaracterizacao: "Caracterização do Imóvel",
 };
 
 const REGISTRO: PerfilLaudo = {
@@ -91,19 +104,35 @@ const REGISTRO: PerfilLaudo = {
   modalidade: "registro",
   rotuloItem: "Registro",
   rotuloItemPlural: "Registros",
+  feminino: false,
+  tituloItens: "Registro Fotográfico",
+  tituloCaracterizacao: "Finalidade e Abrangência",
 };
 
 export const PERFIL: Record<TipoLaudo, PerfilLaudo> = {
   INSPECAO_PREDIAL: INSPECAO,
   LAUDO_PATOLOGIAS: CAUSALIDADE,
-  LAUDO_CONSTATACAO: CONSTATACAO,
-  VISTORIA_CAUTELAR: CONSTATACAO,
+  LAUDO_CONSTATACAO: { ...CONSTATACAO, tituloCaracterizacao: "Caracterização do Objeto" },
+  VISTORIA_CAUTELAR: { ...CONSTATACAO, tituloCaracterizacao: "Caracterização do Imóvel e da Obra" },
   ENTREGA_IMOVEL: CONSTATACAO,
   // Locação: constatação do estado na entrada ou na saída (Lei 8.245/1991).
-  VISTORIA_LOCACAO: CONSTATACAO,
+  // A vistoria de locação descreve o imóvel ambiente por ambiente.
+  VISTORIA_LOCACAO: {
+    ...CONSTATACAO,
+    rotuloItem: "Ambiente",
+    rotuloItemPlural: "Ambientes",
+    feminino: false,
+    tituloItens: "Descrição por Ambiente",
+  },
   // Entrega e recebimento de obra: constatação + conformidade; indicar
   // reparo não é atribuição do perito (NBR 13752:2024, 7.3.3.6.4).
-  ENTREGA_OBRA: CONSTATACAO,
+  // "Ocorrências": anomalias, falhas e não conformidades (NBR 13752, 7.3.3.6.1).
+  ENTREGA_OBRA: {
+    ...CONSTATACAO,
+    rotuloItem: "Ocorrência",
+    rotuloItemPlural: "Ocorrências",
+    tituloItens: "Ocorrências Constatadas",
+  },
   RELATORIO_FOTOGRAFICO: REGISTRO,
 };
 
@@ -113,6 +142,8 @@ export const VERSAO_PERFIS = 6;
 export const VERSAO_CLASSIFICACAO = 8;
 /** Layout a partir do qual a inspeção predial segue a norma do IBAPE de 2025. */
 export const VERSAO_PRIORIDADE = 11;
+/** Layout a partir do qual cada tipo tem nomes de seção e de item próprios. */
+export const VERSAO_IDENTIDADE = 12;
 
 /**
  * Perfil com que o documento é renderizado. Emissões anteriores à v6 saíram
@@ -123,6 +154,19 @@ export function perfilParaRender(tipo: TipoLaudo, versao: number): PerfilLaudo {
   let p = versao < VERSAO_PERFIS ? INSPECAO : PERFIL[tipo];
   if (versao < VERSAO_CLASSIFICACAO) p = { ...p, classificaOrigem: false, classificaNatureza: false };
   if (versao < VERSAO_PRIORIDADE) p = { ...p, escalaRisco: "grau" };
+  // Antes da v12 todos os tipos saíam com "Constatações" e "Caracterização da
+  // Edificação" (só locação e entrega de obra já diziam "do Imóvel").
+  if (versao < VERSAO_IDENTIDADE) {
+    const imovel = tipo === "VISTORIA_LOCACAO" || tipo === "ENTREGA_OBRA";
+    p = {
+      ...p,
+      ...(versao >= VERSAO_PERFIS && (imovel || p.rotuloItem === "Ambiente" || p.rotuloItem === "Ocorrência")
+        ? { rotuloItem: "Constatação", rotuloItemPlural: "Constatações", feminino: true }
+        : {}),
+      tituloItens: p.modalidade === "registro" ? "Registro Fotográfico" : "Constatações",
+      tituloCaracterizacao: imovel ? "Caracterização do Imóvel" : "Caracterização da Edificação",
+    };
+  }
   return p;
 }
 

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Check } from "lucide-react";
 import type { LaudoDB, ObservacaoItem, Plano, Template } from "@/types/laudo";
 import { TIPO_PARA_ENUM } from "@/lib/templates";
+import { perfilDe, type PerfilLaudo } from "@/lib/modalidade";
 import { useApi } from "@/lib/useApi";
 import { usePerfil } from "@/lib/usePerfil";
 import { cn } from "@/lib/utils";
@@ -17,7 +18,12 @@ import { EtapaObservacoes } from "./EtapaObservacoes";
 import { IconeLaudo } from "./IconesLaudo";
 import type { ValorCampo } from "./CampoDinamico";
 
-const PASSOS = ["Dados gerais", "Campos específicos", "Observações"];
+const N_PASSOS = 3;
+
+/** A terceira etapa leva o nome dos itens do tipo: "Anomalias", "Ambientes"… */
+function rotulosPassos(perfilTipo: PerfilLaudo): string[] {
+  return ["Dados gerais", "Campos específicos", perfilTipo.rotuloItemPlural];
+}
 
 function novoId() {
   return typeof crypto !== "undefined" && crypto.randomUUID
@@ -54,6 +60,8 @@ export function FormularioEtapas({
   const api = useApi();
   const router = useRouter();
   const editando = Boolean(laudoInicial);
+  // `perfil` (abaixo) é o perfil do usuário; este é o do tipo de laudo.
+  const passos = rotulosPassos(perfilDe(template.tipo));
 
   const [passo, setPasso] = useState(0);
   const [dados, setDados] = useState<DadosGeraisForm>(() =>
@@ -233,7 +241,7 @@ export function FormularioEtapas({
   }
 
   function validarDados(): boolean {
-    if (!dados.cliente.trim()) return falha("Informe o cliente.");
+    if (!dados.cliente.trim()) return falha("Informe o solicitante.");
     if (!dados.endereco.trim()) return falha("Informe o endereço.");
     if (!dados.dataVistoria) return falha("Informe a data da vistoria.");
     return true;
@@ -313,7 +321,7 @@ export function FormularioEtapas({
     setSalvando(false);
     if (!id) return;
     toast.success(editando ? "Alterações salvas." : "Rascunho salvo.");
-    setPasso((p) => Math.min(p + 1, PASSOS.length - 1));
+    setPasso((p) => Math.min(p + 1, N_PASSOS - 1));
   }
 
   /** Salto direto pelo indicador de etapas, validando o que fica para trás. */
@@ -346,7 +354,7 @@ export function FormularioEtapas({
     if (!laudoInicial) return;
     const q = new URLSearchParams(window.location.search);
     const etapa = Number(q.get("etapa"));
-    if (etapa >= 1 && etapa <= PASSOS.length) setPasso(etapa - 1);
+    if (etapa >= 1 && etapa <= N_PASSOS) setPasso(etapa - 1);
     const anomalia = q.get("anomalia");
     if (anomalia) {
       // Espera a etapa renderizar antes de rolar até a ficha.
@@ -387,7 +395,12 @@ export function FormularioEtapas({
             : "Carregando o seu plano… Os recursos dele aparecem em instantes."}
         </p>
       )}
-      <Passos passoAtual={passo} clicavel={(i) => i < passo || Boolean(laudoId)} onIr={irPara} />
+      <Passos
+        passos={passos}
+        passoAtual={passo}
+        clicavel={(i) => i < passo || Boolean(laudoId)}
+        onIr={irPara}
+      />
 
       <Blueprint className="bg-white">
         <div className="flex items-center gap-3 border-b border-fio px-5 py-4 sm:px-7">
@@ -467,7 +480,7 @@ export function FormularioEtapas({
           </Button>
           {passo < 2 && (
             <Button variant="accent" onClick={avancar} disabled={salvando}>
-              {passo === 0 ? "Próximo — campos específicos" : "Próximo — observações"}
+              {passo === 0 ? "Próximo — campos específicos" : `Próximo — ${passos[2].toLowerCase()}`}
             </Button>
           )}
           {passo === 2 && (
@@ -495,10 +508,12 @@ export function FormularioEtapas({
  * voltar às anomalias.
  */
 function Passos({
+  passos,
   passoAtual,
   clicavel,
   onIr,
 }: {
+  passos: string[];
   passoAtual: number;
   clicavel: (i: number) => boolean;
   onIr: (i: number) => void;
@@ -506,7 +521,7 @@ function Passos({
   return (
     <>
       <ol className="hidden border border-fio sm:grid sm:grid-cols-3">
-        {PASSOS.map((label, i) => {
+        {passos.map((label, i) => {
           const concluido = i < passoAtual;
           const ativo = i === passoAtual;
           return (
@@ -545,7 +560,7 @@ function Passos({
                     concluido ? "text-estado-gerado" : ativo ? "text-aco-300" : "text-cinza-600",
                   )}
                 >
-                  {concluido ? "Concluída" : `Etapa ${i + 1} de ${PASSOS.length}`}
+                  {concluido ? "Concluída" : `Etapa ${i + 1} de ${passos.length}`}
                 </span>
                 <span
                   className={cn(
@@ -564,15 +579,15 @@ function Passos({
 
       <div className="border border-fio bg-aco-900 px-4 py-3.5 sm:hidden">
         <p className="font-display text-[11px] uppercase leading-none tracking-[0.16em] text-aco-300">
-          Etapa {passoAtual + 1} de {PASSOS.length}
+          Etapa {passoAtual + 1} de {passos.length}
         </p>
         <p className="mt-1.5 font-display text-[19px] font-semibold leading-none text-papel">
-          {PASSOS[passoAtual]}
+          {passos[passoAtual]}
         </p>
         <div className="mt-3 h-1 bg-papel/20">
           <div
             className="h-full bg-aco"
-            style={{ width: `${((passoAtual + 1) / PASSOS.length) * 100}%` }}
+            style={{ width: `${((passoAtual + 1) / passos.length) * 100}%` }}
           />
         </div>
       </div>

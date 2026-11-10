@@ -125,7 +125,7 @@ export function EtapaDados({
       <Campo label="Cliente / Solicitante" obrigatorio>
         <Input
           value={dados.cliente}
-          placeholder="Nome do cliente"
+          placeholder="Nome do solicitante"
           onChange={(e) => onChange("cliente", e.target.value)}
         />
       </Campo>

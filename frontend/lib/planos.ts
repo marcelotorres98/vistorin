@@ -42,12 +42,12 @@ export const COMPARATIVO: LinhaComparativo[] = [
   },
   {
     feature: "Redação que lê as fotos da anomalia",
-    d: "A ficha inteira vem preenchida a partir da foto: título, constatação, diagnóstico, recomendação e sistema.",
+    d: "A ficha vem preenchida a partir da foto: título, constatação e sistema — e, na inspeção predial e no laudo de patologias, também diagnóstico, hipótese/causa provável e recomendação.",
     valores: ["nao", "nao", "Até 300/mês"],
   },
   {
-    feature: "Causa provável de cada anomalia",
-    d: "A origem mais provável da manifestação, redigida para você revisar. Na inspeção predial e no laudo de patologias.",
+    feature: "Hipótese de causa (inspeção) e causa provável (patologias)",
+    d: "A causa mais provável da manifestação, redigida para você revisar. Só na inspeção predial e no laudo de patologias.",
     valores: ["nao", "nao", "sim"],
   },
   {
@@ -56,8 +56,8 @@ export const COMPARATIVO: LinhaComparativo[] = [
     valores: ["nao", "nao", "sim"],
   },
   {
-    feature: "Grau de risco e prazo de cada anomalia",
-    d: "Classificação sempre sua, em qualquer plano. A IA não classifica risco.",
+    feature: "Classificação de cada item",
+    d: "Prioridade 1, 2 ou 3 na inspeção predial e grau de risco no laudo de patologias, com prazo de intervenção; opcional nas vistorias de constatação. Sempre sua, em qualquer plano.",
     valores: ["sim", "sim", "sim"],
   },
   {
@@ -65,14 +65,18 @@ export const COMPARATIVO: LinhaComparativo[] = [
     d: "O plano limita a ajuda da IA, nunca o documento: diagnóstico, causa e recomendação escritos por você saem no PDF.",
     valores: ["sim", "sim", "sim"],
   },
-  { feature: "Fotos nas fichas das anomalias", valores: ["sim", "sim", "sim"] },
+  { feature: "Fotos com legenda e data em cada ficha", valores: ["sim", "sim", "sim"] },
   { feature: "Sua logo e carimbo no PDF", valores: ["sim", "sim", "sim"] },
   {
     feature: "PDF sem marca d'água",
     d: "No Gratuito, o PDF leva a marca d'água VISTORIN e a linha \"Documento elaborado com o Vistorin\". O laudo continua válido.",
     valores: ["nao", "sim", "sim"],
   },
-  { feature: "Mapa de localização no PDF", valores: ["nao", "sim", "sim"] },
+  {
+    feature: "Mapa de localização no PDF",
+    d: "O croqui da vistoria cautelar sai em todos os planos.",
+    valores: ["nao", "sim", "sim"],
+  },
   {
     feature: "Emitir em nome da empresa",
     d: "Razão social e CNPJ do escritório no documento, com o seu registro como responsável técnico.",
@@ -80,14 +84,45 @@ export const COMPARATIVO: LinhaComparativo[] = [
   },
   {
     feature: "Exportação em DOCX",
-    d: "O laudo em Word, para ajustes finais fora do Vistorin.",
+    d: "Os dados e o texto das fichas em Word, para ajustes finais fora do Vistorin. O documento completo é o PDF.",
     valores: ["nao", "nao", "sim"],
   },
+];
+
+/**
+ * Recursos dos cards de plano, na ordem Gratuito, Profissional, Perito — os
+ * mesmos na landing e em /planos. Diagnóstico, causa e recomendação só existem
+ * na inspeção predial e no laudo de patologias (a constatação não leva análise
+ * causal, NBR 13752); a classificação de risco/prioridade é do engenheiro.
+ */
+export const RECURSOS_PLANO: [string[], string[], string[]] = [
+  [
+    "2 laudos por mês",
+    "3 redações assistidas por laudo",
+    "Classificação de risco ou prioridade, sempre sua",
+    "Sua logo e carimbo no PDF",
+    "PDF completo com a marca Vistorin",
+  ],
+  [
+    "Laudos ilimitados",
+    "Redação assistida sem limite",
+    "Diagnóstico e recomendação assistidos (inspeção predial e patologias)",
+    "Legenda automática das fotos",
+    "Emitir em nome da sua empresa",
+    "Mapa de localização no documento",
+    "PDF sem marca d'água",
+  ],
+  [
+    "Tudo do Profissional",
+    "Redação que lê as fotos da anomalia",
+    "Hipótese de causa (inspeção) e causa provável (patologias)",
+    "Exportação em DOCX",
+  ],
 ];
 
 /** Para quem é cada plano — uma frase, na ordem Gratuito, Profissional, Perito. */
 export const PARA_QUEM: [string, string, string] = [
   "Para conhecer a ferramenta ou para quem emite até 2 laudos por mês.",
   "Para quem emite laudos todo mês e quer o texto técnico pronto para revisar.",
-  "Para quem fotografa muito em campo e quer a ficha preenchida pela foto, com causa provável.",
+  "Para quem fotografa muito em campo e quer a ficha preenchida pela foto, com hipótese de causa.",
 ];

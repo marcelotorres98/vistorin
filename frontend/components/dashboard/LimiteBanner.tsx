@@ -19,7 +19,8 @@ interface MeResposta {
 
 export function LimiteBanner() {
   const api = useApi();
-  const [noLimite, setNoLimite] = useState(false);
+  // Limite do plano quando atingido (vem de /me); null = abaixo do limite.
+  const [limiteAtingido, setLimiteAtingido] = useState<number | null>(null);
 
   useEffect(() => {
     if (typeof window !== "undefined" && window.location.search.includes("upgrade=success")) {
@@ -46,23 +47,24 @@ export function LimiteBanner() {
         const limite = me.limites?.laudosPorMes;
         const usados = me.mesReferencia === mesAtual ? me.laudosMes : 0;
         if (me.plano === "GRATUITO" && limite != null && usados >= limite) {
-          setNoLimite(true);
+          setLimiteAtingido(limite);
         }
       })
       .catch((e) => console.error("[LimiteBanner] falha ao buscar /me:", e));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (!noLimite) return null;
+  if (limiteAtingido == null) return null;
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
       <span className="flex items-center gap-2 text-amber-900">
         <AlertTriangle className="h-4 w-4 shrink-0" />
-        Você atingiu o limite de 2 laudos este mês. Faça upgrade para continuar.
+        Você atingiu o limite de {limiteAtingido} {limiteAtingido === 1 ? "laudo" : "laudos"} este
+        mês. Faça upgrade para continuar.
       </span>
       <Link
-        href="/configuracoes"
+        href="/planos"
         className="shrink-0 rounded-sm bg-accent px-3 py-1.5 font-medium text-white hover:bg-accent-hover"
       >
         Ver planos →

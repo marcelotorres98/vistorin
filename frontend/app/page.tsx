@@ -6,7 +6,7 @@ import { LockupVistorin, MarcaVistorin } from "@/components/shared/Marca";
 import { Blueprint } from "@/components/ui/blueprint";
 import { ContatoRodape, REDES } from "@/components/shared/PublicoHeader";
 import { TabelaPlanos } from "@/components/shared/TabelaPlanos";
-import { PARA_QUEM } from "@/lib/planos";
+import { PARA_QUEM, RECURSOS_PLANO } from "@/lib/planos";
 import { VideoYoutube } from "@/components/shared/VideoYoutube";
 
 /* Vídeo de demonstração no YouTube (canal do Vistorin). A capa é local para a
@@ -37,7 +37,7 @@ const PASSOS = [
   {
     n: "01",
     t: "Preencha os dados da vistoria",
-    d: "Cliente, endereço com mapa de localização, data e os campos técnicos do tipo de laudo — na inspeção predial, o nível de inspeção, os sistemas inspecionados e os documentos analisados.",
+    d: "Solicitante, endereço com mapa de localização, data e os campos técnicos do tipo de laudo — na inspeção predial, o nível de inspeção, os sistemas inspecionados e os documentos solicitados e disponibilizados.",
     img: { src: "/como-funciona/como-funciona-dados.webp", w: 720, h: 684, alt: "Tela de dados gerais do laudo, com cliente, endereço localizado no mapa e data da vistoria" },
   },
   {
@@ -49,14 +49,14 @@ const PASSOS = [
   {
     n: "03",
     t: "A assistência redige. Você revisa.",
-    d: "O texto volta em linguagem técnica, com diagnóstico e recomendação — e, no plano Perito, causa provável, lendo também a foto. Quando falta informação, a IA pergunta em vez de supor. O grau de risco é sempre seu.",
-    img: { src: "/como-funciona/como-funciona-redacao.webp", w: 620, h: 672, alt: "Resultado técnico redigido: texto técnico, diagnóstico, causa provável, recomendação e grau de risco médio escolhido pelo engenheiro" },
+    d: "Na inspeção predial e no laudo de patologias, o texto volta com diagnóstico e recomendação — e, no plano Perito, a hipótese de causa, lendo também a foto. Nas vistorias de constatação, só o fato, sem causa nem reparo. Quando falta informação, a IA pergunta em vez de supor. A classificação (prioridade ou grau de risco) é sempre sua.",
+    img: { src: "/como-funciona/como-funciona-redacao.webp", w: 620, h: 672, alt: "Resultado técnico redigido de uma anomalia de inspeção predial: texto técnico, diagnóstico, hipótese de causa, recomendação e a prioridade definida pelo engenheiro" },
   },
   {
     n: "04",
     t: "O PDF sai pronto para assinar",
-    d: "Cada anomalia vira uma ficha numerada com foto e legenda. O documento traz quadro-resumo, plano de prioridades, conclusão, limitações e o seu registro CREA/CAU.",
-    img: { src: "/como-funciona/como-funciona-pdf.webp", w: 1100, h: 877, alt: "Ficha da anomalia no PDF, com constatação, diagnóstico, causa provável, recomendação e a foto com legenda numerada" },
+    d: "Cada anomalia vira uma ficha numerada com foto e legenda. O documento traz quadro-resumo, plano de prioridades, conclusão, ressalvas e condições limitantes e o seu registro CREA/CAU.",
+    img: { src: "/como-funciona/como-funciona-pdf.webp", w: 1100, h: 877, alt: "Ficha da anomalia no PDF, com constatação, diagnóstico, hipótese de causa, recomendação e a foto com legenda numerada" },
   },
 ];
 
@@ -76,8 +76,9 @@ const RESPONSABILIDADE = [
  *    deixou de ser sugerida pela IA — é ato do responsável técnico, não
  *    recurso pago;
  *  - o campo de norma por anomalia foi retirado do formulário e do documento.
- * O que de fato distingue o Perito hoje é causa provável, DOCX e o modelo de
- * linguagem premium.
+ * O que de fato distingue o Perito hoje é a hipótese/causa provável (só na
+ * inspeção predial e no laudo de patologias), DOCX e o modelo de linguagem
+ * premium.
  */
 const PLANOS = [
   {
@@ -85,12 +86,7 @@ const PLANOS = [
     preco: "R$0",
     periodo: "",
     destaque: false,
-    recursos: [
-      "2 laudos por mês",
-      "3 redações assistidas por laudo",
-      "Classificação de grau de risco",
-      "PDF completo com a marca Vistorin",
-    ],
+    recursos: RECURSOS_PLANO[0],
     cta: "Começar grátis",
     href: "/sign-up",
   },
@@ -99,15 +95,7 @@ const PLANOS = [
     preco: "R$49",
     periodo: "/mês",
     destaque: true,
-    recursos: [
-      "Laudos ilimitados",
-      "Redação assistida sem limite",
-      "Diagnóstico e recomendação assistidos",
-      "Legenda automática das fotos",
-      "Emitir em nome da sua empresa",
-      "Mapa de localização no documento",
-      "PDF sem marca d'água",
-    ],
+    recursos: RECURSOS_PLANO[1],
     cta: "Assinar Profissional",
     href: "/planos",
   },
@@ -116,12 +104,7 @@ const PLANOS = [
     preco: "R$99",
     periodo: "/mês",
     destaque: false,
-    recursos: [
-      "Tudo do Profissional",
-      "Redação que lê as fotos da anomalia",
-      "Causa provável de cada anomalia",
-      "Exportação em DOCX",
-    ],
+    recursos: RECURSOS_PLANO[2],
     cta: "Assinar Perito",
     href: "/planos",
   },
@@ -130,7 +113,7 @@ const PLANOS = [
 const FAQ = [
   {
     q: "O laudo é gerado por inteligência artificial?",
-    a: "Não. Você descreve o que observou em campo; a ferramenta eleva a redação técnica e organiza o documento. A classificação do grau de risco é sempre sua — a assistência automática não classifica risco. Cada item é revisado e aprovado por você antes de entrar no laudo.",
+    a: "Não. Você descreve o que observou em campo; a ferramenta eleva a redação técnica e organiza o documento. A classificação — prioridade na inspeção predial, grau de risco no laudo de patologias — é sempre sua; a assistência automática não classifica risco nem prioridade. Cada item é revisado e aprovado por você antes de entrar no laudo.",
   },
   {
     q: "De quem é a responsabilidade técnica pelo documento?",
@@ -146,7 +129,7 @@ const FAQ = [
   },
   {
     q: "Posso usar em um escritório com vários engenheiros?",
-    a: "Sim. Cada profissional assina com o seu próprio registro, mantendo o padrão de documento do escritório.",
+    a: "Sim. Cada engenheiro usa a própria conta e assina com o seu registro; no plano Profissional, o laudo pode sair em nome da empresa (razão social e CNPJ).",
   },
 ];
 
@@ -277,7 +260,7 @@ export default function LandingPage() {
             {/* Régua de especificação */}
             <dl className="mt-[26px] flex flex-wrap gap-9 border-t border-papel/20 pt-[26px]">
               {[
-                ["Norma", "NBR 16747"],
+                ["Normas", "NBR 13752 · 16747"],
                 ["Registro", "CREA / CAU"],
                 ["Saída", "PDF e DOCX"],
               ].map(([r, v]) => (
@@ -369,10 +352,11 @@ export default function LandingPage() {
               A ficha vem preenchida.
             </h2>
             <p className="mt-5 max-w-[52ch] text-[16px] leading-[1.65] text-cinza-800">
-              No plano Perito, a foto da vistoria é lida e devolve a ficha inteira: título,
-              legenda, constatação, diagnóstico, causa provável, recomendação e o sistema
-              construtivo. Você revisa, corrige o que for preciso e classifica o grau de risco —
-              que continua sendo decisão sua, em qualquer plano.
+              No plano Perito, a foto da vistoria é lida e devolve a ficha preenchida: título,
+              legenda, constatação e sistema — e, na inspeção predial e no laudo de patologias,
+              também diagnóstico, hipótese/causa provável e recomendação. Você revisa, corrige o
+              que for preciso e define a prioridade ou o grau de risco — que continua sendo
+              decisão sua, em qualquer plano.
             </p>
           </div>
 
@@ -383,7 +367,7 @@ export default function LandingPage() {
               "Legenda da figura",
               "Constatação",
               "Diagnóstico",
-              "Causa provável",
+              "Hipótese de causa / causa provável",
               "Recomendação",
               "Sistema e ambiente",
               "Extensão",
@@ -393,8 +377,8 @@ export default function LandingPage() {
               </li>
             ))}
             <li className="bg-superficie px-4 py-3 text-[13px] text-cinza-700 sm:col-span-2">
-              <strong className="font-semibold text-tinta">Grau de risco:</strong> sempre seu. A
-              leitura da imagem não classifica risco.
+              <strong className="font-semibold text-tinta">Prioridade ou grau de risco:</strong>{" "}
+              sempre seu. A leitura da imagem não classifica risco nem prioridade.
             </li>
           </ul>
         </Blueprint>
@@ -684,11 +668,12 @@ const SIGLA: Record<string, string> = {
 /**
  * Peça de documento do hero — a imagem-chave da página.
  *
- * O conteúdo é fictício e existe para mostrar a ANATOMIA do laudo. Segue o
- * vocabulário atual do produto: "Anomalia 02" na ficha, grau de risco na
- * escala do IBAPE (Crítico/Médio/Mínimo) e sem etiqueta de norma por anomalia,
- * que saiu do documento. A referência trazia "Grau 1 — Baixo", "Observação 2"
- * e uma etiqueta "NBR 9575" — os três descrevem o laudo antigo.
+ * O conteúdo é fictício e existe para mostrar a ANATOMIA do laudo. Retrata uma
+ * inspeção predial (NBR 16747 + Norma de Inspeção Predial do IBAPE 2025) e
+ * segue o vocabulário atual do produto: "Anomalia 02" na ficha, "Solicitante",
+ * "Hipótese de causa", classificação de origem e patamar de prioridade
+ * (1/2/3, definido pelo engenheiro), sem etiqueta de norma por anomalia. Grau
+ * de risco Crítico/Médio/Mínimo é do laudo de patologias, não da inspeção.
  */
 function PecaDocumento() {
   return (
@@ -703,7 +688,7 @@ function PecaDocumento() {
           <p className="font-display text-[21px] font-semibold tracking-[0.05em] text-aco-900">
             LAUDO Nº IP-2026-002
           </p>
-          <p className="mt-1 text-[12px] text-cinza-700">Inspeção Predial · NBR 16747:2020</p>
+          <p className="mt-1 text-[12px] text-cinza-700">Inspeção Predial · NBR 16747 · IBAPE 2025</p>
         </div>
         <span className="shrink-0 border border-aco px-2.5 py-1 font-display text-[11px] uppercase tracking-[0.12em] text-aco">
           Nível 2
@@ -712,7 +697,7 @@ function PecaDocumento() {
 
       <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-[7px] border-b border-fio px-[26px] py-5 text-[12.5px]">
         {[
-          ["Cliente", "João Gabriel"],
+          ["Solicitante", "João Gabriel"],
           ["Endereço", "Rua das Palmeiras, 7859"],
           ["Data", "03/07/2026"],
           ["Responsável", "Eng. Carlos Ribeiro · CREA 12345/D-DF"],
@@ -735,13 +720,16 @@ function PecaDocumento() {
           concentradas no perímetro da edificação.
         </p>
         <p className="mt-2.5 text-[12.5px] leading-[1.6] text-tinta">
-          <strong className="font-bold">Causa provável:</strong> migração de umidade através da
+          <strong className="font-bold">Hipótese de causa:</strong> migração de umidade através da
           alvenaria carregando sais solúveis — falha de impermeabilização na base da parede ou
           drenagem inadequada do terreno.
         </p>
+        <p className="mt-2.5 text-[12.5px] leading-[1.6] text-tinta">
+          <strong className="font-bold">Origem:</strong> anomalia endógena
+        </p>
         <span className="mt-3.5 inline-flex items-center gap-1.5 bg-estado-rascunho/[0.08] px-2.5 py-1 font-display text-[11px] uppercase tracking-[0.12em] text-estado-rascunho">
           <span aria-hidden className="h-1.5 w-1.5 bg-current" />
-          Grau de risco: Médio
+          Prioridade 2
         </span>
       </div>
 

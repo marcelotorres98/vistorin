@@ -484,7 +484,7 @@ export function ObservacaoCard({
               <CampoTecnico
                 rotulo={porPrioridade ? "🧪 Hipótese de causa" : "🧪 Causa provável"}
                 valor={observacao.causa}
-                placeholder="Hipótese de origem da manifestação"
+                placeholder="Hipótese da causa da manifestação"
                 plano={plano}
                 planoDaRedacao="PERITO"
                 onChange={(v) => onUpdate(observacao.id, { causa: v })}
@@ -649,7 +649,7 @@ export function ObservacaoCard({
           {observacao.criticidade && !CRIT_INFO[observacao.criticidade] && (
             <p className="flex items-center gap-1.5 text-xs text-warning">
               <Sparkles className="h-3 w-3 shrink-0" />
-              Classificada na escala anterior. Remarque com o grau de risco da norma.
+              Classificada na escala anterior. Remarque com {porPrioridade ? "a prioridade" : "o grau de risco"} da norma.
             </p>
           )}
         </div>
@@ -667,7 +667,7 @@ export function ObservacaoCard({
             placeholder={
               observacao.criticidade
                 ? `Padrão: ${PRAZO_PADRAO[observacao.criticidade]}`
-                : "Defina a criticidade ou escreva o prazo"
+                : `Defina ${porPrioridade ? "a prioridade" : "o grau de risco"} ou escreva o prazo`
             }
             onChange={(e) =>
               onUpdate(observacao.id, { prazoIntervencao: e.target.value || undefined })
@@ -675,10 +675,10 @@ export function ObservacaoCard({
           />
           <p className="text-xs text-cinza-700">
             {observacao.prazoIntervencao?.trim()
-              ? "Prazo definido por você — substitui o padrão da criticidade."
+              ? `Prazo definido por você — substitui o padrão ${porPrioridade ? "da prioridade" : "do grau de risco"}.`
               : observacao.criticidade
                 ? `Em branco, o laudo usa "${PRAZO_PADRAO[observacao.criticidade]}".`
-                : "Sem criticidade, o plano de prioridades registra “A definir”."}
+                : `Sem ${porPrioridade ? "prioridade" : "grau de risco"}, o plano de prioridades registra “A definir”.`}
           </p>
         </div>
         )}

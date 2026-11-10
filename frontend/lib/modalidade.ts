@@ -60,8 +60,10 @@ export const PERFIL: Record<TipoLaudo, PerfilLaudo> = {
   "laudo-constatacao": CONSTATACAO,
   "vistoria-cautelar": CONSTATACAO,
   "entrega-imovel": CONSTATACAO,
-  "vistoria-locacao": CONSTATACAO,
-  "entrega-obra": CONSTATACAO,
+  // Locação: um item por ambiente. Entrega de obra: ocorrências (anomalias,
+  // falhas e não conformidades, NBR 13752 7.3.3.6.1). Espelha o backend.
+  "vistoria-locacao": { ...CONSTATACAO, rotuloItem: "Ambiente", rotuloItemPlural: "Ambientes", feminino: false },
+  "entrega-obra": { ...CONSTATACAO, rotuloItem: "Ocorrência", rotuloItemPlural: "Ocorrências" },
   "relatorio-fotografico": {
     ...CONSTATACAO,
     modalidade: "registro",

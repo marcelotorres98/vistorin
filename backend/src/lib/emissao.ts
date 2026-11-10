@@ -58,8 +58,12 @@ import { normalizarCriticidade, ROTULO } from "./criticidade.js";
  * e disponibilizados, sistemas não inspecionados, avaliação da manutenção e do
  * uso, responsável legal, equipe, periodicidade da próxima inspeção
  * (lib/inspecao2025.ts). O nível de inspeção é mantido.
+ * v12: identidade de cada tipo — nomes de item e de seção próprios ("Ambiente"
+ * na locação, "Ocorrência" na entrega de obra, "Manifestações Patológicas"...),
+ * índice dos registros no relatório fotográfico, seções "Medidores e Chaves"
+ * (locação e entrega de obra) e "Testes de Funcionamento" (entrega de obra).
  */
-export const LAYOUT_VERSION = 11;
+export const LAYOUT_VERSION = 12;
 
 /**
  * Versão da escala de grau de risco vigente na emissão.

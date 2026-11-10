@@ -11,7 +11,7 @@ export const vistoriaCautelar: Template = {
   tipo: "vistoria-cautelar",
   nome: "Vistoria Cautelar",
   descricao:
-    "Registro técnico do estado de conservação de imóvel vizinho antes do início de obras, protegendo todas as partes.",
+    "Registro técnico do estado de conservação de imóvel vizinho antes do início de obras, protegendo todas as partes (NBR 13752 e IBAPE/SP 2025).",
   icone: "⚠️",
   campos: [
     {

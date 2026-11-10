@@ -21,7 +21,12 @@ import { gerarPDF, type LaudoCompleto } from "./pdf.js";
  */
 
 /** Falta o arquivo e não dá mais para renderizar (fotos já apagadas). */
-export class PdfIndisponivel extends Error {}
+export class PdfIndisponivel extends Error {
+  /** true: o arquivo existe, mas o storage falhou agora — vale tentar de novo. */
+  constructor(message: string, public temporario = false) {
+    super(message);
+  }
+}
 
 export function caminhoDoPdf(laudoId: string, e: Pick<Emissao, "revisao" | "emitidoEm">): string {
   // `emitidoEm` no nome: uma emissão que falhou no meio e foi refeita com o
@@ -105,6 +110,7 @@ export async function obterPdfEmitido(laudo: LaudoParaPdf, planoAtual: Plano): P
   const numero = e?.numeroExibido || laudo.numeroLaudo || "laudo";
   const revisao = e?.revisao ?? 1;
 
+  let leituraFalhou = false;
   if (e?.pdf && storageConfigurado()) {
     try {
       const guardado = await lerPdf(e.pdf.caminho);
@@ -118,11 +124,15 @@ export async function obterPdfEmitido(laudo: LaudoParaPdf, planoAtual: Plano): P
       }
       console.error(`[pdf-emitido] arquivo registrado e ausente: laudo ${laudo.id} (${e.pdf.caminho})`);
     } catch (err) {
+      leituraFalhou = true;
       console.error(`[pdf-emitido] falha ao ler o PDF guardado do laudo ${laudo.id}:`, err);
     }
   }
 
   if (retencaoDe(laudo.conteudoGerado)) {
+    if (leituraFalhou) {
+      throw new PdfIndisponivel("Não foi possível ler o arquivo do laudo agora. Tente novamente em alguns minutos.", true);
+    }
     throw new PdfIndisponivel(
       "O arquivo deste laudo não está disponível. Fale com o suporte: contato@vistorin.com.br.",
     );

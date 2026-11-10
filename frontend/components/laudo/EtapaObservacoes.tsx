@@ -177,7 +177,7 @@ export function EtapaObservacoes({
       return;
     }
     if (!observacoes.some((o) => o.texto.trim())) {
-      toast.error("Adicione observações antes de gerar a conclusão.");
+      toast.error(`Adicione ${itens} antes de gerar a conclusão.`);
       return;
     }
     setGerandoConclusao(true);
@@ -201,7 +201,7 @@ export function EtapaObservacoes({
     try {
       await api.put(`/api/laudos/${laudoId}`, { observacoes: arr });
     } catch {
-      toast.error("Não foi possível salvar as observações.");
+      toast.error(`Não foi possível salvar ${concordar(perfil, "as", "os")} ${itens}.`);
     }
   }
 
@@ -282,7 +282,7 @@ export function EtapaObservacoes({
     const obs = atual.current.find((o) => o.id === id);
     if (!obs) return;
     if (!obs.texto.trim() && !(leFotos && fotosDe(obs).length)) {
-      toast.error("Escreva a observação primeiro.");
+      toast.error("Escreva a anotação de campo primeiro.");
       return;
     }
 
@@ -638,7 +638,7 @@ export function EtapaObservacoes({
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" className="flex-1" onClick={adicionar} disabled={Boolean(lote)}>
           <Plus className="h-4 w-4" />
-          Adicionar observação
+          Adicionar {item}
         </Button>
 
         {/* Lote só aparece quando há mais de uma pendente — para uma só, o
@@ -694,7 +694,8 @@ export function EtapaObservacoes({
         <div className="mb-3">
           <h3 className="font-display font-semibold text-tinta">Conclusão do laudo</h3>
           <p className="text-sm text-cinza-700">
-            Gerada com base em todas as observações registradas.
+            Gerada com base em {concordar(perfil, "todas as", "todos os")} {itens}{" "}
+            {concordar(perfil, "registradas", "registrados")}.
           </p>
         </div>
 
@@ -705,7 +706,8 @@ export function EtapaObservacoes({
               A conclusão não reflete mais {concordar(perfil, "as", "os")} {itens}
             </p>
             <p className="mt-1 text-sm text-amber-900/80">
-              Você alterou o texto ou o grau de risco de {concordar(perfil, "alguma", "algum")} {item} depois de gerar a conclusão.
+              Você alterou o texto ou {perfil.escalaRisco === "prioridade" ? "a prioridade" : "o grau de risco"} de{" "}
+              {concordar(perfil, "alguma", "algum")} {item} depois de gerar a conclusão.
               Regenere antes de exportar — o laudo não sai enquanto os dois discordarem.
             </p>
             <Button

@@ -13,7 +13,7 @@ import {
   FileText,
   Loader2,
 } from "lucide-react";
-import type { LaudoDB, Plano } from "@/types/laudo";
+import type { Criticidade, LaudoDB, Plano } from "@/types/laudo";
 import { ENUM_PARA_TIPO, getTemplate } from "@/lib/templates";
 import {
   CRIT_INFO,
@@ -121,6 +121,13 @@ export default function PreviewPage() {
   const comMarcaDagua = plano === "GRATUITO";
   // Grau de risco só bloqueia onde a modalidade o exige (lib/modalidade.ts).
   const perfilTipo = perfilDe(ENUM_PARA_TIPO[laudo.tipo]);
+  // Inspeção predial (IBAPE 2025): o mesmo valor sai como "Prioridade 1/2/3".
+  const porPrioridade = perfilTipo.escalaRisco === "prioridade";
+  const rotuloEscala = (c: string) => {
+    const info = CRIT_INFO[c as Criticidade];
+    if (info) return porPrioridade ? `Prioridade ${info.patamar}` : info.label;
+    return infoCriticidade(c)?.label ?? c;
+  };
   const faltandoCriticidade = perfilTipo.grauRisco === "obrigatorio" ? semCriticidade(observacoes) : [];
   const aConfirmar = pendentesDeConfirmacao(observacoes);
   // Classificação quanto à origem e à natureza: obrigatória na inspeção predial
@@ -192,16 +199,16 @@ export default function PreviewPage() {
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           <Linha k="Número" v={laudo.numeroLaudo || "—"} />
-          <Linha k="Cliente" v={laudo.cliente} />
+          <Linha k="Solicitante" v={laudo.cliente} />
           <Linha k="Data da vistoria" v={formatarDataVistoria(laudo.dataVistoria)} />
-          <Linha k="Observações" v={String(observacoes.length)} />
+          <Linha k={perfilTipo.rotuloItemPlural} v={String(observacoes.length)} />
           {observacoes.some((o) => o.criticidade) && (
             <div className="flex flex-wrap items-center gap-2 pt-1">
               {observacoes.map(
                 (o, i) =>
                   o.criticidade && (
                     <Badge key={o.id ?? i} variant="outline">
-                      #{i + 1}: {infoCriticidade(o.criticidade)?.label ?? o.criticidade}
+                      {rotuloNumerado(perfilTipo, i)}: {rotuloEscala(o.criticidade)}
                     </Badge>
                   ),
               )}
@@ -269,13 +276,14 @@ export default function PreviewPage() {
         <div className="rounded-md border border-destructive/40 bg-red-50 p-4">
           <p className="flex items-center gap-2 font-medium text-red-900">
             <AlertTriangle className="h-4 w-4 shrink-0" />
-            Classificação de risco pendente
+            {porPrioridade ? "Prioridade pendente" : "Classificação de risco pendente"}
           </p>
           <p className="mt-1 text-sm text-red-900/80">
             {faltandoCriticidade.length === 1
-              ? `Uma ${itemMinusculo(perfilTipo)} está sem ${perfilTipo.escalaRisco === "prioridade" ? "prioridade definida" : "grau de risco definido"}.`
-              : `${faltandoCriticidade.length} ${itemMinusculo(perfilTipo, true)} estão sem ${perfilTipo.escalaRisco === "prioridade" ? "prioridade definida" : "grau de risco definido"}.`}{" "}
-            Classificar o risco é ato do responsável técnico — o laudo não pode ser emitido sem isso.
+              ? `${concordar(perfilTipo, "Uma", "Um")} ${itemMinusculo(perfilTipo)} está sem ${porPrioridade ? "prioridade definida" : "grau de risco definido"}.`
+              : `${faltandoCriticidade.length} ${itemMinusculo(perfilTipo, true)} estão sem ${porPrioridade ? "prioridade definida" : "grau de risco definido"}.`}{" "}
+            {porPrioridade ? "Definir a prioridade" : "Classificar o risco"} é ato do responsável
+            técnico — o laudo não pode ser emitido sem isso.
           </p>
           <ul className="mt-2 space-y-1 text-sm text-red-900/80">
             {faltandoCriticidade.map((o) => (
@@ -323,7 +331,9 @@ export default function PreviewPage() {
       {aConfirmar.length > 0 && (
         <div className="rounded-md border border-amber-300 bg-amber-50 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-medium text-amber-900">Confirme a classificação de risco</p>
+            <p className="font-medium text-amber-900">
+              {porPrioridade ? "Confirme a prioridade" : "Confirme a classificação de risco"}
+            </p>
             <Button
               variant="accent"
               size="sm"
@@ -334,8 +344,10 @@ export default function PreviewPage() {
             </Button>
           </div>
           <p className="mt-1 text-sm text-amber-900/80">
-            Estas criticidades foram sugeridas pela IA. A decisão é sua e fica registrada no laudo
-            que você assina.
+            {porPrioridade
+              ? "Estas prioridades foram sugeridas pela IA."
+              : "Estes graus de risco foram sugeridos pela IA."}{" "}
+            A decisão é sua e fica registrada no laudo que você assina.
           </p>
           <ul className="mt-3 space-y-2">
             {aConfirmar.map((o) => (
@@ -351,14 +363,14 @@ export default function PreviewPage() {
                     — {(o.textoEnriquecido || o.texto || "").slice(0, 55)}…
                   </span>
                 </span>
-                {o.criticidade && (
+                {o.criticidade && CRIT_INFO[o.criticidade] && (
                   <span
                     className={cn(
                       "rounded-full px-2.5 py-0.5 text-xs font-medium",
                       CRIT_INFO[o.criticidade].classe,
                     )}
                   >
-                    {CRIT_INFO[o.criticidade].label}
+                    {rotuloEscala(o.criticidade)}
                   </span>
                 )}
                 <Button
@@ -402,7 +414,8 @@ export default function PreviewPage() {
           {semConclusao && (
             <p className="text-cinza-700">
               • O laudo será emitido <strong>sem conclusão</strong>. A conclusão é a parte mais lida
-              pelo cliente — você pode escrevê-la na etapa de observações.
+              pelo solicitante — você pode escrevê-la na etapa de{" "}
+              {itemMinusculo(perfilTipo, true)}.
             </p>
           )}
           {textoCru.length > 0 && (
@@ -416,7 +429,7 @@ export default function PreviewPage() {
             </p>
           )}
           <Button asChild variant="outline" size="sm">
-            <Link href={`/laudo/${id}/editar?etapa=3`}>Revisar observações</Link>
+            <Link href={`/laudo/${id}/editar?etapa=3`}>Revisar {itemMinusculo(perfilTipo, true)}</Link>
           </Button>
         </div>
       )}
@@ -457,8 +470,8 @@ export default function PreviewPage() {
       {comMarcaDagua && (
         <div className="rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
           ⚠️ Seu plano é <strong>Gratuito</strong>: o PDF terá marca d&apos;água e não inclui o
-          mapa.{" "}
-          <Link href="/configuracoes" className="font-medium underline">
+          mapa de localização (o croqui da vistoria cautelar sai em todos os planos).{" "}
+          <Link href="/planos" className="font-medium underline">
             Faça upgrade
           </Link>{" "}
           para remover.

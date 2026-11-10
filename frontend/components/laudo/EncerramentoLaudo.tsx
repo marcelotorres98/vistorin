@@ -11,7 +11,7 @@ import { AutoTextarea } from "@/components/ui/auto-textarea";
 
 /**
  * Seções de encerramento do laudo: ART/RRT, constatações documentais e
- * Limitações e Ressalvas.
+ * Ressalvas e Condições Limitantes.
  *
  * Todas já iam para o PDF a partir de padrões — o perito é quem assina e
  * precisa poder ajustar cada uma. Em especial as Limitações: texto genérico
@@ -198,9 +198,9 @@ export function EncerramentoLaudo({ laudoId }: Props) {
         </div>
       )}
 
-      {/* --- Limitações e ressalvas --- */}
+      {/* --- Ressalvas e condições limitantes --- */}
       <div className="rounded-md border border-fio bg-superficie p-5">
-        <h3 className="font-display font-semibold text-tinta">Limitações e ressalvas</h3>
+        <h3 className="font-display font-semibold text-tinta">Ressalvas e condições limitantes</h3>
         <p className="mb-3 text-sm text-cinza-700">
           {limitacoes.trim()
             ? "Seu texto substitui o padrão por completo. Uma ressalva por linha."
