@@ -34,6 +34,29 @@ import {
  * já foi emitido; a vigente, caso contrário. Mudanças de conteúdo do PDF ficam
  * atrás desta versão para que reabrir um laudo assinado não mude o texto dele.
  */
+/**
+ * v14: o registro já costuma vir com a sigla ("CREA-DF 12345/D", "ART 0700…"):
+ * nesse caso sai como digitado, sem "CREA/CAU nº" na frente.
+ */
+export function comSigla(valor: string, sigla: RegExp, rotulo: string, versao: number): string {
+  const v = valor.trim();
+  return versao >= 14 && sigla.test(v) ? v : `${rotulo} ${v}`;
+}
+export const SIGLA_CREA = /^(crea|cau)\b/i;
+export const SIGLA_ART = /^(art|rrt)\b/i;
+
+/** Título do item. v14: na inspeção e nas patologias, a falha é "Falha 03". */
+export function rotuloDoItem(perfil: PerfilLaudo, i: number, origem: unknown, versao: number): string {
+  if (versao >= 14 && perfil.rotuloItem === "Anomalia" && typeof origem === "string" && origem.startsWith("falha_")) {
+    return `Falha ${String(i + 1).padStart(2, "0")}`;
+  }
+  return rotuloNumerado(perfil, i);
+}
+
+/** v14: local igual ao próprio título (locação: "Sala") não se repete. */
+const mesmoTexto = (a?: string, b?: string) =>
+  Boolean(a && b && a.trim().toLowerCase() === b.trim().toLowerCase());
+
 function versaoDoLayout(laudo: { conteudoGerado?: unknown }): number {
   return emissaoDe(laudo.conteudoGerado)?.layoutVersion ?? LAYOUT_VERSION;
 }
@@ -364,10 +387,12 @@ function obsHtml(
 
   // O título é escrito pelo perito. Sistema e ambiente descem para uma linha
   // secundária: são contexto, não identificação da anomalia.
-  const contexto = [obs.sistema, obs.ambiente].filter(Boolean).join(" · ");
   const nomeDado = obs.titulo?.trim();
+  const contexto = [obs.sistema, versao >= 14 && mesmoTexto(obs.ambiente, nomeDado) ? "" : obs.ambiente]
+    .filter(Boolean)
+    .join(" · ");
   const titulo = FLAG_ANOMALIA_NUMERADA
-    ? `${rotuloNumerado(perfil, i)}${nomeDado ? ` — ${esc(nomeDado)}` : ""}`
+    ? `${rotuloDoItem(perfil, i, obs.origem, versao)}${nomeDado ? ` — ${esc(nomeDado)}` : ""}`
     : `Observação ${i + 1}`;
 
   const mostraCriticidade = FLAG_CRITICIDADE_UNIFICADA ? crit : mostraCriticidadeLegado && crit;
@@ -520,6 +545,9 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
       (m) => typeof m === "string" && !/inspe[cç][aã]o visual/i.test(m),
     ),
     anamnese: Boolean(valorResposta(respostas, "anamnese")),
+    metodos: Array.isArray(respostas?.metodologiaUtilizada)
+      ? (respostas!.metodologiaUtilizada as unknown[]).map(String).filter(Boolean)
+      : [],
   });
   // Respostas de texto livre também vão cruas para o documento.
   const cap = (t: string) => (versao >= 4 ? capitalizar(t) : t);
@@ -874,14 +902,18 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   // da visão geral antes do detalhe.
   // Relatório fotográfico (v12): no lugar do quadro-resumo, um índice com o
   // local, o número de fotos e a data de cada registro.
+  // v14: a coluna "Local" sai quando repete o nome de todos os registros.
+  const localNoIndice =
+    versao < 14 ||
+    anomaliasPreenchidas.some((o) => o.ambiente?.trim() && !mesmoTexto(o.ambiente, o.titulo));
   const indiceRegistros =
     FLAG_PDF_V2 && versao >= 12 && perfil.modalidade === "registro" && anomaliasPreenchidas.length
-      ? `<table class="tabela-quadro"><thead><tr><th>#</th><th>Registro</th><th>Local</th><th>Fotos</th><th>Data da foto</th></tr></thead><tbody>${observacoes
+      ? `<table class="tabela-quadro"><thead><tr><th>#</th><th>Registro</th>${localNoIndice ? "<th>Local</th>" : ""}<th>Fotos</th><th>Data da foto</th></tr></thead><tbody>${observacoes
           .map((o, i) => {
             if (!(o.textoEnriquecido || o.texto || "").trim()) return "";
             const datas = [o.dataFoto, ...(o.imagens ?? []).map((im) => im.data)].filter(Boolean) as string[];
             const qtd = (o.imagemUrl ? 1 : 0) + (o.imagens?.length ?? 0);
-            return `<tr><td class="num">${String(i + 1).padStart(2, "0")}</td><td>${esc(cap(resumirAnomalia(o)))}</td><td>${esc(o.ambiente || "—")}</td><td class="num">${qtd || "—"}</td><td>${datas.length ? esc(dataHoraFoto(datas.sort()[0])) : "—"}</td></tr>`;
+            return `<tr><td class="num">${String(i + 1).padStart(2, "0")}</td><td>${esc(cap(resumirAnomalia(o)))}</td>${localNoIndice ? `<td>${esc(o.ambiente || "—")}</td>` : ""}<td class="num">${qtd || "—"}</td><td>${datas.length ? esc(dataHoraFoto(datas.sort()[0])) : "—"}</td></tr>`;
           })
           .join("")}</tbody></table>`
       : "";
@@ -922,7 +954,9 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   const colunaLocal: "sistema" | "ambiente" | null =
     versao < 13 || anomaliasPreenchidas.some((o) => o.sistema?.trim())
       ? "sistema"
-      : anomaliasPreenchidas.some((o) => o.ambiente?.trim())
+      : anomaliasPreenchidas.some(
+            (o) => o.ambiente?.trim() && (versao < 14 || !mesmoTexto(o.ambiente, o.titulo)),
+          )
         ? "ambiente"
         : null;
   const quadroResumo =
@@ -973,7 +1007,13 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
           perfil.grauRisco === "obrigatorio"
             ? `Cada ${perfil.rotuloItem.toLowerCase()} recebeu um grau de risco`
             : "Os itens em que o responsável técnico julgou necessário sinalizar risco receberam um grau de risco"
-        }, conforme os critérios da Norma de Inspeção Predial Nacional do IBAPE (2012), item 12, considerado o risco oferecido aos usuários, ao meio ambiente e ao patrimônio.</p>
+        }, ${
+          // v14: a norma de inspeção de 2025 não tem mais grau de risco; o
+          // critério continua sendo o de 2012, declarado como base.
+          versao >= 14
+            ? "conforme critério baseado no item 12 da Norma de Inspeção Predial Nacional do IBAPE (2012)"
+            : "conforme os critérios da Norma de Inspeção Predial Nacional do IBAPE (2012), item 12"
+        }, considerado o risco oferecido aos usuários, ao meio ambiente e ao patrimônio.</p>
          ${(["critico", "medio", "minimo"] as const)
            .map(
              (k) =>
@@ -982,7 +1022,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
            .join("")}`
       : "";
   const tabelaPrioridades = prioridades.length
-    ? `<p class="texto">A ordenação abaixo decorre ${perfil.escalaRisco === "prioridade" ? "do patamar de prioridade atribuído a cada recomendação" : `da criticidade atribuída a cada ${versao >= 6 ? perfil.rotuloItem.toLowerCase() : "anomalia"}`}. Os prazos são recomendações técnicas, contadas a partir da emissão deste laudo.</p>
+    ? `<p class="texto">A ordenação abaixo decorre ${perfil.escalaRisco === "prioridade" ? "do patamar de prioridade atribuído a cada recomendação" : `${versao >= 14 ? "do grau de risco atribuído" : "da criticidade atribuída"} a cada ${versao >= 6 ? perfil.rotuloItem.toLowerCase() : "anomalia"}`}. Os prazos são recomendações técnicas, contadas a partir da emissão deste laudo.</p>
        <table class="tabela-prioridades">
         <thead><tr><th>Ordem</th><th>Ficha</th><th>${perfil.rotuloItem}</th><th>Sistema</th><th>${nomeEscala}</th><th>Prazo recomendado</th></tr></thead>
         <tbody>${prioridades
@@ -1098,6 +1138,25 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
       titulo: versao >= 7 ? "Ressalvas e Condições Limitantes" : "Limitações e Ressalvas",
       html: htmlLimitacoes,
     });
+  // v14, cautelar: o termo de autorização de acesso é anexo obrigatório do
+  // laudo (IBAPE/SP 2025, item 7-m); a ART acompanha o documento.
+  if (laudo.tipo === "VISTORIA_CAUTELAR" && versao >= 14) {
+    const anexos = [
+      valorResposta(respostas, "autorizacaoAcesso") === "Termo de autorização assinado"
+        ? "Termo de autorização de acesso ao imóvel, assinado pelo responsável."
+        : "",
+      gerado?.artRrt?.trim()
+        ? `Anotação ou Registro de Responsabilidade Técnica: ${comSigla(gerado.artRrt, SIGLA_ART, "ART/RRT nº", versao)}.`
+        : "",
+    ].filter(Boolean);
+    if (anexos.length)
+      secoes.push({
+        titulo: "Anexos",
+        html: `<p class="texto">Integram este laudo:</p><ul class="lista-limitacoes">${anexos
+          .map((a) => `<li>${esc(a)}</li>`)
+          .join("")}</ul>`,
+      });
+  }
 
   const corpo = secoes.map((s, i) => `<h2>${i + 1}. ${s.titulo}</h2>${s.html}`).join("\n");
 
@@ -1120,7 +1179,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
                   versao >= 5
                     ? cap(resumirAnomalia(o))
                     : (o.textoEnriquecido || o.texto || "").slice(0, 40);
-                const rotulo = FLAG_ANOMALIA_NUMERADA ? rotuloNumerado(perfil, j) : `Observação ${j + 1}`;
+                const rotulo = FLAG_ANOMALIA_NUMERADA ? rotuloDoItem(perfil, j, observacoes[j]?.origem, versao) : `Observação ${j + 1}`;
                 return `<tr><td class="sub">${constatNum}.${j + 1} ${rotulo} — ${esc(resumo)}</td></tr>`;
               })
               .join("");
@@ -1304,7 +1363,7 @@ transform='rotate(-32 210 150)'>VISTORIN</text></svg>");
         : `<div class="logo">Vistorin<small>LAUDO TÉCNICO DE ENGENHARIA</small></div>`
     }
     <div class="doc-id">
-      <div class="num">LAUDO Nº ${esc(numeroExibido(laudo))}</div>
+      <div class="num">${versao >= 14 && perfil.modalidade === "registro" ? "RELATÓRIO" : "LAUDO"} Nº ${esc(numeroExibido(laudo))}</div>
       <div class="tipo">${esc(nome)}</div>
       ${
         revisaoDe(laudo) > 1
@@ -1406,8 +1465,8 @@ ${ip2025Ident(laudo, versao)}
     <div class="nome">${esc(laudo.usuario.nome || "Responsável Técnico")}</div>
     ${versao >= 7 && laudo.usuario.formacao?.trim() ? `<div class="credencial">${esc(laudo.usuario.formacao.trim())}</div>` : ""}
     <div class="credencial">${esc(NOME_LAUDO[laudo.tipo] === "Inspeção Predial" ? "Responsável Técnico pela Inspeção Predial" : "Responsável Técnico")}</div>
-    <div class="credencial">CREA/CAU nº ${esc(laudo.usuario.crea || "—")}${
-      gerado?.artRrt ? ` &nbsp;·&nbsp; ART/RRT nº ${esc(gerado.artRrt)}` : ""
+    <div class="credencial">${esc(comSigla(laudo.usuario.crea || "—", SIGLA_CREA, "CREA/CAU nº", versao))}${
+      gerado?.artRrt ? ` &nbsp;·&nbsp; ${esc(comSigla(gerado.artRrt, SIGLA_ART, "ART/RRT nº", versao))}` : ""
     }</div>
     ${FLAG_PDF_V2 ? "" : `<div>Emitido em ${dataPorExtenso(dataDaEmissao(laudo.conteudoGerado))}</div>`}
   </div>
@@ -1433,7 +1492,8 @@ ${ip2025Ident(laudo, versao)}
  * nada aparece; é a pegadinha clássica desta API.
  */
 function cabecalhoTemplate(laudo: LaudoCompleto): string {
-  const titulo = `Laudo ${esc(numeroExibido(laudo))} — ${esc(NOME_LAUDO[laudo.tipo])}`;
+  const doc = versaoDoLayout(laudo) >= 14 && laudo.tipo === "RELATORIO_FOTOGRAFICO" ? "Relatório" : "Laudo";
+  const titulo = `${doc} ${esc(numeroExibido(laudo))} — ${esc(NOME_LAUDO[laudo.tipo])}`;
   // box-sizing é obrigatório: sem ele, width:100% + padding estoura a largura
   // da página e o conteúdo à direita é cortado (o template não herda o CSS do
   // documento).
@@ -1445,7 +1505,10 @@ function cabecalhoTemplate(laudo: LaudoCompleto): string {
 }
 
 function rodapeTemplate(laudo: LaudoCompleto, marcaDagua: boolean): string {
-  const resp = [laudo.usuario.nome, laudo.usuario.crea ? `CREA/CAU ${laudo.usuario.crea}` : null]
+  const resp = [
+    laudo.usuario.nome,
+    laudo.usuario.crea ? comSigla(laudo.usuario.crea, SIGLA_CREA, "CREA/CAU", versaoDoLayout(laudo)) : null,
+  ]
     .filter(Boolean)
     .join(" · ");
   // No plano gratuito a atribuição acompanha todas as páginas, ao centro,

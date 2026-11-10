@@ -66,8 +66,14 @@ import { normalizarCriticidade, ROTULO } from "./criticidade.js";
  * da cautelar agrupada (imóvel, obra, vistoria); quadro-resumo sem a coluna
  * "Sistema" quando nenhum item a tem; áreas não acessadas só nas Ressalvas;
  * ressalva de documentação coerente com os documentos considerados.
+ * v14: CREA e ART sem a sigla repetida; local que repete o título sai do
+ * quadro-resumo e da ficha; relatório fotográfico como "relatório" e com
+ * ressalvas próprias; locação sem as ressalvas de desempenho e NBR 5674;
+ * falha numerada como "Falha" na inspeção e nas patologias; critério de grau
+ * de risco declarado como baseado no IBAPE (2012); metodologia da constatação
+ * com os métodos marcados; anexos da cautelar (termo de autorização e ART).
  */
-export const LAYOUT_VERSION = 13;
+export const LAYOUT_VERSION = 14;
 
 /**
  * Versão da escala de grau de risco vigente na emissão.

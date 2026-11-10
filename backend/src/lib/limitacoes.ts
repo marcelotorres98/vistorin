@@ -55,6 +55,12 @@ export function limitacoesDoTipo(
 ): string[] {
   const perfil = PERFIL[tipo];
   const trabalho = perfil.modalidade === "inspecao_predial" ? "A inspeção" : "A vistoria";
+  // v14: o relatório fotográfico não é laudo, e a locação não avalia o
+  // desempenho da edificação — as frases genéricas não lhes servem.
+  const v14 = versao >= 14;
+  const relatorio = v14 && tipo === "RELATORIO_FOTOGRAFICO";
+  const locacao = v14 && tipo === "VISTORIA_LOCACAO";
+  const doc = relatorio ? "neste relatório" : "neste laudo";
   const metodos = [
     ...lista(respostas?.ensaiosRealizados),
     ...lista(respostas?.metodologiaUtilizada),
@@ -64,9 +70,9 @@ export function limitacoesDoTipo(
 
   const itens: string[] = [
     destrutivo
-      ? `${trabalho} baseou-se em inspeção visual, complementada pelos métodos e ensaios indicados neste laudo. Fora dos pontos em que esses ensaios foram executados, não houve remoção de revestimentos, aberturas ou intervenções na edificação.`
-      : `${trabalho} teve caráter não destrutivo e baseou-se em inspeção visual${instrumentos ? " e nos instrumentos indicados neste laudo" : ""}, sem remoção de revestimentos, aberturas ou intervenções na edificação.`,
-    "Não foram realizados ensaios laboratoriais, provas de carga, sondagens ou outros testes além dos expressamente indicados neste laudo.",
+      ? `${trabalho} baseou-se em inspeção visual, complementada pelos métodos e ensaios indicados ${doc}. Fora dos pontos em que esses ensaios foram executados, não houve remoção de revestimentos, aberturas ou intervenções na edificação.`
+      : `${trabalho} teve caráter não destrutivo e baseou-se em inspeção visual${instrumentos ? ` e nos instrumentos indicados ${doc}` : ""}, sem remoção de revestimentos, aberturas ou intervenções na edificação.`,
+    `Não foram realizados ensaios laboratoriais, provas de carga, sondagens ou outros testes além dos expressamente indicados ${doc}.`,
   ];
 
   if (tipo === "ENTREGA_IMOVEL" || tipo === "ENTREGA_OBRA" || tipo === "VISTORIA_LOCACAO") {
@@ -107,13 +113,20 @@ export function limitacoesDoTipo(
   }
 
   itens.push(
-    "As constatações restringem-se aos elementos aparentes, acessíveis e efetivamente examinados na data da vistoria. Áreas sem acesso não foram avaliadas.",
-    // v13: com documentos relacionados no laudo, a frase genérica ("não
-    // disponibilizada… não pôde ser considerada") contradizia a lista.
-    versao >= 13 && temDocumentos(respostas)
-      ? "Somente os documentos relacionados neste laudo foram considerados; outra documentação técnica (projetos, memoriais, manuais, laudos anteriores, registros de manutenção) não foi analisada."
-      : "Documentação técnica não disponibilizada pelo solicitante (projetos, memoriais, manuais, laudos anteriores, registros de manutenção) não pôde ser considerada.",
+    relatorio
+      ? "Os registros restringem-se aos elementos aparentes e acessíveis na data da vistoria."
+      : "As constatações restringem-se aos elementos aparentes, acessíveis e efetivamente examinados na data da vistoria. Áreas sem acesso não foram avaliadas.",
   );
+  // v14: o relatório fotográfico não analisa documentos — a frase não cabe.
+  if (!relatorio) {
+    itens.push(
+      // v13: com documentos relacionados no laudo, a frase genérica ("não
+      // disponibilizada… não pôde ser considerada") contradizia a lista.
+      versao >= 13 && temDocumentos(respostas)
+        ? "Somente os documentos relacionados neste laudo foram considerados; outra documentação técnica (projetos, memoriais, manuais, laudos anteriores, registros de manutenção) não foi analisada."
+        : "Documentação técnica não disponibilizada pelo solicitante (projetos, memoriais, manuais, laudos anteriores, registros de manutenção) não pôde ser considerada.",
+    );
+  }
 
   const clima = typeof respostas?.condicoesClimaticas === "string" ? respostas.condicoesClimaticas.trim() : "";
   if (clima) {
@@ -123,7 +136,9 @@ export function limitacoesDoTipo(
   }
 
   itens.push(
-    "O documento retrata as condições existentes na data da vistoria. Manifestações patológicas podem evoluir, e alterações posteriores no imóvel ou no seu entorno não estão cobertas por ele.",
+    locacao || relatorio
+      ? "O documento retrata as condições existentes na data da vistoria; alterações posteriores não estão cobertas por ele."
+      : "O documento retrata as condições existentes na data da vistoria. Manifestações patológicas podem evoluir, e alterações posteriores no imóvel ou no seu entorno não estão cobertas por ele.",
   );
 
   // Inspeção predial (v11): o que ela não é — IBAPE 2025, item 4.
@@ -140,9 +155,13 @@ export function limitacoesDoTipo(
     );
   }
 
-  itens.push(
-    "Este laudo não constitui garantia sobre o desempenho futuro da edificação nem dispensa a manutenção prevista na ABNT NBR 5674.",
-  );
+  // v14: garantia de desempenho e NBR 5674 não dizem respeito à locação
+  // nem a um registro fotográfico.
+  if (!locacao && !relatorio) {
+    itens.push(
+      "Este laudo não constitui garantia sobre o desempenho futuro da edificação nem dispensa a manutenção prevista na ABNT NBR 5674.",
+    );
+  }
   return itens;
 }
 

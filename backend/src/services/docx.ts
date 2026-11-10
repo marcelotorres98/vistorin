@@ -16,8 +16,8 @@ import {
 } from "docx";
 import type { Plano } from "@prisma/client";
 import { NOME_LAUDO, textosDoLaudo } from "./textosFixos.js";
-import { dataHoraFoto, rotuloCriticidade, type LaudoCompleto } from "./pdf.js";
-import { perfilParaRender, rotuloNumerado } from "../lib/modalidade.js";
+import { comSigla, dataHoraFoto, rotuloCriticidade, rotuloDoItem, SIGLA_CREA, type LaudoCompleto } from "./pdf.js";
+import { perfilParaRender } from "../lib/modalidade.js";
 import { ehNatureza, ehOrigem, ROTULO_NATUREZA, ROTULO_ORIGEM } from "../lib/classificacao.js";
 import { montarLimitacoes } from "../lib/limitacoes.js";
 import { valorResposta } from "./camposTemplate.js";
@@ -193,7 +193,7 @@ export async function gerarDOCX(laudo: LaudoCompleto, _plano: Plano): Promise<Bu
         spacing: { before: 160, after: 80 },
         children: [
           new TextRun({
-            text: versao >= 6 ? rotuloNumerado(perfil, i) : `Observação ${i + 1}`,
+            text: versao >= 6 ? rotuloDoItem(perfil, i, o.origem, versao) : `Observação ${i + 1}`,
             bold: true,
             size: 24,
             color: "2563EB",
@@ -297,7 +297,7 @@ export async function gerarDOCX(laudo: LaudoCompleto, _plano: Plano): Promise<Bu
     ...(versao >= 7 && laudo.usuario.formacao?.trim()
       ? [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: laudo.usuario.formacao.trim(), size: 20 })] })]
       : []),
-    new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `CREA/CAU nº ${laudo.usuario.crea ?? "—"}`, size: 20 })] }),
+    new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: comSigla(laudo.usuario.crea ?? "—", SIGLA_CREA, "CREA/CAU nº", versao), size: 20 })] }),
     new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `Emitido em ${dataBR(dataDaEmissao(laudo.conteudoGerado))}`, size: 18, color: "475569" })] }),
   );
 

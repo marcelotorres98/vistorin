@@ -178,7 +178,10 @@ export function ObservacaoCard({
           aria-expanded={aberto}
           className="min-w-0 flex-1 text-left"
         >
-          <span className="kicker block">{perfil.rotuloItem}</span>
+          {/* Na inspeção e nas patologias, a falha sai como "Falha" no laudo. */}
+          <span className="kicker block">
+            {perfil.rotuloItem === "Anomalia" && observacao.origem?.startsWith("falha_") ? "Falha" : perfil.rotuloItem}
+          </span>
           <span className="mt-1 block truncate font-display text-[18px] font-semibold leading-tight text-tinta">
             {observacao.titulo?.trim() || <span className="font-normal text-cinza-600">Sem título</span>}
           </span>

@@ -95,6 +95,14 @@ export interface ContextoTextos {
   ensaios?: boolean;
   /** Anamnese registrada no laudo. */
   anamnese?: boolean;
+  /** Métodos marcados no formulário (constatação, v14). */
+  metodos?: string[];
+}
+
+/** "a, b e c" — lista em português, em minúsculas (exceto siglas). */
+function listaPtBr(itens: string[]): string {
+  const m = itens.map((x) => (/^[A-Z]{2,}/.test(x) ? x : x.charAt(0).toLowerCase() + x.slice(1)));
+  return m.length <= 1 ? m.join("") : `${m.slice(0, -1).join(", ")} e ${m[m.length - 1]}`;
 }
 
 const fotografico = (c: ContextoTextos, frase: string) => (c.temFotos ? frase : "");
@@ -185,6 +193,14 @@ export function textosDoLaudo(tipo: TipoLaudo, versao: number, c: ContextoTextos
       ...t,
       objetivo:
         "Este laudo tem por objetivo perpetuar a memória do estado do imóvel vistoriado antes das obras indicadas, identificando anomalias, manifestações patológicas e falhas e caracterizando tipologia, padrão construtivo, estado de conservação e idade, conforme a ABNT NBR 13752:2024 (item 7.3.3.2) e a Norma de Vistoria Cautelar de Vizinhança do IBAPE/SP (2025). Como vistoria de constatação, não determina causas, responsabilidades nem soluções.",
+    };
+  }
+  // v14: a constatação descreve os métodos que o perito marcou no
+  // formulário, em vez de uma frase genérica.
+  if (versao >= 14 && tipo === "LAUDO_CONSTATACAO" && c.metodos?.length) {
+    return {
+      ...t,
+      metodologia: `Os trabalhos de campo foram realizados nas partes acessíveis da edificação, mediante ${listaPtBr(c.metodos)}, observadas as normas técnicas aplicáveis.`,
     };
   }
   if (versao >= 8 && tipo === "LAUDO_PATOLOGIAS") {

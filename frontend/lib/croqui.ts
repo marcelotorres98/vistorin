@@ -24,7 +24,9 @@ export const LARGURA = 600;
 export const ALTURA = 300;
 export const ZOOM_MIN = 14;
 export const ZOOM_MAX = 21;
-export const ZOOM_INICIAL = 19;
+// 18: um nível acima o Google ainda mostra o nome das ruas — sem ele o
+// croqui perde a referência.
+export const ZOOM_INICIAL = 18;
 
 const TILE = 256;
 

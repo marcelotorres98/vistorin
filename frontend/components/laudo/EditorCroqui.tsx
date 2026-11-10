@@ -35,10 +35,10 @@ type Marcador = "v" | "o";
 
 const ROTULO: Record<Marcador, string> = { v: "V — imóvel vistoriado", o: "O — obra" };
 
-/** Maior zoom (até 20) em que os dois pontos cabem com folga na imagem. */
+/** Maior zoom (até 19, com nomes de rua) em que os dois pontos cabem com folga. */
 function zoomParaAmbos(a: Ponto, b: Ponto): { centro: Ponto; zoom: number } {
   const centro = { lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2 };
-  for (let z = 20; z > ZOOM_MIN; z--) {
+  for (let z = 19; z > ZOOM_MIN; z--) {
     const pa = paraPixel(a, centro, z);
     const pb = paraPixel(b, centro, z);
     const cabe = [pa, pb].every((p) => p.x > 60 && p.x < LARGURA - 60 && p.y > 50 && p.y < ALTURA - 50);

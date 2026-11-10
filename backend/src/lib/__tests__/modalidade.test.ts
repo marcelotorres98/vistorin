@@ -84,7 +84,7 @@ test("grau opcional usado: o critério do IBAPE é explicado", () => {
   const html = montarHTML(laudo("LAUDO_CONSTATACAO", [comAnalise("critico")]), "PERITO", null);
   assert.ok(html.includes("<th>Grau de risco</th>"));
   assert.ok(html.includes("Classificação de Grau de Risco"));
-  assert.ok(html.includes("IBAPE (2012), item 12"));
+  assert.ok(html.includes("critério baseado no item 12 da Norma de Inspeção Predial Nacional do IBAPE (2012)"));
 });
 
 test("patologias explicam o critério do grau de risco que usam", () => {
