@@ -421,6 +421,10 @@ export function FormularioEtapas({
               planoConfirmado={Boolean(perfil)}
               mapa={mapa}
               onMapaChange={setMapa}
+              // Fica com as respostas do laudo: entra no registro da emissão
+              // sem mudar o banco (backend: complementoDoEndereco).
+              complemento={typeof respostas.complemento === "string" ? respostas.complemento : ""}
+              onComplementoChange={(v) => atualizarResposta("complemento", v)}
             />
           )}
           {passo === 1 && (

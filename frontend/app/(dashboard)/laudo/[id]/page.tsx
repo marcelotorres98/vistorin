@@ -221,6 +221,9 @@ export default function LaudoViewPage() {
           <Info label="Solicitante" valor={laudo.cliente} />
           <Info label="CPF / CNPJ" valor={laudo.cpfCnpj} />
           <Info label="Endereço" valor={laudo.endereco} className="sm:col-span-2" />
+          {typeof respostas.complemento === "string" && respostas.complemento.trim() && (
+            <Info label="Complemento" valor={respostas.complemento} className="sm:col-span-2" />
+          )}
           <Info
             label="Data da vistoria"
             valor={formatarDataVistoria(laudo.dataVistoria)}
@@ -236,13 +239,19 @@ export default function LaudoViewPage() {
           <CardContent className="grid gap-3 sm:grid-cols-2">
             {template.campos.map((campo) => {
               const v = respostas[campo.id];
-              const texto = Array.isArray(v) ? v.join(", ") : v ? String(v) : "—";
+              const texto = Array.isArray(v)
+                ? v.join(", ")
+                : v
+                  ? campo.tipo === "lista"
+                    ? String(v).split("\n").filter((l) => l.trim()).join("; ")
+                    : String(v)
+                  : "—";
               return (
                 <Info
                   key={campo.id}
                   label={campo.label}
                   valor={texto}
-                  className={campo.tipo === "textarea" || campo.tipo === "multiselect" ? "sm:col-span-2" : ""}
+                  className={campo.tipo === "textarea" || campo.tipo === "multiselect" || campo.tipo === "lista" ? "sm:col-span-2" : ""}
                 />
               );
             })}

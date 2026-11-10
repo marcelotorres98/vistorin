@@ -156,9 +156,9 @@ export const inspecaoPredial: Template = {
     {
       id: "equipe",
       label: "Equipe da inspeção",
-      tipo: "textarea",
+      tipo: "lista",
       obrigatorio: false,
-      placeholder: "Um por linha. Ex.: Eng. Civil Fulano (CREA-DF 1234)",
+      placeholder: "Ex.: Eng. Civil Fulano (CREA-DF 1234)",
       ajuda: "Composição da equipe que participou das vistorias (IBAPE 2025, 5.9-c).",
     },
     {

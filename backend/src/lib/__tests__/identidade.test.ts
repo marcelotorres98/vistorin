@@ -120,3 +120,10 @@ test("emissões anteriores à v12 mantêm os nomes com que saíram", () => {
   assert.equal(perfilParaRender("INSPECAO_PREDIAL", 11).tituloItens, "Constatações");
   assert.equal(perfilParaRender("VISTORIA_CAUTELAR", 11).tituloCaracterizacao, "Caracterização da Edificação");
 });
+
+test("complemento do endereço sai na identificação, logo abaixo do objeto", () => {
+  const html = montarHTML(laudo("VISTORIA_CAUTELAR", { complemento: "Bloco B, apto 302" }), "PERITO", null);
+  assert.ok(html.includes('<tr><td class="k">Complemento</td><td colspan="3">Bloco B, apto 302</td></tr>'));
+  assert.ok(html.indexOf("Objeto da vistoria") < html.indexOf(">Complemento<"));
+  assert.ok(!montarHTML(laudo("VISTORIA_CAUTELAR"), "PERITO", null).includes(">Complemento<"), "sem complemento, sem linha");
+});

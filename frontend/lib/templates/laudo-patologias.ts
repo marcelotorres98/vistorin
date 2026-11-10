@@ -120,9 +120,9 @@ export const laudoPatologias: Template = {
     {
       id: "documentosConsiderados",
       label: "Documentos considerados",
-      tipo: "textarea",
+      tipo: "lista",
       obrigatorio: false,
-      placeholder: "Um por linha. Ex.: Projeto arquitetônico",
+      placeholder: "Ex.: Projeto arquitetônico",
       ajuda: "Projetos, laudos anteriores, registros de manutenção e relatórios de ensaios. Saem numa seção própria do laudo (NBR 13752).",
     },
   ],

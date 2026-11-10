@@ -85,7 +85,9 @@ export type TipoCampo =
   | "multiselect"
   | "radio"
   | "textarea"
-  | "numero";
+  | "numero"
+  /** Lista de itens (uma caixa por item); gravada como texto, um por linha. */
+  | "lista";
 
 export interface CampoTemplate {
   id: string;

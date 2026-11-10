@@ -1322,7 +1322,13 @@ transform='rotate(-32 210 150)'>VISTORIN</text></svg>");
         `<h2>Identificação</h2>
   <table class="dados">
     <tr><td class="k">Solicitante</td><td>${esc(laudo.cliente)}</td><td class="k">CPF/CNPJ</td><td>${esc(laudo.cpfCnpj || "—")}</td></tr>
-    <tr><td class="k">${laudo.tipo === "INSPECAO_PREDIAL" ? "Edificação inspecionada" : "Objeto da vistoria"}</td><td colspan="3">${esc(laudo.endereco)}</td></tr>${partesLocacao}
+    <tr><td class="k">${laudo.tipo === "INSPECAO_PREDIAL" ? "Edificação inspecionada" : "Objeto da vistoria"}</td><td colspan="3">${esc(laudo.endereco)}</td></tr>${
+      // Complemento (bloco, apto, lote) fica nas respostas — e no registro da
+      // emissão. Emissões anteriores não o têm: a linha só aparece se existir.
+      valorResposta(respostas, "complemento")
+        ? `<tr><td class="k">Complemento</td><td colspan="3">${esc(valorResposta(respostas, "complemento"))}</td></tr>`
+        : ""
+    }${partesLocacao}
 ${ip2025Ident(laudo, versao)}
     <tr><td class="k">Data da vistoria</td><td>${dataBR(laudo.dataVistoria)}</td><td class="k">ART/RRT</td><td>${esc(gerado?.artRrt || "—")}</td></tr>
     <tr><td class="k">Responsável técnico</td><td>${esc(

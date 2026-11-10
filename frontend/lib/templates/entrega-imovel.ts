@@ -150,9 +150,9 @@ export const entregaImovel: Template = {
     {
       id: "documentosConsiderados",
       label: "Documentos considerados",
-      tipo: "textarea",
+      tipo: "lista",
       obrigatorio: false,
-      placeholder: "Um por linha. Ex.: Projeto arquitetônico",
+      placeholder: "Ex.: Projeto arquitetônico",
       ajuda: "Na entrega de obra: projetos, memorial descritivo, contrato e manual de uso, operação e manutenção (NBR 14037). Na locação: contrato e vistoria anterior. Saem numa seção própria do laudo (NBR 13752).",
     },
   ],

@@ -18,7 +18,7 @@ export function EtapaEspecifica({ campos, respostas, onChange, depoisDoCampo }: 
       {campos.map((campo) => {
         // Campos textarea/multiselect ocupam a linha inteira
         const largura =
-          campo.tipo === "textarea" || campo.tipo === "multiselect"
+          campo.tipo === "textarea" || campo.tipo === "multiselect" || campo.tipo === "lista"
             ? "md:col-span-2"
             : "";
         const extra = depoisDoCampo?.(campo.id);

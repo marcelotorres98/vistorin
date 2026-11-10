@@ -34,6 +34,9 @@ interface Props {
   planoConfirmado?: boolean;
   mapa: MapaForm;
   onMapaChange: (mapa: MapaForm) => void;
+  /** Bloco, apartamento, lote… — o que o endereço do mapa não traz. */
+  complemento: string;
+  onComplementoChange: (valor: string) => void;
 }
 
 function caminhoImagemMapa(lat: number, lng: number) {
@@ -47,6 +50,8 @@ export function EtapaDados({
   planoConfirmado = true,
   mapa,
   onMapaChange,
+  complemento,
+  onComplementoChange,
 }: Props) {
   const api = useApi();
   const [buscando, setBuscando] = useState(false);
@@ -162,6 +167,19 @@ export function EtapaDados({
               )}
             </div>
           )}
+        </Campo>
+      </div>
+
+      {/* Logo abaixo do endereço: bloco, apto, lote — o que o Google não traz
+          e o endereço do mapa costuma perder. Não entra na busca do mapa. */}
+      <div className="sm:col-span-2">
+        <Campo label="Complemento">
+          <Input
+            value={complemento}
+            placeholder="Ex.: Bloco B, apto 302 · Casa 12 · Lote 4, fundos"
+            onChange={(e) => onComplementoChange(e.target.value)}
+          />
+        </Campo>
 
           {temMapa && mapa.latitude != null && (
             <div className="mt-3 space-y-2">
@@ -182,7 +200,6 @@ export function EtapaDados({
               </Badge>
             </div>
           )}
-        </Campo>
       </div>
 
       <Campo label="Data da vistoria" obrigatorio>

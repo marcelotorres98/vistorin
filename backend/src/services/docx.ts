@@ -157,6 +157,9 @@ export async function gerarDOCX(laudo: LaudoCompleto, _plano: Plano): Promise<Bu
         new TableRow({ children: [celula(versao >= 7 ? "Solicitante" : "Cliente", true), celula(laudo.cliente)] }),
         new TableRow({ children: [celula("CPF/CNPJ", true), celula(laudo.cpfCnpj ?? "—")] }),
         new TableRow({ children: [celula(versao >= 7 ? "Objeto da vistoria" : "Endereço", true), celula(laudo.endereco)] }),
+        ...(valorResposta(respostas, "complemento")
+          ? [new TableRow({ children: [celula("Complemento", true), celula(valorResposta(respostas, "complemento"))] })]
+          : []),
         new TableRow({ children: [celula("Data da vistoria", true), celula(dataBR(laudo.dataVistoria))] }),
         new TableRow({
           children: [

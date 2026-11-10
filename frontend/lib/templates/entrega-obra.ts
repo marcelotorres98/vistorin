@@ -71,9 +71,9 @@ export const entregaObra: Template = {
     {
       id: "itensNaoTestados",
       label: "Instalações e equipamentos não testados",
-      tipo: "textarea",
+      tipo: "lista",
       obrigatorio: false,
-      placeholder: "Um por linha. Ex.: Aquecedor a gás (sem fornecimento)",
+      placeholder: "Ex.: Aquecedor a gás (sem fornecimento)",
       ajuda: "Entra nas ressalvas: \"não testado\" é diferente de \"funcionando\".",
     },
     {
@@ -123,9 +123,9 @@ export const entregaObra: Template = {
     {
       id: "documentosConsiderados",
       label: "Documentos considerados",
-      tipo: "textarea",
+      tipo: "lista",
       obrigatorio: false,
-      placeholder: "Um por linha. Ex.: Memorial descritivo",
+      placeholder: "Ex.: Memorial descritivo",
       ajuda: "Projetos, memorial descritivo, contrato e manual de uso, operação e manutenção. Saem numa seção própria do laudo (NBR 13752).",
     },
   ],

@@ -4,6 +4,7 @@ import type { CampoTemplate } from "@/types/laudo";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { ListaItens } from "./ListaItens";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
@@ -81,6 +82,15 @@ export function CampoDinamico({ campo, valor, onChange }: Props) {
           value={(valor as string) ?? ""}
           placeholder={campo.placeholder}
           onChange={(e) => onChange(e.target.value)}
+        />
+      )}
+
+      {campo.tipo === "lista" && (
+        <ListaItens
+          id={idDom}
+          valor={typeof valor === "string" ? valor : Array.isArray(valor) ? valor.join("\n") : ""}
+          placeholder={campo.placeholder}
+          onChange={onChange}
         />
       )}
 

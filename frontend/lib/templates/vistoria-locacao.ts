@@ -117,9 +117,9 @@ export const vistoriaLocacao: Template = {
     {
       id: "documentosConsiderados",
       label: "Documentos considerados",
-      tipo: "textarea",
+      tipo: "lista",
       obrigatorio: false,
-      placeholder: "Um por linha. Ex.: Contrato de locação",
+      placeholder: "Ex.: Contrato de locação",
       ajuda: "Contrato, vistoria anterior ou outros documentos usados. Saem numa seção própria do laudo.",
     },
   ],

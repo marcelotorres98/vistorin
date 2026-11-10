@@ -116,9 +116,9 @@ export const laudoConstatacao: Template = {
     {
       id: "documentosConsiderados",
       label: "Documentos considerados",
-      tipo: "textarea",
+      tipo: "lista",
       obrigatorio: false,
-      placeholder: "Um por linha. Ex.: Projeto arquitetônico",
+      placeholder: "Ex.: Projeto arquitetônico",
       ajuda: "Projetos, contratos, laudos anteriores ou outros documentos usados na vistoria. Saem numa seção própria do laudo.",
     },
   ],
