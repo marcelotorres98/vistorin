@@ -204,3 +204,193 @@
     .vt-opt-row { min-height: 0; }
   }
 }
+
+/**
+ * Formulário do laudo (.vt-form) — as três etapas de preenchimento.
+ *
+ * Valem só dentro do formulário: as demais telas seguem com os componentes
+ * como estão. Campo em papel branco com fio visível (o cinza de antes lia como
+ * campo desabilitado); foco em aço, de traço seco, sem brilho.
+ */
+@layer components {
+  .vt-form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  .vt-form textarea,
+  .vt-form select,
+  .vt-form button[role="combobox"] {
+    background-color: #fff;
+    border: 1px solid rgba(29, 31, 32, 0.28);
+    border-radius: 0;
+    font-size: 15px;
+    line-height: 1.45;
+    color: #1d1f20;
+    transition: border-color 0.12s, box-shadow 0.12s;
+  }
+  .vt-form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  .vt-form select,
+  .vt-form button[role="combobox"] {
+    height: 44px;
+    padding: 0 13px;
+  }
+  .vt-form textarea {
+    padding: 11px 13px;
+  }
+  .vt-form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):hover,
+  .vt-form textarea:hover,
+  .vt-form select:hover,
+  .vt-form button[role="combobox"]:hover {
+    border-color: rgba(29, 31, 32, 0.5);
+  }
+  .vt-form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
+  .vt-form textarea:focus,
+  .vt-form select:focus,
+  .vt-form button[role="combobox"]:focus {
+    border-color: #5980a6;
+    box-shadow: inset 0 0 0 1px #5980a6;
+    outline: none;
+  }
+  .vt-form input[aria-invalid="true"] {
+    border-color: #a33a34;
+    box-shadow: inset 0 0 0 1px #a33a34;
+  }
+  .vt-form ::placeholder {
+    color: #98989b;
+  }
+  /* Select nativo com a seta do sistema. */
+  .vt-form select {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    padding-right: 36px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237a7a7d' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+  }
+  /* Campo compacto (contexto da ficha, data da foto). */
+  .vt-form .vt-compacto,
+  .vt-form select.vt-compacto,
+  .vt-form input.vt-compacto {
+    height: 38px;
+    font-size: 14px;
+  }
+
+  /** Rótulo de campo: Condensed em caixa alta, legível (12,5px, tinta). */
+  .vt-rotulo {
+    display: block;
+    font-family: var(--font-barlow-condensed), system-ui, sans-serif;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #424244;
+  }
+  .vt-ajuda {
+    font-size: 13px;
+    line-height: 1.45;
+    color: #5d5d60;
+  }
+
+  /**
+   * Opção selecionável (radio/checkbox em forma de botão). O estado marcado é
+   * campo de aço escuro nos segmentos e aço claro nas linhas — nunca cor de
+   * estado.
+   */
+  .vt-seg {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1px;
+    background: rgba(29, 31, 32, 0.28);
+    border: 1px solid rgba(29, 31, 32, 0.28);
+  }
+  .vt-seg > button {
+    flex: 1 1 0;
+    min-width: 96px;
+    min-height: 44px;
+    padding: 8px 12px;
+    background: #fff;
+    font-size: 14px;
+    line-height: 1.25;
+    text-align: center;
+    color: #1d1f20;
+    transition: background-color 0.12s, color 0.12s;
+  }
+  .vt-seg > button:hover {
+    background: #eef6ff;
+  }
+  .vt-seg > button[data-state="checked"],
+  .vt-seg > button[aria-checked="true"] {
+    background: #1d2d3d;
+    color: #f2f2f3;
+    font-weight: 500;
+  }
+  .vt-seg > button:focus-visible {
+    outline: 2px solid #5980a6;
+    outline-offset: -2px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .vt-opcao {
+    display: flex;
+    width: 100%;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 11px 13px;
+    background: #fff;
+    border: 1px solid rgba(29, 31, 32, 0.28);
+    text-align: left;
+    font-size: 15px;
+    line-height: 1.35;
+    transition: border-color 0.12s, background-color 0.12s;
+  }
+  .vt-opcao:hover {
+    border-color: rgba(29, 31, 32, 0.5);
+  }
+  .vt-opcao[data-state="checked"],
+  .vt-opcao[aria-checked="true"] {
+    border-color: #1d2d3d;
+    background: #eef6ff;
+    box-shadow: inset 0 0 0 1px #1d2d3d;
+  }
+  .vt-opcao .vt-marca {
+    margin-top: 2px;
+    display: grid;
+    width: 17px;
+    height: 17px;
+    flex: none;
+    place-content: center;
+    border: 1px solid rgba(29, 31, 32, 0.4);
+    background: #fff;
+    color: #f2f2f3;
+  }
+  .vt-opcao[data-state="checked"] .vt-marca,
+  .vt-opcao[aria-checked="true"] .vt-marca {
+    border-color: #1d2d3d;
+    background: #1d2d3d;
+  }
+  .vt-opcao[data-state="checked"] .vt-marca-ponto,
+  .vt-opcao[aria-checked="true"] .vt-marca-ponto {
+    width: 7px;
+    height: 7px;
+    background: #f2f2f3;
+  }
+
+  /** Subtítulo de bloco dentro de uma ficha: kicker com fio à direita. */
+  .vt-bloco-titulo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--font-barlow-condensed), system-ui, sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #416180;
+  }
+  .vt-bloco-titulo::after {
+    content: "";
+    height: 1px;
+    flex: 1;
+    background: var(--fio);
+  }
+}

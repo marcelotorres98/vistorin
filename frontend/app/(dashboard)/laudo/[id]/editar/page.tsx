@@ -30,7 +30,7 @@ export default function EditarLaudoPage() {
   if (!template) return <p className="text-ink-secondary">Tipo de laudo desconhecido.</p>;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-[1060px] space-y-6">
       <Link
         href={`/laudo/${id}`}
         className="inline-flex items-center gap-1 text-sm text-ink-secondary hover:text-navy-900"
@@ -38,10 +38,6 @@ export default function EditarLaudoPage() {
         <ChevronLeft className="h-4 w-4" />
         Voltar ao laudo
       </Link>
-      <div>
-        <h1 className="font-display text-2xl font-semibold text-navy-900">Editar laudo</h1>
-        <p className="font-tech text-sm text-ink-muted">{laudo.numeroLaudo}</p>
-      </div>
       <FormularioEtapas template={template} laudoInicial={laudo} />
     </div>
   );

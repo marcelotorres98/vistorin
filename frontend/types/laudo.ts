@@ -97,6 +97,8 @@ export interface CampoTemplate {
   obrigatorio: boolean;
   placeholder?: string;
   ajuda?: string; // Dica para o engenheiro
+  /** Explicação de cada opção (radio), exibida dentro da própria opção. */
+  descricoes?: Record<string, string>;
   /** Faixa válida para campos numéricos — validada inline, não só no submit. */
   min?: number;
   max?: number;

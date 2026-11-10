@@ -61,7 +61,7 @@ export function ListaItens({ id, valor, onChange, placeholder }: Props) {
     <div className="space-y-2">
       {itens.map((item, i) => (
         <div key={i} className="flex items-center gap-2">
-          <span className="w-5 shrink-0 text-right text-xs tabular-nums text-cinza-600">{i + 1}.</span>
+          <span className="w-5 shrink-0 text-right font-display text-[12px] font-semibold tabular-nums text-cinza-600">{i + 1}</span>
           <Input
             id={i === 0 ? id : undefined}
             ref={(el) => {
@@ -85,8 +85,8 @@ export function ListaItens({ id, valor, onChange, placeholder }: Props) {
           <Button
             type="button"
             variant="ghost"
-            size="sm"
-            className="shrink-0 px-2"
+            size="icon"
+            className="shrink-0 text-cinza-600 hover:bg-estado-erro/10 hover:text-estado-erro"
             aria-label={`Remover item ${i + 1}`}
             disabled={itens.length === 1 && !item}
             onClick={() => atualizar(itens.filter((_, j) => j !== i))}

@@ -8,12 +8,14 @@ import { useApi } from "@/lib/useApi";
 import { mensagemDoErro } from "@/lib/api";
 import { uploadFotoVistoria } from "@/lib/cloudinary";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { AutoTextarea } from "@/components/ui/auto-textarea";
 import { LinkPlanos, SeloPlano, temPlano } from "@/components/shared/PlanoGate";
 import { ObservacaoCard } from "./ObservacaoCard";
 import { EncerramentoLaudo } from "./EncerramentoLaudo";
 import { concordar, itemMinusculo, perfilDe, rotuloNumerado } from "@/lib/modalidade";
+import { origensDoTipo } from "@/lib/classificacao";
+import { LayoutEtapa, type ItemIndice } from "./form/LayoutEtapa";
+import { Campo, Secao } from "./form/primitivos";
 
 interface Props {
   observacoes: ObservacaoItem[];
@@ -566,25 +568,121 @@ export function EtapaObservacoes({
     }
   }
 
+  // Índice lateral: cada item com o que falta para o laudo sair.
+  const origensValidas = origensDoTipo(template.tipo) as string[];
+  const indice: ItemIndice[] = [
+    ...observacoes.map((o, i): ItemIndice => {
+      const falta = !(o.texto?.trim() || o.textoEnriquecido?.trim())
+        ? "sem texto"
+        : perfil.grauRisco === "obrigatorio" && !o.criticidade
+          ? perfil.escalaRisco === "prioridade"
+            ? "falta a prioridade"
+            : "falta o grau de risco"
+          : perfil.classificaOrigem && !origensValidas.includes(o.origem ?? "")
+            ? "falta a origem"
+            : perfil.classificaNatureza && !o.natureza
+              ? "falta a natureza"
+              : null;
+      return {
+        id: `anomalia-${o.id}`,
+        titulo: o.titulo?.trim() || rotuloNumerado(perfil, i),
+        estado: falta ? "pendente" : "completo",
+        detalhe: falta ?? undefined,
+      };
+    }),
+    {
+      id: "secao-conclusao",
+      titulo: "Conclusão",
+      numero: "—",
+      estado: conclusao.trim() && !conclusaoDesatualizada ? "completo" : "pendente",
+      detalhe: !conclusao.trim() ? "em branco" : conclusaoDesatualizada ? "desatualizada" : undefined,
+    },
+    { id: "secao-encerramento", titulo: "ART e ressalvas", numero: "—" },
+  ];
+
   return (
-    <div className="space-y-4">
+    <LayoutEtapa indice={indice} titulo={perfil.rotuloItemPlural}>
+      {/* Faixa de resumo da etapa, com as ações de lista sempre no topo. */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border border-fio bg-white px-4 py-3 sm:px-5">
+        <p className="text-[15px] text-tinta">
+          <span className="font-display text-[22px] font-semibold tabular-nums leading-none">{observacoes.length}</span>{" "}
+          {observacoes.length === 1 ? item : itens}
+          {pendentes.length > 0 && (
+            <span className="text-cinza-700">
+              {" "}
+              · {pendentes.length} sem redação técnica
+            </span>
+          )}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {/* Lote só aparece quando há mais de uma pendente — para uma só, o
+              botão da própria ficha resolve. */}
+          {pendentes.length > 1 && (
+            <Button
+              variant="accent"
+              size="sm"
+              onClick={enriquecerTodas}
+              disabled={Boolean(lote)}
+              title={
+                leFotos && pendentesComFoto
+                  ? `Redige ${pendentes.length} ${itens} lendo texto e fotos`
+                  : `Redige ${pendentes.length} ${itens} a partir do texto`
+              }
+            >
+              {lote ? (
+                <>
+                  <Loader2 className="animate-spin" />
+                  Redigindo {lote.feitas}/{lote.total}…
+                </>
+              ) : (
+                <>
+                  <Sparkles />
+                  Redigir todas ({pendentes.length})
+                </>
+              )}
+            </Button>
+          )}
+          <Button variant="outline" size="sm" onClick={adicionar} disabled={Boolean(lote)}>
+            <Plus />
+            Adicionar {item}
+          </Button>
+        </div>
+      </div>
+
+      {/* O que a redação em lote vai (e não vai) ler — sem deixar a pessoa
+          achar que a foto foi vista quando não foi. */}
+      {pendentes.length > 1 && !lote && (
+        <p className="vt-ajuda -mt-3">
+          {leFotos
+            ? pendentesComFoto
+              ? `A redação lê o texto e as fotos de cada ${item} (${pendentesComFoto} com foto; cada uma usa 1 análise de foto do mês).`
+              : `A redação parte do texto de cada ${item}. Com fotos, ela também as lê.`
+            : `A redação parte do texto de cada ${item}.`}{" "}
+          {!leFotos && observacoes.some((o) => fotosDe(o).length) && (
+            <LinkPlanos>No plano Perito, a redação também lê as fotos →</LinkPlanos>
+          )}
+        </p>
+      )}
+      {soFotoSemLeitura.length > 0 && (
+        <p className="-mt-3 text-[13px] text-warning">
+          {soFotoSemLeitura.length === 1 ? `1 ${item} tem` : `${soFotoSemLeitura.length} ${itens} têm`} só
+          foto, sem texto: escreva o que foi observado para {concordar(perfil, "redigi-las", "redigi-los")}.
+        </p>
+      )}
+
       {/*
         Perguntas da redação, reunidas. É o diferencial frente a "jogar as
         fotos num chat": em vez de inventar o que não foi informado, a
-        assistência pergunta — e antes as perguntas ficavam espalhadas, uma
-        ficha de cada vez.
+        assistência pergunta.
       */}
       {totalPerguntas > 0 && (
-        <div
-          ref={painelPerguntas}
-          className="scroll-mt-24 rounded-md border border-fio border-l-[3px] border-l-accent bg-superficie p-4"
-        >
-          <p className="font-display font-semibold text-tinta">
+        <div ref={painelPerguntas} className="scroll-mt-6 border border-fio border-l-[3px] border-l-aco bg-aco-100/60 p-4 sm:p-5">
+          <p className="font-display text-[17px] font-semibold text-tinta">
             {totalPerguntas === 1
               ? "1 pergunta para deixar o laudo mais preciso"
               : `${totalPerguntas} perguntas para deixar o laudo mais preciso`}
           </p>
-          <p className="mt-0.5 text-sm text-cinza-700">
+          <p className="mt-1 text-[14px] text-cinza-800">
             A redação não supõe o que não foi informado — pergunta.{" "}
             {temPlano(plano, "PERITO")
               ? `Responda em cada ${item} e peça para reescrever com as respostas.`
@@ -593,7 +691,7 @@ export function EtapaObservacoes({
           </p>
           <ul className="mt-3 space-y-3">
             {comPerguntas.map(({ o, i }) => (
-              <li key={o.id} className="text-sm">
+              <li key={o.id} className="text-[14px]">
                 <button
                   type="button"
                   onClick={() =>
@@ -601,12 +699,12 @@ export function EtapaObservacoes({
                       .getElementById(`anomalia-${o.id}`)
                       ?.scrollIntoView({ behavior: "smooth", block: "start" })
                   }
-                  className="font-medium text-tinta underline-offset-2 hover:underline"
+                  className="font-medium text-aco-800 underline-offset-2 hover:underline"
                 >
                   {rotuloNumerado(perfil, i)}
                   {o.titulo?.trim() ? ` — ${o.titulo.trim()}` : ""} →
                 </button>
-                <ul className="mt-1 space-y-0.5 text-cinza-700">
+                <ul className="mt-1 space-y-0.5 text-cinza-800">
                   {o.informacoesFaltantes!.map((p, j) => (
                     <li key={j}>• {p}</li>
                   ))}
@@ -636,77 +734,33 @@ export function EtapaObservacoes({
         />
       ))}
 
-      <div className="flex flex-wrap gap-2">
-        <Button variant="outline" className="flex-1" onClick={adicionar} disabled={Boolean(lote)}>
-          <Plus className="h-4 w-4" />
-          Adicionar {item}
-        </Button>
+      <button
+        type="button"
+        onClick={adicionar}
+        disabled={Boolean(lote)}
+        className="flex w-full items-center justify-center gap-2 border border-dashed border-tinta/35 bg-white/60 px-4 py-5 font-display text-[15px] font-semibold tracking-[0.04em] text-aco-800 transition-colors hover:border-aco hover:bg-aco-100"
+      >
+        <Plus className="h-4 w-4" />
+        Adicionar {item}
+      </button>
 
-        {/* Lote só aparece quando há mais de uma pendente — para uma só, o
-            botão do próprio card resolve. */}
-        {pendentes.length > 1 && (
-          <Button
-            variant="accent"
-            onClick={enriquecerTodas}
-            disabled={Boolean(lote)}
-            title={
-              leFotos && pendentesComFoto
-                ? `Redige ${pendentes.length} ${itens} lendo texto e fotos`
-                : `Redige ${pendentes.length} ${itens} a partir do texto`
-            }
-          >
-            {lote ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Redigindo {lote.feitas}/{lote.total}…
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-4 w-4" />
-                Redigir todas ({pendentes.length})
-              </>
-            )}
-          </Button>
-        )}
-      </div>
-
-      {/* O que a redação em lote vai (e não vai) ler — sem deixar a pessoa
-          achar que a foto foi vista quando não foi. */}
-      {pendentes.length > 1 && !lote && (
-        <p className="text-xs text-cinza-700">
-          {leFotos
-            ? pendentesComFoto
-              ? `A redação lê o texto e as fotos de cada ${item} (${pendentesComFoto} com foto; cada uma usa 1 análise de foto do mês).`
-              : `A redação parte do texto de cada ${item}. Com fotos, ela também as lê.`
-            : `A redação parte do texto de cada ${item}.`}{" "}
-          {!leFotos && observacoes.some((o) => fotosDe(o).length) && (
-            <LinkPlanos>No plano Perito, a redação também lê as fotos →</LinkPlanos>
-          )}
-        </p>
-      )}
-      {soFotoSemLeitura.length > 0 && (
-        <p className="text-xs text-warning">
-          {soFotoSemLeitura.length === 1 ? `1 ${item} tem` : `${soFotoSemLeitura.length} ${itens} têm`} só
-          foto, sem texto: escreva o que foi observado para {concordar(perfil, "redigi-las", "redigi-los")}.
-        </p>
-      )}
-
-      <div className="rounded-md border border-fio bg-superficie p-5">
-        <div className="mb-3">
-          <h3 className="font-display font-semibold text-tinta">Conclusão do laudo</h3>
-          <p className="text-sm text-cinza-700">
-            Gerada com base em {concordar(perfil, "todas as", "todos os")} {itens}{" "}
-            {concordar(perfil, "registradas", "registrados")}.
-          </p>
-        </div>
-
+      <Secao
+        id="secao-conclusao"
+        titulo="Conclusão do laudo"
+        descricao={`Parte ${concordar(perfil, "das", "dos")} ${itens} ${concordar(perfil, "registradas", "registrados")}. É a parte mais lida pelo solicitante.`}
+        acoes={
+          !temPlano(plano, "PROFISSIONAL") ? (
+            <SeloPlano planoNecessario="PROFISSIONAL" texto="Redigir conclusão · plano Profissional" />
+          ) : undefined
+        }
+      >
         {conclusaoDesatualizada && (
-          <div className="mb-3 rounded-md border border-amber-300 bg-amber-50 p-3">
-            <p className="flex items-center gap-1.5 text-sm font-medium text-amber-900">
+          <div className="mb-4 border border-amber-300 bg-amber-50 p-3.5">
+            <p className="flex items-center gap-1.5 text-[14px] font-medium text-amber-900">
               <AlertTriangle className="h-4 w-4 shrink-0" />
               A conclusão não reflete mais {concordar(perfil, "as", "os")} {itens}
             </p>
-            <p className="mt-1 text-sm text-amber-900/80">
+            <p className="mt-1 text-[14px] text-amber-900/80">
               Você alterou o texto ou {perfil.escalaRisco === "prioridade" ? "a prioridade" : "o grau de risco"} de{" "}
               {concordar(perfil, "alguma", "algum")} {item} depois de gerar a conclusão.
               Regenere antes de exportar — o laudo não sai enquanto os dois discordarem.
@@ -714,11 +768,11 @@ export function EtapaObservacoes({
             <Button
               variant="accent"
               size="sm"
-              className="mt-2"
+              className="mt-2.5"
               onClick={gerarConclusao}
               disabled={gerandoConclusao}
             >
-              {gerandoConclusao ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+              {gerandoConclusao ? <Loader2 className="animate-spin" /> : <RefreshCw />}
               Regenerar conclusão
             </Button>
           </div>
@@ -727,17 +781,11 @@ export function EtapaObservacoes({
         {/*
           A conclusão é sempre editável — inclusive no gratuito. O que o plano
           define é se ela pode ser REDIGIDA automaticamente. Um laudo sem
-          conclusão não é um laudo; bloquear o campo entregaria documento
-          incompleto a quem está avaliando a ferramenta.
+          conclusão não é um laudo.
         */}
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Label className="text-xs">Texto da conclusão (editável)</Label>
-            {!temPlano(plano, "PROFISSIONAL") && (
-              <SeloPlano planoNecessario="PROFISSIONAL" texto="Redigir conclusão · plano Profissional" />
-            )}
-          </div>
+        <Campo rotulo="Texto da conclusão" htmlFor="conclusao-laudo">
           <AutoTextarea
+            id="conclusao-laudo"
             value={conclusao}
             placeholder={
               temPlano(plano, "PROFISSIONAL")
@@ -749,29 +797,25 @@ export function EtapaObservacoes({
               setConclusao(e.target.value);
             }}
           />
-          {temPlano(plano, "PROFISSIONAL") && (
-            <Button
-              variant={conclusao ? "outline" : "accent"}
-              size="sm"
-              onClick={gerarConclusao}
-              disabled={gerandoConclusao || !observacoes.some((o) => o.texto.trim())}
-            >
-              {gerandoConclusao ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : conclusao ? (
-                <RefreshCw className="h-4 w-4" />
-              ) : (
-                <Sparkles className="h-4 w-4" />
-              )}
-              {gerandoConclusao ? "Redigindo..." : conclusao ? "Regenerar" : "Redigir conclusão"}
-            </Button>
-          )}
-        </div>
-      </div>
+        </Campo>
+        {temPlano(plano, "PROFISSIONAL") && (
+          <Button
+            variant={conclusao ? "outline" : "accent"}
+            className="mt-3"
+            onClick={gerarConclusao}
+            disabled={gerandoConclusao || !observacoes.some((o) => o.texto.trim())}
+          >
+            {gerandoConclusao ? <Loader2 className="animate-spin" /> : conclusao ? <RefreshCw /> : <Sparkles />}
+            {gerandoConclusao ? "Redigindo…" : conclusao ? "Redigir de novo" : "Redigir conclusão"}
+          </Button>
+        )}
+      </Secao>
 
       {/* ART/RRT, constatações documentais e limitações — seções que já iam ao
           PDF a partir de padrões e não tinham onde ser ajustadas. */}
-      <EncerramentoLaudo laudoId={laudoId} />
-    </div>
+      <div id="secao-encerramento" className="scroll-mt-6 space-y-6">
+        <EncerramentoLaudo laudoId={laudoId} />
+      </div>
+    </LayoutEtapa>
   );
 }

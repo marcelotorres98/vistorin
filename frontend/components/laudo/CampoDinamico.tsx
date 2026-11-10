@@ -2,11 +2,7 @@
 
 import type { CampoTemplate } from "@/types/laudo";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { ListaItens } from "./ListaItens";
-import { Checkbox } from "@/components/ui/checkbox";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Select,
   SelectContent,
@@ -14,6 +10,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ListaItens } from "./ListaItens";
+import { Campo, OpcoesLinha, OpcoesMultiplas, Segmentado } from "./form/primitivos";
 
 export type ValorCampo = string | string[];
 
@@ -41,21 +39,37 @@ function erroNumerico(campo: CampoTemplate, valor: ValorCampo | undefined): stri
   return null;
 }
 
+/**
+ * Poucas opções curtas cabem lado a lado, em segmentos; opções longas (ou com
+ * explicação depois do travessão) viram linhas, uma por opção.
+ */
+export function radioEmSegmentos(opcoes: string[] = []): boolean {
+  return opcoes.length <= 4 && opcoes.every((o) => o.length <= 22);
+}
+
+/** Campo que ocupa a linha inteira da grade de duas colunas. */
+export function campoLargo(campo: CampoTemplate): boolean {
+  if (campo.tipo === "textarea" || campo.tipo === "multiselect" || campo.tipo === "lista") return true;
+  return campo.tipo === "radio" && !radioEmSegmentos(campo.opcoes);
+}
+
 export function CampoDinamico({ campo, valor, onChange }: Props) {
   const idDom = `campo-${campo.id}`;
   const erro = erroNumerico(campo, valor);
+  const texto = typeof valor === "string" ? valor : "";
 
   return (
-    <div className="space-y-2">
-      <Label htmlFor={idDom}>
-        {campo.label}
-        {campo.obrigatorio && <span className="ml-0.5 text-destructive">*</span>}
-      </Label>
-
+    <Campo
+      rotulo={campo.label}
+      htmlFor={idDom}
+      obrigatorio={campo.obrigatorio}
+      ajuda={campo.ajuda}
+      erro={erro}
+    >
       {campo.tipo === "texto" && (
         <Input
           id={idDom}
-          value={(valor as string) ?? ""}
+          value={texto}
           placeholder={campo.placeholder}
           onChange={(e) => onChange(e.target.value)}
         />
@@ -69,8 +83,7 @@ export function CampoDinamico({ campo, valor, onChange }: Props) {
           min={campo.min}
           max={campo.max}
           aria-invalid={erro ? true : undefined}
-          className={erro ? "border-destructive focus-visible:ring-destructive" : undefined}
-          value={(valor as string) ?? ""}
+          value={texto}
           placeholder={campo.placeholder}
           onChange={(e) => onChange(e.target.value)}
         />
@@ -79,7 +92,7 @@ export function CampoDinamico({ campo, valor, onChange }: Props) {
       {campo.tipo === "textarea" && (
         <Textarea
           id={idDom}
-          value={(valor as string) ?? ""}
+          value={texto}
           placeholder={campo.placeholder}
           onChange={(e) => onChange(e.target.value)}
         />
@@ -95,9 +108,9 @@ export function CampoDinamico({ campo, valor, onChange }: Props) {
       )}
 
       {campo.tipo === "select" && (
-        <Select value={(valor as string) ?? ""} onValueChange={onChange}>
+        <Select value={texto} onValueChange={onChange}>
           <SelectTrigger id={idDom}>
-            <SelectValue placeholder={campo.placeholder ?? "Selecione..."} />
+            <SelectValue placeholder={campo.placeholder ?? "Selecione…"} />
           </SelectTrigger>
           <SelectContent>
             {campo.opcoes?.map((opcao) => (
@@ -109,55 +122,28 @@ export function CampoDinamico({ campo, valor, onChange }: Props) {
         </Select>
       )}
 
-      {campo.tipo === "radio" && (
-        <RadioGroup
-          value={(valor as string) ?? ""}
-          onValueChange={onChange}
-          className="gap-2 pt-1"
-        >
-          {campo.opcoes?.map((opcao) => (
-            <div key={opcao} className="flex items-center gap-2">
-              <RadioGroupItem value={opcao} id={`${idDom}-${opcao}`} />
-              <Label htmlFor={`${idDom}-${opcao}`} className="font-normal">
-                {opcao}
-              </Label>
-            </div>
-          ))}
-        </RadioGroup>
-      )}
+      {campo.tipo === "radio" &&
+        (radioEmSegmentos(campo.opcoes) ? (
+          <Segmentado id={idDom} valor={texto} opcoes={campo.opcoes ?? []} onChange={onChange} />
+        ) : (
+          <OpcoesLinha
+            id={idDom}
+            valor={texto}
+            opcoes={campo.opcoes ?? []}
+            onChange={onChange}
+            descricoes={campo.descricoes}
+            colunas={(campo.opcoes?.length ?? 0) > 3 ? 2 : 1}
+          />
+        ))}
 
       {campo.tipo === "multiselect" && (
-        <div className="grid gap-2 pt-1 sm:grid-cols-2">
-          {campo.opcoes?.map((opcao) => {
-            const selecionados = Array.isArray(valor) ? valor : [];
-            const marcado = selecionados.includes(opcao);
-            return (
-              <div key={opcao} className="flex items-center gap-2">
-                <Checkbox
-                  id={`${idDom}-${opcao}`}
-                  checked={marcado}
-                  onCheckedChange={(checked) => {
-                    onChange(
-                      checked
-                        ? [...selecionados, opcao]
-                        : selecionados.filter((o) => o !== opcao),
-                    );
-                  }}
-                />
-                <Label htmlFor={`${idDom}-${opcao}`} className="font-normal">
-                  {opcao}
-                </Label>
-              </div>
-            );
-          })}
-        </div>
+        <OpcoesMultiplas
+          id={idDom}
+          valores={Array.isArray(valor) ? valor : []}
+          opcoes={campo.opcoes ?? []}
+          onChange={onChange}
+        />
       )}
-
-      {erro ? (
-        <p className="text-xs font-medium text-destructive">{erro}</p>
-      ) : (
-        campo.ajuda && <p className="text-xs text-muted-foreground">{campo.ajuda}</p>
-      )}
-    </div>
+    </Campo>
   );
 }

@@ -49,8 +49,15 @@ export const inspecaoPredial: Template = {
         "Nível 3 — alta complexidade",
       ],
       obrigatorio: true,
-      ajuda:
-        "Classifica a INSPEÇÃO, não o risco. Norma IBAPE (2012), item 6.1. Nível 1: baixa complexidade técnica, planos de manutenção simples ou inexistentes, uma especialidade. Nível 2: média complexidade, vários pavimentos, serviços terceirizados, uma ou mais especialidades. Nível 3: alta complexidade, sistemas automatizados, plano de manutenção conforme NBR 5674, mais de uma especialidade.",
+      descricoes: {
+        "Nível 1 — baixa complexidade":
+          "Planos de manutenção simples ou inexistentes; uma especialidade.",
+        "Nível 2 — média complexidade":
+          "Vários pavimentos, serviços terceirizados; uma ou mais especialidades.",
+        "Nível 3 — alta complexidade":
+          "Sistemas automatizados, plano de manutenção conforme a NBR 5674; mais de uma especialidade.",
+      },
+      ajuda: "Classifica a INSPEÇÃO, não o risco. Norma IBAPE (2012), item 6.1.",
     },
     {
       id: "nivelJustificativa",

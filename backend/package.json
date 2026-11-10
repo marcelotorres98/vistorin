@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "tsx watch src/index.ts",
+    "dev:simples": "tsx src/index.ts",
     "postinstall": "node -e \"if(process.env.RENDER||process.env.NODE_ENV==='production'){require('child_process').execSync('npx puppeteer browsers install chrome',{stdio:'inherit'})}\"",
     "test": "tsx --test src/**/__tests__/*.test.ts",
     "build": "prisma generate && tsc",

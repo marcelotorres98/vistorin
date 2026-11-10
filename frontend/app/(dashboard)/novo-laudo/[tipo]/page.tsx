@@ -14,7 +14,7 @@ export default function NovoLaudoTipoPage({
   if (!template) notFound();
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-[1060px] space-y-6">
       <Link
         href="/novo-laudo"
         className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-navy"

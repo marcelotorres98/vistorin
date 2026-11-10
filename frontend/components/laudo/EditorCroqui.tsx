@@ -203,13 +203,13 @@ export function EditorCroqui({ valor, onChange, enderecoImovel, coordsImovel, en
 
   if (!croqui) {
     return (
-      <div className="rounded-md border border-dashed border-fio bg-superficie p-4 text-sm">
-        <p className="font-medium text-tinta">Croqui de localização</p>
-        <p className="mt-1 text-cinza-700">
+      <div className="border border-dashed border-tinta/35 bg-papel/50 p-4 sm:p-5">
+        <p className="vt-rotulo">Croqui de localização</p>
+        <p className="vt-ajuda mt-2">
           A norma do IBAPE/SP pede o imóvel vistoriado (V) e a obra (O) no mesmo mapa. Abra o mapa e
           posicione os dois pontos: o laudo sai com o mesmo enquadramento.
         </p>
-        <Button type="button" variant="outline" size="sm" className="mt-3" onClick={montar} disabled={montando}>
+        <Button type="button" variant="outline" className="mt-3 bg-white" onClick={montar} disabled={montando}>
           {montando ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           Montar croqui no mapa
         </Button>
@@ -250,7 +250,7 @@ export function EditorCroqui({ valor, onChange, enderecoImovel, coordsImovel, en
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-medium text-tinta">Croqui de localização</p>
+        <p className="vt-rotulo">Croqui de localização</p>
         <div className="flex flex-wrap items-center gap-1.5">
           {(["v", "o"] as const).map((m) => (
             <Button
@@ -279,7 +279,7 @@ export function EditorCroqui({ valor, onChange, enderecoImovel, coordsImovel, en
       <div
         ref={caixa}
         className={cn(
-          "relative w-full touch-none select-none overflow-hidden rounded-md border border-fio bg-slate-100",
+          "relative w-full touch-none select-none overflow-hidden border border-tinta/30 bg-papel",
           arraste ? "cursor-grabbing" : "cursor-crosshair",
         )}
         style={{ aspectRatio: `${LARGURA} / ${ALTURA}` }}
@@ -315,7 +315,7 @@ export function EditorCroqui({ valor, onChange, enderecoImovel, coordsImovel, en
         )}
       </div>
 
-      <p className="text-xs text-cinza-700">
+      <p className="vt-ajuda">
         Arraste para mover o mapa, use − e + para o zoom e clique para posicionar{" "}
         <strong>{ROTULO[modo]}</strong>.{" "}
         {!croqui.v || !croqui.o

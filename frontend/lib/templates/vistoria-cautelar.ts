@@ -24,8 +24,16 @@ export const vistoriaCautelar: Template = {
         "Nível 3 — externa e interna, com cobertura e entorno",
       ],
       obrigatorio: true,
+      descricoes: {
+        "Nível 1 — externa":
+          "Só caracterizações externas. Para acesso limitado ou obras extensas de baixo impacto.",
+        "Nível 2 — externa e interna":
+          "Tipologia, padrão construtivo (pisos, paredes, forros, esquadrias, fachadas), estado de conservação e anomalias.",
+        "Nível 3 — externa e interna, com cobertura e entorno":
+          "O nível 2 mais fachadas, coberturas, telhados, águas pluviais, pisos externos, vegetação e cursos d'água.",
+      },
       ajuda:
-        "Norma de Vistoria Cautelar de Vizinhança do IBAPE/SP (2025), item 5. Nível 1: só caracterizações externas, para acesso limitado ou obras extensas de baixo impacto. Nível 2: externa e interna, com tipologia, padrão construtivo (pisos, paredes, forros, esquadrias, fachadas), estado de conservação e anomalias. Nível 3: o nível 2 mais fachadas, coberturas, telhados, águas pluviais, pisos externos, vegetação e cursos d'água. Registre ao menos uma foto de cada ambiente, mesmo sem anomalias.",
+        "Norma de Vistoria Cautelar de Vizinhança do IBAPE/SP (2025), item 5. Registre ao menos uma foto de cada ambiente, mesmo sem anomalias.",
     },
     {
       id: "imovelVistoriado",

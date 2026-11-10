@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Check } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import type { LaudoDB, ObservacaoItem, Plano, Template } from "@/types/laudo";
 import { TIPO_PARA_ENUM } from "@/lib/templates";
 import { perfilDe, type PerfilLaudo } from "@/lib/modalidade";
@@ -11,7 +11,6 @@ import { useApi } from "@/lib/useApi";
 import { usePerfil } from "@/lib/usePerfil";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Blueprint } from "@/components/ui/blueprint";
 import { EtapaDados, type DadosGeraisForm, type MapaForm } from "./EtapaDados";
 import { EtapaEspecifica } from "./EtapaEspecifica";
 import { EditorCroqui } from "./EditorCroqui";
@@ -386,7 +385,25 @@ export function FormularioEtapas({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="vt-form space-y-6">
+      {/* Cabeçalho do formulário: o tipo de laudo e, na edição, o número. */}
+      <div className="flex items-center gap-3.5">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center bg-aco-900">
+          <IconeLaudo tipo={template.tipo} className="h-5 w-5 text-papel" />
+        </span>
+        <div className="min-w-0">
+          <p className="kicker">
+            {editando ? "Editando" : "Novo laudo"}
+            {laudoInicial?.numeroLaudo && (
+              <span className="font-tech ml-2 text-aco-700">{laudoInicial.numeroLaudo}</span>
+            )}
+          </p>
+          <h1 className="mt-1.5 font-display text-[28px] font-semibold leading-none tracking-[-0.015em] text-tinta">
+            {template.nome}
+          </h1>
+        </div>
+      </div>
+
       {/* Plano não confirmado: diz isso em vez de mostrar o formulário do
           Gratuito a quem é assinante. A busca se repete sozinha. */}
       {!perfil && (perfilFalhou || perfilDemorando) && (
@@ -403,112 +420,122 @@ export function FormularioEtapas({
         onIr={irPara}
       />
 
-      <Blueprint className="bg-white">
-        <div className="flex items-center gap-3 border-b border-fio px-5 py-4 sm:px-7">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center bg-aco-900">
-            <IconeLaudo tipo={template.tipo} className="h-5 w-5 text-papel" />
-          </span>
-          <h2 className="font-display text-[21px] font-semibold leading-none text-tinta">
-            {template.nome}
-          </h2>
-        </div>
-        <div className="px-5 py-6 sm:px-7 sm:py-7">
-          {passo === 0 && (
-            <EtapaDados
-              dados={dados}
-              onChange={atualizarDado}
-              plano={plano}
-              planoConfirmado={Boolean(perfil)}
-              mapa={mapa}
-              onMapaChange={setMapa}
-              // Fica com as respostas do laudo: entra no registro da emissão
-              // sem mudar o banco (backend: complementoDoEndereco).
-              complemento={typeof respostas.complemento === "string" ? respostas.complemento : ""}
-              onComplementoChange={(v) => atualizarResposta("complemento", v)}
-            />
-          )}
-          {passo === 1 && (
-            <EtapaEspecifica
-              campos={template.campos}
-              respostas={respostas}
-              onChange={atualizarResposta}
-              // Cautelar: o croqui (V e O) logo depois do endereço da obra.
-              depoisDoCampo={(id) =>
-                template.tipo === "vistoria-cautelar" && id === "enderecoObra" ? (
-                  <EditorCroqui
-                    valor={typeof respostas.croqui === "string" ? respostas.croqui : undefined}
-                    onChange={(v) => atualizarResposta("croqui", v)}
-                    enderecoImovel={dados.endereco}
-                    coordsImovel={
-                      mapa.latitude != null && mapa.longitude != null
-                        ? { lat: mapa.latitude, lng: mapa.longitude }
-                        : null
-                    }
-                    enderecoObra={typeof respostas.enderecoObra === "string" ? respostas.enderecoObra : ""}
-                  />
-                ) : null
-              }
-            />
-          )}
-          {passo === 2 && (
-            <EtapaObservacoes
-              observacoes={observacoes}
-              plano={plano}
-              template={template}
-              laudoId={laudoId}
-              conclusaoInicial={laudoInicial?.conteudoGerado?.conclusao ?? ""}
-              onChange={setObservacoes}
-            />
-          )}
-        </div>
-      </Blueprint>
+      <div className="pt-1">
+        {passo === 0 && (
+          <EtapaDados
+            dados={dados}
+            onChange={atualizarDado}
+            plano={plano}
+            planoConfirmado={Boolean(perfil)}
+            mapa={mapa}
+            onMapaChange={setMapa}
+            // Fica com as respostas do laudo: entra no registro da emissão
+            // sem mudar o banco (backend: complementoDoEndereco).
+            complemento={typeof respostas.complemento === "string" ? respostas.complemento : ""}
+            onComplementoChange={(v) => atualizarResposta("complemento", v)}
+          />
+        )}
+        {passo === 1 && (
+          <EtapaEspecifica
+            tipo={template.tipo}
+            campos={template.campos}
+            respostas={respostas}
+            onChange={atualizarResposta}
+            // Cautelar: o croqui (V e O) logo depois do endereço da obra.
+            depoisDoCampo={(id) =>
+              template.tipo === "vistoria-cautelar" && id === "enderecoObra" ? (
+                <EditorCroqui
+                  valor={typeof respostas.croqui === "string" ? respostas.croqui : undefined}
+                  onChange={(v) => atualizarResposta("croqui", v)}
+                  enderecoImovel={dados.endereco}
+                  coordsImovel={
+                    mapa.latitude != null && mapa.longitude != null
+                      ? { lat: mapa.latitude, lng: mapa.longitude }
+                      : null
+                  }
+                  enderecoObra={typeof respostas.enderecoObra === "string" ? respostas.enderecoObra : ""}
+                />
+              ) : null
+            }
+          />
+        )}
+        {passo === 2 && (
+          <EtapaObservacoes
+            observacoes={observacoes}
+            plano={plano}
+            template={template}
+            laudoId={laudoId}
+            conclusaoInicial={laudoInicial?.conteudoGerado?.conclusao ?? ""}
+            onChange={setObservacoes}
+          />
+        )}
+      </div>
 
-      {/* Rodapé de ações sobre fio grosso, com o aviso de salvamento no meio. */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-fio-forte pt-5">
-        <Button
-          variant="outline"
-          onClick={() => setPasso((p) => Math.max(p - 1, 0))}
-          disabled={passo === 0 || salvando}
-        >
-          Voltar
-        </Button>
-
-        {/* Estado REAL do salvamento — nunca afirmar o que não aconteceu. */}
-        <span
-          role="status"
-          aria-live="polite"
-          className={cn(
-            "order-last w-full text-center text-[13px] sm:order-none sm:w-auto",
-            autosave === "erro" || autosave === "invalido" ? "font-medium text-danger" : "text-cinza-600",
-          )}
-        >
-          {!laudoId
-            ? "Clique em “Próximo” para criar o rascunho"
-            : autosave === "pendente" || autosave === "salvando"
-              ? "Salvando…"
-              : autosave === "erro"
-                ? "Sem conexão com o servidor — tentando salvar de novo automaticamente"
-                : autosave === "invalido"
-                  ? "Não foi possível salvar — confira os dados e clique em “Salvar rascunho”"
-                : autosave === "salvo"
-                  ? "Alterações salvas"
-                  : "Salvamento automático ativo"}
-        </span>
-
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={salvarRascunho} disabled={salvando}>
-            Salvar rascunho
+      {/* Barra de ações presa ao rodapé da janela: num formulário longo, o
+          "Próximo" e o estado do salvamento ficam sempre à vista. */}
+      <div className="sticky bottom-0 z-20 -mx-5 border-t border-fio-forte bg-papel/95 px-5 py-3 backdrop-blur md:-mx-8 md:px-8 lg:mx-0 lg:px-0">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <Button
+            variant="outline"
+            onClick={() => setPasso((p) => Math.max(p - 1, 0))}
+            disabled={passo === 0 || salvando}
+          >
+            <ChevronLeft />
+            Voltar
           </Button>
-          {passo < 2 && (
-            <Button variant="accent" onClick={avancar} disabled={salvando}>
-              {passo === 0 ? "Próximo — campos específicos" : `Próximo — ${passos[2].toLowerCase()}`}
+
+          {/* Estado REAL do salvamento — nunca afirmar o que não aconteceu. */}
+          <span
+            role="status"
+            aria-live="polite"
+            className={cn(
+              "order-last flex w-full items-center justify-center gap-2 text-[13px] sm:order-none sm:w-auto",
+              autosave === "erro" || autosave === "invalido" ? "font-medium text-danger" : "text-cinza-700",
+            )}
+          >
+            <span
+              aria-hidden
+              className={cn(
+                "h-1.5 w-1.5 shrink-0",
+                !laudoId
+                  ? "bg-cinza-400"
+                  : autosave === "erro" || autosave === "invalido"
+                    ? "bg-estado-erro"
+                    : autosave === "pendente" || autosave === "salvando"
+                      ? "animate-pulse bg-estado-rascunho"
+                      : "bg-estado-gerado",
+              )}
+            />
+            {!laudoId
+              ? "O rascunho é criado ao avançar"
+              : autosave === "pendente" || autosave === "salvando"
+                ? "Salvando…"
+                : autosave === "erro"
+                  ? "Sem conexão com o servidor — tentando salvar de novo automaticamente"
+                  : autosave === "invalido"
+                    ? "Não foi possível salvar — confira os dados e clique em “Salvar rascunho”"
+                    : autosave === "salvo"
+                      ? "Alterações salvas"
+                      : "Salvamento automático ativo"}
+          </span>
+
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={salvarRascunho} disabled={salvando}>
+              Salvar rascunho
             </Button>
-          )}
-          {passo === 2 && (
-            <Button variant="accent" onClick={finalizar} disabled={salvando}>
-              {editando ? "Salvar alterações" : "Salvar e gerar PDF"}
-            </Button>
-          )}
+            {passo < 2 && (
+              <Button variant="accent" onClick={avancar} disabled={salvando}>
+                {passo === 0 ? "Próximo: campos específicos" : `Próximo: ${passos[2].toLowerCase()}`}
+                <ChevronRight />
+              </Button>
+            )}
+            {passo === 2 && (
+              <Button variant="accent" onClick={finalizar} disabled={salvando}>
+                {editando ? "Salvar alterações" : "Salvar e gerar PDF"}
+                <ChevronRight />
+              </Button>
+            )}
+          </div>
         </div>
       </div>
     </div>
