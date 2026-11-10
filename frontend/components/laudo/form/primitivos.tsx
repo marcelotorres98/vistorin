@@ -255,6 +255,21 @@ export function OpcoesMultiplas({
   onChange: (v: string[]) => void;
 }) {
   const todas = opcoes.length > 5;
+
+  // "Outros": o que foi marcado e não está na lista. Vai para o laudo como
+  // qualquer outro item (o valor gravado é o próprio texto); mais de um se
+  // separa com ponto e vírgula.
+  const separar = (t: string) => t.split(";").map((x) => x.trim()).filter(Boolean);
+  const daLista = valores.filter((v) => opcoes.includes(v));
+  const outros = valores.filter((v) => !opcoes.includes(v));
+  const [textoOutros, setTextoOutros] = useState(outros.join("; "));
+  const [outrosAberto, setOutrosAberto] = useState(outros.length > 0);
+  // Valor mudou por fora (laudo carregado, "Limpar"): acompanha.
+  if (separar(textoOutros).join("|") !== outros.join("|")) {
+    setTextoOutros(outros.join("; "));
+    if (outros.length > 0 && !outrosAberto) setOutrosAberto(true);
+  }
+
   return (
     <div id={id} role="group" className="space-y-2">
       <div className="grid gap-2 sm:grid-cols-2">
@@ -274,6 +289,37 @@ export function OpcoesMultiplas({
             </button>
           );
         })}
+
+        {/* Sempre por último: o que a lista não previu. */}
+        <div className={cn("flex flex-col gap-2 sm:flex-row", outrosAberto && "sm:col-span-2")}>
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={outrosAberto}
+            onClick={() => {
+              if (outrosAberto) onChange(daLista);
+              setOutrosAberto(!outrosAberto);
+            }}
+            className={cn("vt-opcao", outrosAberto && "sm:w-auto sm:shrink-0")}
+          >
+            <span className="vt-marca">{outrosAberto && <Check className="h-3 w-3" strokeWidth={3.5} />}</span>
+            <span>Outros</span>
+          </button>
+          {outrosAberto && (
+            <input
+              type="text"
+              autoFocus={outros.length === 0}
+              aria-label="Outros — descreva"
+              value={textoOutros}
+              placeholder="Descreva (separe mais de um com ponto e vírgula)"
+              onChange={(e) => {
+                setTextoOutros(e.target.value);
+                onChange([...daLista, ...separar(e.target.value)]);
+              }}
+              className="min-w-0 flex-1"
+            />
+          )}
+        </div>
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-cinza-700">
         <span>
@@ -283,8 +329,8 @@ export function OpcoesMultiplas({
               ? "1 selecionado"
               : `${valores.length} selecionados`}
         </span>
-        {todas && valores.length < opcoes.length && (
-          <button type="button" onClick={() => onChange([...opcoes])} className="font-medium text-aco-700 hover:underline">
+        {todas && daLista.length < opcoes.length && (
+          <button type="button" onClick={() => onChange([...opcoes, ...outros])} className="font-medium text-aco-700 hover:underline">
             Marcar todos
           </button>
         )}
