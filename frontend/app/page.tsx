@@ -38,25 +38,25 @@ const PASSOS = [
     n: "01",
     t: "Preencha os dados da vistoria",
     d: "Solicitante, endereço com mapa de localização, data e os campos técnicos do tipo de laudo — na inspeção predial, o nível de inspeção, os sistemas inspecionados e os documentos solicitados e disponibilizados.",
-    img: { src: "/como-funciona/como-funciona-dados.webp", w: 720, h: 684, alt: "Tela de dados gerais do laudo, com cliente, endereço localizado no mapa e data da vistoria" },
+    img: { src: "/como-funciona/como-funciona-dados.webp", w: 836, h: 869, alt: "Etapa de dados gerais do laudo: solicitante, endereço do imóvel com complemento e a localização no mapa" },
   },
   {
     n: "02",
     t: "Anote em campo, do seu jeito",
     d: "Descreva a anomalia como você falaria, informe o local e anexe a foto. Funciona no navegador do celular, durante a vistoria.",
-    img: { src: "/como-funciona/como-funciona-anotacao.webp", w: 662, h: 772, alt: "Ficha de anomalia com a anotação de campo informal, o local, o sistema e a foto anexada" },
+    img: { src: "/como-funciona/como-funciona-anotacao.webp", w: 836, h: 836, alt: "Ficha de anomalia com a anotação de campo informal, o local, o sistema, a extensão e a foto anexada com data e hora" },
   },
   {
     n: "03",
     t: "A assistência redige. Você revisa.",
     d: "Na inspeção predial e no laudo de patologias, o texto volta com diagnóstico e recomendação — e, no plano Perito, a hipótese de causa, lendo também a foto. Nas vistorias de constatação, só o fato, sem causa nem reparo. Quando falta informação, a IA pergunta em vez de supor. A classificação (prioridade ou grau de risco) é sempre sua.",
-    img: { src: "/como-funciona/como-funciona-redacao.webp", w: 620, h: 672, alt: "Resultado técnico redigido de uma anomalia de inspeção predial: texto técnico, diagnóstico, hipótese de causa, recomendação e a prioridade definida pelo engenheiro" },
+    img: { src: "/como-funciona/como-funciona-redacao.webp", w: 836, h: 1100, alt: "Redação técnica de uma anomalia de inspeção predial: constatação, diagnóstico, hipótese de causa, recomendação, e a prioridade e a origem definidas pelo engenheiro" },
   },
   {
     n: "04",
     t: "O PDF sai pronto para assinar",
     d: "Cada anomalia vira uma ficha numerada com foto e legenda. O documento traz quadro-resumo, plano de prioridades, conclusão, ressalvas e condições limitantes e o seu registro CREA/CAU.",
-    img: { src: "/como-funciona/como-funciona-pdf.webp", w: 1100, h: 877, alt: "Ficha da anomalia no PDF, com constatação, diagnóstico, hipótese de causa, recomendação e a foto com legenda numerada" },
+    img: { src: "/como-funciona/como-funciona-pdf.webp", w: 700, h: 693, alt: "Ficha da anomalia no PDF, com constatação, diagnóstico, hipótese de causa, origem, recomendação, prioridade e a foto com legenda numerada e data" },
   },
 ];
 
