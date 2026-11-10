@@ -9,7 +9,7 @@ import { evento, PRECO_PLANO } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { TabelaPlanos } from "@/components/shared/TabelaPlanos";
-import { PARA_QUEM, RECURSOS_PLANO } from "@/lib/planos";
+import { DESTAQUE_PLANO, PARA_QUEM, RECURSOS_PLANO } from "@/lib/planos";
 
 const PLANOS: {
   id: Plano;
@@ -175,6 +175,11 @@ export default function PlanosPage() {
               <span className="text-base text-cinza-600">{p.periodo}</span>
             </p>
             <p className="mt-2 text-[13px] leading-snug text-cinza-700">{PARA_QUEM[idx]}</p>
+            {DESTAQUE_PLANO[idx] && (
+              <p className="mt-4 border-l-4 border-l-aco bg-aco-100 px-3 py-2.5 text-[13.5px] font-medium leading-snug text-aco-900">
+                {DESTAQUE_PLANO[idx]}
+              </p>
+            )}
             <ul className="mt-5 flex-1 space-y-2.5 text-sm text-cinza-700">
               {p.recursos.map((r) => (
                 <li key={r} className="flex items-start gap-2">

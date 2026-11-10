@@ -6,7 +6,9 @@ import { LockupVistorin, MarcaVistorin } from "@/components/shared/Marca";
 import { Blueprint } from "@/components/ui/blueprint";
 import { ContatoRodape, REDES } from "@/components/shared/PublicoHeader";
 import { TabelaPlanos } from "@/components/shared/TabelaPlanos";
-import { PARA_QUEM, RECURSOS_PLANO } from "@/lib/planos";
+import { DESTAQUE_PLANO, PARA_QUEM, RECURSOS_PLANO } from "@/lib/planos";
+import { SecaoBaseNormativa } from "@/components/shared/BaseNormativa";
+import { DestaqueFoto } from "@/components/shared/DestaqueFoto";
 import { VideoYoutube } from "@/components/shared/VideoYoutube";
 
 /* Vídeo de demonstração no YouTube (canal do Vistorin). A capa é local para a
@@ -112,8 +114,12 @@ const PLANOS = [
 
 const FAQ = [
   {
+    q: "O Vistorin é só um gerador de texto com IA?",
+    a: "Não. É uma ferramenta de elaboração de laudos construída sobre as normas técnicas — ABNT NBR 13752:2024, ABNT NBR 16747:2020, as normas de inspeção predial e de vistoria cautelar do IBAPE (2025), NBR 5674, NBR 14037 e a Lei do Inquilinato. A estrutura de cada modelo, os itens mínimos, as classificações e as ressalvas vêm dessas normas; a inteligência artificial só ajuda a redigir, dentro dessas regras.",
+  },
+  {
     q: "O laudo é gerado por inteligência artificial?",
-    a: "Não. Você descreve o que observou em campo; a ferramenta eleva a redação técnica e organiza o documento. A classificação — prioridade na inspeção predial, grau de risco no laudo de patologias — é sempre sua; a assistência automática não classifica risco nem prioridade. Cada item é revisado e aprovado por você antes de entrar no laudo.",
+    a: "Não. Você descreve o que observou em campo — ou envia a foto, no plano Perito; a ferramenta eleva a redação técnica e organiza o documento. A classificação — prioridade na inspeção predial, grau de risco no laudo de patologias — é sempre sua; a assistência automática não classifica risco nem prioridade. Cada item é revisado e aprovado por você antes de entrar no laudo.",
   },
   {
     q: "De quem é a responsabilidade técnica pelo documento?",
@@ -239,8 +245,9 @@ export default function LandingPage() {
               em 15 minutos.
             </h1>
             <p className="mt-6 max-w-[42ch] text-[16px] leading-[1.6] text-aco-200 lg:text-[18px]">
-              Estrutura técnica, linguagem correta e um PDF pronto para assinar — com registro
-              fotográfico nas fichas, mapa de localização e o seu registro CREA/CAU no documento.
+              Uma ferramenta completa para laudos técnicos, construída sobre as normas — não um
+              gerador de texto. Fotografe a anomalia, revise a ficha e assine o PDF com o seu
+              registro CREA/CAU.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
@@ -260,7 +267,7 @@ export default function LandingPage() {
             {/* Régua de especificação */}
             <dl className="mt-[26px] flex flex-wrap gap-9 border-t border-papel/20 pt-[26px]">
               {[
-                ["Normas", "NBR 13752 · 16747"],
+                ["Normas", "NBR 13752 · 16747 · IBAPE"],
                 ["Registro", "CREA / CAU"],
                 ["Saída", "PDF e DOCX"],
               ].map(([r, v]) => (
@@ -277,6 +284,12 @@ export default function LandingPage() {
           <PecaDocumento />
         </div>
       </section>
+
+      {/* ── 2b. Preencher pela foto — o que mais economiza tempo ───────── */}
+      <DestaqueFoto />
+
+      {/* ── 2c. Base normativa — não é "jogar na IA" ─────────────────── */}
+      <SecaoBaseNormativa />
 
       {/* ── 3. Responsabilidade técnica ──────────────────────────────── */}
       <section className="mx-auto grid max-w-[1280px] items-start gap-12 px-6 py-16 lg:grid-cols-2 lg:gap-16 lg:px-gutter-landing lg:py-[84px]">
@@ -329,59 +342,6 @@ export default function LandingPage() {
             </Blueprint>
           ))}
         </div>
-      </section>
-
-      {/* ── 4b. Preencher pela foto (Perito) ─────────────────────────── */}
-      <section className="mx-auto max-w-[1280px] px-6 pb-16 lg:px-gutter-landing lg:pb-[84px]">
-        <Blueprint
-          cantos="todos"
-          faixa
-          className="grid gap-8 bg-white px-7 py-9 lg:grid-cols-[1.1fr_.9fr] lg:items-center lg:px-10 lg:py-11"
-        >
-          <div>
-            <p className="mb-4 flex flex-wrap items-center gap-2.5">
-              <span className="kicker text-aco-700">Exclusivo do plano Perito</span>
-              <span className="inline-flex items-center gap-1.5 border border-estado-plano/50 bg-estado-plano/[0.1] px-2.5 py-1 font-display text-[10px] uppercase tracking-[0.14em] text-aco-900">
-                <span aria-hidden className="h-1.5 w-1.5 bg-estado-plano" />
-                Novo
-              </span>
-            </p>
-            <h2 className="font-display text-[32px] font-semibold tracking-[-0.02em] text-tinta lg:text-[42px]">
-              Fotografe a anomalia.
-              <br />
-              A ficha vem preenchida.
-            </h2>
-            <p className="mt-5 max-w-[52ch] text-[16px] leading-[1.65] text-cinza-800">
-              No plano Perito, a foto da vistoria é lida e devolve a ficha preenchida: título,
-              legenda, constatação e sistema — e, na inspeção predial e no laudo de patologias,
-              também diagnóstico, hipótese/causa provável e recomendação. Você revisa, corrige o
-              que for preciso e define a prioridade ou o grau de risco — que continua sendo
-              decisão sua, em qualquer plano.
-            </p>
-          </div>
-
-          {/* Anatomia do que a leitura devolve — os campos, não uma foto. */}
-          <ul className="grid gap-px border border-fio bg-fio sm:grid-cols-2">
-            {[
-              "Título",
-              "Legenda da figura",
-              "Constatação",
-              "Diagnóstico",
-              "Hipótese de causa / causa provável",
-              "Recomendação",
-              "Sistema e ambiente",
-              "Extensão",
-            ].map((c) => (
-              <li key={c} className="bg-papel px-4 py-3 text-[14px] text-cinza-800">
-                {c}
-              </li>
-            ))}
-            <li className="bg-superficie px-4 py-3 text-[13px] text-cinza-700 sm:col-span-2">
-              <strong className="font-semibold text-tinta">Prioridade ou grau de risco:</strong>{" "}
-              sempre seu. A leitura da imagem não classifica risco nem prioridade.
-            </li>
-          </ul>
-        </Blueprint>
       </section>
 
       {/* ── 5. Como funciona ─────────────────────────────────────────── */}
@@ -525,6 +485,11 @@ export default function LandingPage() {
                     <span className="ml-1 text-[16px] font-normal text-cinza-600">{p.periodo}</span>
                   </p>
                   <p className="-mt-2 text-[14px] leading-snug text-cinza-700">{PARA_QUEM[idx]}</p>
+                  {DESTAQUE_PLANO[idx] && (
+                    <p className="border-l-4 border-l-aco bg-aco-100 px-3.5 py-3 text-[14px] font-medium leading-snug text-aco-900">
+                      {DESTAQUE_PLANO[idx]}
+                    </p>
+                  )}
                   <ul className="flex-1 space-y-2.5 text-[15px] text-cinza-800">
                     {p.recursos.map((r) => (
                       <li key={r} className="flex gap-2.5">

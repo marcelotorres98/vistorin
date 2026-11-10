@@ -16,9 +16,20 @@ export interface LinhaComparativo {
   feature: string;
   d?: string;
   valores: [ValorPlano, ValorPlano, ValorPlano];
+  /** Linha em destaque na tabela (o recurso que mais economiza tempo). */
+  destaque?: boolean;
 }
 
+/** Fotos lidas por mês no plano Perito — espelha backend/src/lib/limites.ts. */
+export const LIMITE_ANALISES_FOTO = 300;
+
 export const COMPARATIVO: LinhaComparativo[] = [
+  {
+    feature: "Preencher a ficha pela foto",
+    d: "A IA lê a foto da vistoria e devolve a ficha preenchida: título, local, sistema, extensão, legenda e constatação — e, na inspeção predial e no laudo de patologias, diagnóstico, hipótese de causa e recomendação. É o recurso que mais economiza tempo.",
+    valores: ["nao", "nao", `Até ${LIMITE_ANALISES_FOTO}/mês`],
+    destaque: true,
+  },
   { feature: "Laudos por mês", valores: ["2", "Ilimitados", "Ilimitados"] },
   {
     feature: "Tipos de laudo",
@@ -39,11 +50,6 @@ export const COMPARATIVO: LinhaComparativo[] = [
     feature: "Legenda automática das fotos",
     d: "Cada foto recebe uma legenda técnica numerada, que você pode editar.",
     valores: ["nao", "sim", "sim"],
-  },
-  {
-    feature: "Redação que lê as fotos da anomalia",
-    d: "A ficha vem preenchida a partir da foto: título, constatação e sistema — e, na inspeção predial e no laudo de patologias, também diagnóstico, hipótese/causa provável e recomendação.",
-    valores: ["nao", "nao", "Até 300/mês"],
   },
   {
     feature: "Hipótese de causa (inspeção) e causa provável (patologias)",
@@ -113,16 +119,23 @@ export const RECURSOS_PLANO: [string[], string[], string[]] = [
     "PDF sem marca d'água",
   ],
   [
+    `Preencher a ficha pela foto (até ${LIMITE_ANALISES_FOTO} por mês)`,
     "Tudo do Profissional",
-    "Redação que lê as fotos da anomalia",
     "Hipótese de causa (inspeção) e causa provável (patologias)",
     "Exportação em DOCX",
   ],
+];
+
+/** Recurso de destaque de cada plano — aparece em evidência no card. */
+export const DESTAQUE_PLANO: [string | null, string | null, string | null] = [
+  null,
+  null,
+  "Fotografe a anomalia e a ficha vem preenchida. O que mais economiza tempo no laudo.",
 ];
 
 /** Para quem é cada plano — uma frase, na ordem Gratuito, Profissional, Perito. */
 export const PARA_QUEM: [string, string, string] = [
   "Para conhecer a ferramenta ou para quem emite até 2 laudos por mês.",
   "Para quem emite laudos todo mês e quer o texto técnico pronto para revisar.",
-  "Para quem fotografa muito em campo e quer a ficha preenchida pela foto, com hipótese de causa.",
+  "Para quem quer fotografar a anomalia e receber a ficha preenchida — o jeito mais rápido de fazer o laudo.",
 ];

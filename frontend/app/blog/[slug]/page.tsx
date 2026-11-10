@@ -6,6 +6,7 @@ import remarkGfm from "remark-gfm";
 import { ArrowRight, ChevronLeft, Clock, Info } from "lucide-react";
 import { buscarPost, listarPosts, rotuloCategoria, formatarData } from "@/lib/blog";
 import { PublicoHeader, PublicoFooter } from "@/components/shared/PublicoHeader";
+import { BlocoBaseNormativa } from "@/components/shared/BaseNormativa";
 
 /** Categoria do artigo → página de modelo do mesmo tema. */
 const MODELO_POR_CATEGORIA: Record<string, string> = {
@@ -175,6 +176,9 @@ export default async function ArtigoPage({ params }: { params: { slug: string } 
             </aside>
           </article>
 
+          {/* O que o Vistorin é — e o que não é: não é "jogar na IA". */}
+          <BlocoBaseNormativa className="mt-8" />
+
           {/* Artigo → modelo do mesmo tema. Liga as duas páginas para o Google
               entender qual é a referência daquele assunto, em vez de dividir
               a relevância entre elas. */}
@@ -198,8 +202,9 @@ export default async function ArtigoPage({ params }: { params: { slug: string } 
             <p className="font-display text-[26px] font-semibold text-tinta">
               Crie laudos técnicos em até 15 minutos
             </p>
-            <p className="mt-2 text-[15px] text-cinza-700">
-              Estruture a vistoria, registre as observações e exporte um PDF pronto para assinar.
+            <p className="mx-auto mt-2 max-w-[52ch] text-[15px] text-cinza-700">
+              Fotografe a anomalia e a ficha volta preenchida, em linguagem técnica e na estrutura
+              das normas. Você revisa, classifica e exporta um PDF pronto para assinar.
             </p>
             <Link
               href="/sign-up"

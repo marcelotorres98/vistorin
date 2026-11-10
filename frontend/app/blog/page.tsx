@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, Clock } from "lucide-react";
 import { listarPosts, rotuloCategoria, formatarData } from "@/lib/blog";
 import { PublicoHeader, PublicoFooter } from "@/components/shared/PublicoHeader";
+import { BlocoBaseNormativa } from "@/components/shared/BaseNormativa";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -118,6 +119,8 @@ export default async function BlogPage({
             ))}
           </div>
         )}
+
+        <BlocoBaseNormativa className="mt-14" />
       </main>
 
       <PublicoFooter />

@@ -91,6 +91,14 @@ export function ObservacaoCard({
   // escrever à mão. Nunca vazios por padrão: num laudo com 8 anomalias isso
   // seriam 32 caixas em branco na tela.
   const temResultado = Boolean(observacao.textoEnriquecido) || escritaManual;
+  // A leitura da foto preenche a ficha inteira — no Perito, é o caminho mais
+  // rápido. Ficha vazia: convite para começar pela foto. Ficha com foto e sem
+  // texto técnico: o botão da foto vira o principal.
+  const lePelaFoto = temPlano(plano, "PERITO");
+  const fichaVazia = !observacao.texto.trim() && !observacao.textoEnriquecido && !observacao.imagemUrl && !(observacao.imagens ?? []).length;
+  const fotoPrimeiro = lePelaFoto && !temResultado && Boolean(observacao.imagemUrl || (observacao.imagens ?? []).length);
+  // Enviar e já preencher (botão da ficha vazia).
+  const preencherAposEnvio = useRef(false);
 
   // O que este tipo de laudo pode conter (lib/modalidade.ts).
   const perfil = perfilDe(tipoLaudo);
@@ -235,6 +243,49 @@ export function ObservacaoCard({
         <div className="space-y-8 px-4 py-6 sm:px-5">
           {/* ---------------------------------------------------------------- */}
           <div className="space-y-5">
+            {/* Ficha vazia: o caminho mais rápido é começar pela foto. */}
+            {(fichaVazia || (analisando && !temResultado)) && (
+              <div className="border border-aco/60 border-l-4 border-l-aco bg-aco-100/70 p-4 sm:p-5">
+                <p className="flex items-center gap-2 font-display text-[17px] font-semibold text-aco-900">
+                  <ScanEye className="h-5 w-5 shrink-0" />
+                  Comece pela foto
+                </p>
+                <p className="mt-1.5 text-[14px] leading-snug text-cinza-800">
+                  {lePelaFoto
+                    ? `Envie a foto da anomalia: o Vistorin lê a imagem e preenche a ficha — título, local, sistema e constatação${perfil.analiseCausal ? ", e também diagnóstico, hipótese de causa e recomendação" : ""}. Você revisa e classifica.`
+                    : "Anexe a foto da anomalia e escreva a anotação de campo abaixo. No plano Perito, a ficha é preenchida a partir da foto."}
+                </p>
+                <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-2">
+                  {lePelaFoto ? (
+                    <Button
+                      variant="accent"
+                      disabled={analisando || enviandoFoto}
+                      onClick={() => {
+                        preencherAposEnvio.current = true;
+                        fileRef.current?.click();
+                      }}
+                    >
+                      {analisando || enviandoFoto ? <Loader2 className="animate-spin" /> : <ScanEye />}
+                      {enviandoFoto ? "Enviando a foto…" : analisando ? "Lendo a foto…" : "Enviar foto e preencher a ficha"}
+                    </Button>
+                  ) : (
+                    <>
+                      <Button variant="outline" className="bg-white" disabled={enviandoFoto} onClick={() => fileRef.current?.click()}>
+                        {enviandoFoto ? <Loader2 className="animate-spin" /> : <ImagePlus />}
+                        Adicionar foto
+                      </Button>
+                      <LinkPlanos className="font-display text-[12px] font-semibold uppercase tracking-[0.1em] text-aco hover:text-aco-700">
+                        Preencher pela foto no plano Perito →
+                      </LinkPlanos>
+                    </>
+                  )}
+                  {lePelaFoto && !analisando && !enviandoFoto && (
+                    <span className="text-[13px] text-cinza-700">ou escreva a anotação de campo abaixo</span>
+                  )}
+                </div>
+              </div>
+            )}
+
             <p className="vt-bloco-titulo">Registro de campo</p>
 
             {/* Título escrito pelo perito — vai para a ficha e para o
@@ -321,7 +372,23 @@ export function ObservacaoCard({
               className="hidden"
               onChange={(e) => {
                 const files = Array.from(e.target.files ?? []);
-                if (files.length) executar(() => onUploadFoto(observacao.id, files), setEnviandoFoto);
+                const depois = preencherAposEnvio.current;
+                preencherAposEnvio.current = false;
+                if (!files.length) return;
+                if (depois) {
+                  // Um clique: envia a foto e a ficha volta preenchida.
+                  executar(async () => {
+                    setEnviandoFoto(true);
+                    try {
+                      await onUploadFoto(observacao.id, files);
+                    } finally {
+                      setEnviandoFoto(false);
+                    }
+                    await onAnalisarImagem(observacao.id, 0);
+                  }, setAnalisando);
+                } else {
+                  executar(() => onUploadFoto(observacao.id, files), setEnviandoFoto);
+                }
                 e.target.value = "";
               }}
             />
@@ -428,7 +495,8 @@ export function ObservacaoCard({
 
             <div className="flex flex-wrap items-center gap-2">
               <Button
-                variant="accent"
+                // Com foto e sem texto técnico, o caminho principal é a foto.
+                variant={fotoPrimeiro ? "outline" : "accent"}
                 onClick={() => executar(() => onEnriquecer(observacao.id), setEnriquecendo)}
                 disabled={
                   enriquecendo ||
@@ -454,9 +522,11 @@ export function ObservacaoCard({
               {fotos.length > 0 &&
                 (temPlano(plano, "PERITO") ? (
                   <Button
-                    variant="default"
+                    variant={fotoPrimeiro ? "accent" : "default"}
+                    className={fotoPrimeiro ? "order-first" : undefined}
                     onClick={() => executar(() => onAnalisarImagem(observacao.id, 0), setAnalisando)}
                     disabled={analisando}
+                    title="Lê a foto e preenche a ficha — o que estiver vazio"
                   >
                     {analisando ? <Loader2 className="animate-spin" /> : <ScanEye />}
                     {analisando ? "Analisando a foto…" : "Preencher pela foto"}

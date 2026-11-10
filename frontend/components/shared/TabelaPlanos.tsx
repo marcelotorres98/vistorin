@@ -25,7 +25,8 @@ export function TabelaPlanos() {
       {/* Celular: um bloco por recurso, com os três planos lado a lado. */}
       <ul className="divide-y divide-fio border border-fio bg-white sm:hidden">
         {COMPARATIVO.map((row) => (
-          <li key={row.feature} className="p-4">
+          <li key={row.feature} className={row.destaque ? "border-l-4 border-l-aco bg-aco-100/70 p-4" : "p-4"}>
+            {row.destaque && <p className="kicker mb-1.5 text-aco-700">O que mais economiza tempo</p>}
             <p className="text-[15px] font-medium text-ink">{row.feature}</p>
             {row.d && (
               <p className="mt-0.5 text-[13px] leading-snug text-cinza-600">{row.d}</p>
@@ -61,9 +62,13 @@ export function TabelaPlanos() {
           </thead>
           <tbody>
             {COMPARATIVO.map((row) => (
-              <tr key={row.feature} className="border-b border-fio last:border-0">
-                <td className="p-3 align-top">
-                  <span className="text-ink">{row.feature}</span>
+              <tr
+                key={row.feature}
+                className={`border-b border-fio last:border-0 ${row.destaque ? "bg-aco-100/70" : ""}`}
+              >
+                <td className={`p-3 align-top ${row.destaque ? "border-l-4 border-l-aco" : ""}`}>
+                  {row.destaque && <span className="kicker mb-1 block text-aco-700">O que mais economiza tempo</span>}
+                  <span className={row.destaque ? "font-semibold text-ink" : "text-ink"}>{row.feature}</span>
                   {row.d && (
                     <span className="mt-0.5 block text-[12.5px] leading-snug text-cinza-600">
                       {row.d}
