@@ -166,6 +166,16 @@ export function textosDoLaudo(tipo: TipoLaudo, versao: number, c: ContextoTextos
   // v8: a metodologia das patologias descreve o que de fato foi feito —
   // anamnese e ensaios quando declarados — e a classificação das ocorrências
   // que o laudo passou a trazer (NBR 13752:2024, 7.3.3.4.4 e 7.3.3.4.5).
+  // v10: a cautelar declara o seu fundamento — modalidade da vistoria de
+  // constatação que "perpetua a memória" (NBR 13752:2024, 7.3.3.2.1) — e a
+  // norma do IBAPE/SP que a detalha.
+  if (versao >= 10 && tipo === "VISTORIA_CAUTELAR") {
+    return {
+      ...t,
+      objetivo:
+        "Este laudo tem por objetivo perpetuar a memória do estado do imóvel vistoriado antes das obras indicadas, identificando anomalias, manifestações patológicas e falhas e caracterizando tipologia, padrão construtivo, estado de conservação e idade, conforme a ABNT NBR 13752:2024 (item 7.3.3.2) e a Norma de Vistoria Cautelar de Vizinhança do IBAPE/SP (2025). Como vistoria de constatação, não determina causas, responsabilidades nem soluções.",
+    };
+  }
   if (versao >= 8 && tipo === "LAUDO_PATOLOGIAS") {
     const etapas = [
       c.anamnese ? "anamnese junto aos responsáveis e usuários" : null,

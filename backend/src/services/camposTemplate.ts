@@ -22,7 +22,15 @@ export const CAMPOS_POR_TIPO: Record<TipoLaudo, CampoLabel[]> = {
     { id: "documentosConsiderados", label: "Documentos considerados", multiline: true },
   ],
   VISTORIA_CAUTELAR: [
+    // Nível de vistoria tem seção própria no laudo (IBAPE/SP 2025, item 5).
+    { id: "nivelVistoria", label: "Nível de vistoria" },
     { id: "imovelVistoriado", label: "Relação do imóvel com a obra" },
+    { id: "enderecoObra", label: "Endereço da obra" },
+    { id: "caracteristicasConstrutivas", label: "Características construtivas", multiline: true },
+    { id: "padraoConstrutivo", label: "Padrão construtivo (IBAPE/SP)" },
+    { id: "estadoConservacao", label: "Estado de conservação (IBAPE/SP)" },
+    { id: "usoOcupacao", label: "Uso e ocupação" },
+    { id: "autorizacaoAcesso", label: "Autorização de acesso ao imóvel" },
     { id: "tipoEdificacao", label: "Tipo de edificação" },
     { id: "numeroPavimentos", label: "Número de pavimentos" },
     { id: "idadeAproximada", label: "Idade aproximada (anos)" },

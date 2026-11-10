@@ -279,19 +279,26 @@ export function cidadeDoEndereco(endereco: string): string {
   return "";
 }
 
-async function mapaBase64(lat: number, lng: number): Promise<string | null> {
+/**
+ * Mapa do imóvel. Com `obra` (cautelar, v10), vira o croqui exigido pela norma
+ * do IBAPE/SP (7-g): imóvel vistoriado (V) e obra (O) no mesmo mapa, sem
+ * centro nem zoom fixos — o Static Maps enquadra os dois marcadores e
+ * geocodifica o endereço da obra.
+ */
+async function mapaBase64(lat: number, lng: number, obra?: string | null): Promise<string | null> {
   const key = process.env.GOOGLE_MAPS_API_KEY;
   if (!key) return null;
   try {
-    const { data } = await axios.get("https://maps.googleapis.com/maps/api/staticmap", {
-      params: {
-        center: `${lat},${lng}`,
-        zoom: 17,
-        size: "600x300",
-        maptype: "roadmap",
-        markers: `color:red|${lat},${lng}`,
-        key,
-      },
+    const qs = new URLSearchParams({ size: "600x300", maptype: "roadmap", key });
+    if (obra) {
+      qs.append("markers", `color:blue|label:V|${lat},${lng}`);
+      qs.append("markers", `color:red|label:O|${obra}`);
+    } else {
+      qs.set("center", `${lat},${lng}`);
+      qs.set("zoom", "17");
+      qs.append("markers", `color:red|${lat},${lng}`);
+    }
+    const { data } = await axios.get(`https://maps.googleapis.com/maps/api/staticmap?${qs}`, {
       responseType: "arraybuffer",
     });
     return `data:image/png;base64,${Buffer.from(data).toString("base64")}`;
@@ -412,6 +419,13 @@ function obsHtml(
   </div>`;
 }
 
+/** Endereço da obra para o croqui: só na cautelar emitida a partir da v10. */
+function enderecoObraDoCroqui(laudo: LaudoCompleto): string | null {
+  if (laudo.tipo !== "VISTORIA_CAUTELAR" || versaoDoLayout(laudo) < 10) return null;
+  const respostas = (laudo.respostasTemplate as Record<string, unknown> | null) ?? null;
+  return valorResposta(respostas, "enderecoObra") || null;
+}
+
 export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | null): string {
   const versao = versaoDoLayout(laudo);
   const perfil = perfilParaRender(laudo.tipo, versao);
@@ -446,6 +460,8 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   // Campos que ganham seção própria (não repetir na Caracterização)
   const idsVcCondicoes = [
     "estadoGeral",
+    "estadoConservacao",
+    "nivelVistoria",
     "existeFissuras",
     "existeInfiltracoes",
     "existeRecalques",
@@ -627,6 +643,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   let condicoes = "";
   if (laudo.tipo === "VISTORIA_CAUTELAR") {
     const linhas = [
+      ["Estado de conservação (IBAPE/SP)", "estadoConservacao"],
       ["Estado geral de conservação", "estadoGeral"],
       ["Fissuras/trincas pré-existentes", "existeFissuras"],
       ["Infiltrações/umidade", "existeInfiltracoes"],
@@ -643,6 +660,24 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
     if (linhas) {
       condicoes = `<table class="tabela-condicoes"><thead><tr><th>Elemento</th><th>Condição Observada</th></tr></thead><tbody>${linhas}</tbody></table>`;
     }
+  }
+
+  // Nível de vistoria da cautelar (v10): Norma de Vistoria Cautelar de
+  // Vizinhança do IBAPE/SP (2025), item 5 — item mínimo do laudo (7-d).
+  // Resumos redigidos por nós, com a fonte.
+  let nivelCautelar = "";
+  if (laudo.tipo === "VISTORIA_CAUTELAR" && versao >= 10) {
+    const adotado = /^Nível (\d)/.exec(valorResposta(respostas, "nivelVistoria"))?.[1] ?? null;
+    const NIVEIS: [string, string][] = [
+      ["1", "Caracterizações externas do imóvel, com indicação de eventuais sinais de fragilidade e risco. Indicado quando o acesso ao imóvel é limitado e para imóveis na zona de influência de obras extensas e de baixo impacto."],
+      ["2", "Caracterizações externas e internas: tipologia, padrão construtivo (revestimentos de piso, parede e forro, esquadrias e fachadas), estado de conservação, anomalias e falhas existentes e elementos aderidos relevantes."],
+      ["3", "Tudo o que prevê o nível 2, com caracterização completa de fachadas, coberturas, telhados, sistemas de captação de águas pluviais, pisos externos, vegetação e cursos d'água."],
+    ];
+    nivelCautelar = `<p class="texto">A vistoria cautelar de vizinhança é classificada em três níveis, em ordem crescente de detalhamento, conforme a Norma de Vistoria Cautelar de Vizinhança do IBAPE/SP (2025), item 5.</p>
+      ${NIVEIS.map(
+        ([n, txt]) =>
+          `<div class="norma-item${n === adotado ? " adotado" : ""}"><div class="norma-titulo">Nível ${n}${n === adotado ? ` <span class="chip chip-adotado">Adotado neste laudo</span>` : ""}</div><div class="norma-texto">${esc(txt)}</div></div>`,
+      ).join("")}`;
   }
 
   const gerado = (laudo.conteudoGerado as ConteudoGerado | null) ?? null;
@@ -783,6 +818,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
     secoes.push({ titulo: "Contextualização Técnico-Normativa", html: contextoNorma });
   if (criteriosRisco)
     secoes.push({ titulo: "Classificação de Grau de Risco", html: criteriosRisco });
+  if (nivelCautelar) secoes.push({ titulo: "Nível de Vistoria", html: nivelCautelar });
   // Locação e entrega de obra tratam de uma unidade, não da edificação (tipos
   // novos da v7: não há documento emitido com o título anterior).
   const tituloCaracterizacao =
@@ -907,6 +943,8 @@ transform='rotate(-32 210 150)'>VISTORIN</text></svg>");
   .mapa img { width: 100%; max-height: 300px; object-fit: cover; border: 1px solid #cbd5e0; border-radius: 4px; }
   .mapa-compacto { margin-top: 8px; }
   .mapa-compacto img { max-height: 150px; }
+  /* Croqui: a imagem inteira — cortada, um dos dois marcadores some. */
+  .mapa-croqui img { max-height: none; height: auto; object-fit: contain; }
   .mapa-legenda { text-align: center; font-size: 8.5pt; color: #64748b; font-style: italic; margin: 4px 0 0; }
   .obs { border: 1px solid #e2e8f0; border-radius: 4px; padding: 14px 16px; margin-bottom: 16px; page-break-inside: avoid; }
   .obs-numero { font-family: Helvetica, Arial, sans-serif; font-weight: bold; font-size: 10.5pt; color: #1B2A4A; margin-bottom: 6px; }
@@ -1058,7 +1096,11 @@ transform='rotate(-32 210 150)'>VISTORIN</text></svg>");
     // primeira página com pouco valor informativo.
     mapa
       ? FLAG_PDF_V2
-        ? `<div class="mapa mapa-compacto"><img src="${mapa}" /><p class="mapa-legenda">Localização do imóvel vistoriado</p></div>`
+        ? `<div class="mapa mapa-compacto${enderecoObraDoCroqui(laudo) ? " mapa-croqui" : ""}"><img src="${mapa}" /><p class="mapa-legenda">${
+          enderecoObraDoCroqui(laudo)
+            ? "Croqui de localização — V: imóvel vistoriado · O: obra geradora da vistoria"
+            : "Localização do imóvel vistoriado"
+        }</p></div>`
         : `<h2>Localização</h2><div class="mapa"><img src="${mapa}" /></div>`
       : ""
   }
@@ -1169,9 +1211,14 @@ function rodapeTemplate(laudo: LaudoCompleto, marcaDagua: boolean): string {
 }
 
 export async function gerarPDF(laudo: LaudoCompleto, plano: Plano): Promise<Buffer> {
+  // O croqui da cautelar é item mínimo do laudo (IBAPE/SP 2025, 7-g): sai em
+  // todos os planos — o plano limita a assistência, nunca o documento. O mapa
+  // simples de localização continua a partir do Profissional.
+  const obra = enderecoObraDoCroqui(laudo);
+  const temCoordenadas = laudo.latitude != null && laudo.longitude != null;
   const mapa =
-    RANK[plano] >= RANK.PROFISSIONAL && laudo.latitude != null && laudo.longitude != null
-      ? await mapaBase64(laudo.latitude, laudo.longitude)
+    temCoordenadas && (obra || RANK[plano] >= RANK.PROFISSIONAL)
+      ? await mapaBase64(laudo.latitude!, laudo.longitude!, obra)
       : null;
 
   const html = montarHTML(laudo, plano, mapa);

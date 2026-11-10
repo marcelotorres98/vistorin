@@ -1,5 +1,12 @@
 import type { Template } from "@/types/laudo";
 
+/**
+ * Vistoria cautelar de vizinhança — modalidade da vistoria de constatação
+ * (ABNT NBR 13752:2024, 7.3.3.2) e Norma de Vistoria Cautelar de Vizinhança
+ * do IBAPE/SP (2025): nível de vistoria, croqui em relação ao canteiro,
+ * padrão construtivo, estado de conservação, uso e ocupação e autorização de
+ * acesso entram no laudo (itens 6.4.1 e 7 da norma).
+ */
 export const vistoriaCautelar: Template = {
   tipo: "vistoria-cautelar",
   nome: "Vistoria Cautelar",
@@ -7,6 +14,19 @@ export const vistoriaCautelar: Template = {
     "Registro técnico do estado de conservação de imóvel vizinho antes do início de obras, protegendo todas as partes.",
   icone: "⚠️",
   campos: [
+    {
+      id: "nivelVistoria",
+      label: "Nível de vistoria",
+      tipo: "radio",
+      opcoes: [
+        "Nível 1 — externa",
+        "Nível 2 — externa e interna",
+        "Nível 3 — externa e interna, com cobertura e entorno",
+      ],
+      obrigatorio: true,
+      ajuda:
+        "Norma de Vistoria Cautelar de Vizinhança do IBAPE/SP (2025), item 5. Nível 1: só caracterizações externas, para acesso limitado ou obras extensas de baixo impacto. Nível 2: externa e interna, com tipologia, padrão construtivo (pisos, paredes, forros, esquadrias, fachadas), estado de conservação e anomalias. Nível 3: o nível 2 mais fachadas, coberturas, telhados, águas pluviais, pisos externos, vegetação e cursos d'água. Registre ao menos uma foto de cada ambiente, mesmo sem anomalias.",
+    },
     {
       id: "imovelVistoriado",
       label: "Relação do imóvel com a obra",
@@ -58,6 +78,15 @@ export const vistoriaCautelar: Template = {
       ajuda: "Descreva o tipo e porte da obra que gerou a necessidade desta vistoria cautelar",
     },
     {
+      id: "enderecoObra",
+      label: "Endereço da obra",
+      tipo: "texto",
+      obrigatorio: false,
+      placeholder: "Ex.: Rua das Flores, 120 - Brasília, DF",
+      ajuda:
+        "Com ele, o mapa do laudo vira o croqui que a norma exige: o imóvel vistoriado (V) e a obra (O) no mesmo mapa.",
+    },
+    {
       id: "distanciaObra",
       label: "Distância estimada até a obra (metros)",
       tipo: "numero",
@@ -65,12 +94,69 @@ export const vistoriaCautelar: Template = {
       min: 0,
       max: 10000,
     },
+    // "Estado geral de conservação" (Ótimo a Péssimo) saiu: a norma pede a
+    // escala do estudo de Valores de Edificações do IBAPE/SP (6.4.1-c).
     {
-      id: "estadoGeral",
-      label: "Estado geral de conservação",
-      tipo: "radio",
-      opcoes: ["Ótimo", "Bom", "Regular", "Ruim", "Péssimo"],
+      id: "caracteristicasConstrutivas",
+      label: "Características construtivas",
+      tipo: "textarea",
+      obrigatorio: false,
+      placeholder: "Ex.: estrutura em concreto armado, vedação em blocos cerâmicos, cobertura em telha cerâmica",
+      ajuda: "Estrutura, cobertura, contenção e vedações (NBR 13752:2024, 7.3.3.2.4-b).",
+    },
+    {
+      id: "padraoConstrutivo",
+      label: "Padrão construtivo",
+      tipo: "select",
+      opcoes: ["Rústico", "Proletário", "Econômico", "Simples", "Médio", "Superior", "Fino", "Luxo"],
+      obrigatorio: false,
+      ajuda: "Conforme o estudo Valores de Edificações de Imóveis Urbanos do IBAPE/SP.",
+    },
+    {
+      id: "estadoConservacao",
+      label: "Estado de conservação",
+      tipo: "select",
+      opcoes: [
+        "Novo",
+        "Entre novo e regular",
+        "Regular",
+        "Entre regular e necessitando de reparos simples",
+        "Necessitando de reparos simples",
+        "Necessitando de reparos simples a importantes",
+        "Necessitando de reparos importantes",
+        "Necessitando de reparos importantes a sem valor",
+        "Sem valor",
+      ],
       obrigatorio: true,
+      ajuda:
+        "Escala do estudo Valores de Edificações de Imóveis Urbanos do IBAPE/SP, adotada pela norma de vistoria cautelar (6.4.1-c).",
+    },
+    {
+      id: "usoOcupacao",
+      label: "Uso e ocupação",
+      tipo: "select",
+      opcoes: [
+        "Ocupado — uso residencial",
+        "Ocupado — uso comercial ou de serviços",
+        "Ocupado — uso misto",
+        "Desocupado",
+        "Em obras ou reforma",
+      ],
+      obrigatorio: false,
+    },
+    {
+      id: "autorizacaoAcesso",
+      label: "Autorização de acesso ao imóvel",
+      tipo: "radio",
+      opcoes: [
+        "Termo de autorização assinado",
+        "Autorização verbal do responsável",
+        "Acesso recusado",
+        "Responsável ausente",
+      ],
+      obrigatorio: false,
+      ajuda:
+        "O termo de autorização é anexo obrigatório do laudo (IBAPE/SP 2025, item 7-m). Recusa ou ausência entram nas ressalvas; a norma recomenda ao contratante notificar o ocupante.",
     },
     {
       id: "existeFissuras",
@@ -120,7 +206,8 @@ export const vistoriaCautelar: Template = {
       label: "Pessoas presentes durante a vistoria",
       tipo: "textarea",
       obrigatorio: false,
-      placeholder: "Ex: Proprietário João Silva, CPF 000.000.000-00",
+      // Sem CPF no exemplo: o laudo circula, e a norma pede atenção à LGPD (6.5).
+      placeholder: "Ex.: Proprietário e responsável pela obra",
     },
     {
       id: "documentosConsiderados",

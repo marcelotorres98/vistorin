@@ -211,6 +211,7 @@ export const MODELOS: ModeloLaudo[] = [
     ],
     baseNormativa: [
       "A ABNT NBR 13752:2024 (Perícias de engenharia na construção civil) trata a vistoria cautelar de vizinhança como modalidade da vistoria de constatação (item 7.3.3.2): o objetivo é perpetuar a memória do estado dos imóveis na área de influência da obra. Como toda constatação, ela descreve o que existe e não determina causas, responsabilidades nem soluções.",
+      "A Norma de Vistoria Cautelar de Vizinhança do IBAPE/SP (2025) detalha o trabalho: três níveis de vistoria, croqui dos imóveis em relação ao canteiro, estado de conservação e padrão construtivo na escala do estudo de Valores de Edificações do IBAPE/SP e o termo de autorização de acesso como anexo.",
       "O valor do laudo está na precisão do registro: localização exata de cada anomalia, fotos identificadas e data da vistoria.",
     ],
     estrutura: [
@@ -233,6 +234,11 @@ export const MODELOS: ModeloLaudo[] = [
         secao: "Caracterização do imóvel e da obra",
         conteudo:
           "Relação do imóvel com a obra (vizinho lindeiro, imóvel do cliente, via pública), tipo de edificação, pavimentos, idade aproximada, descrição da obra que motiva a vistoria e distância estimada até ela.",
+      },
+      {
+        secao: "Nível de vistoria e croqui",
+        conteudo:
+          "O nível adotado (1: externa; 2: externa e interna; 3: completa, com cobertura e entorno) e o croqui com o imóvel vistoriado e a obra no mesmo mapa.",
       },
       {
         secao: "Condições pré-existentes",

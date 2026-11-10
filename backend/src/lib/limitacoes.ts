@@ -46,6 +46,7 @@ function lista(v: unknown): string[] {
 export function limitacoesDoTipo(
   tipo: TipoLaudo,
   respostas: Record<string, unknown> | null | undefined,
+  versao = Infinity,
 ): string[] {
   const perfil = PERFIL[tipo];
   const trabalho = perfil.modalidade === "inspecao_predial" ? "A inspeção" : "A vistoria";
@@ -69,6 +70,24 @@ export function limitacoesDoTipo(
     itens.push(
       "As instalações e os equipamentos, quando verificados, foram submetidos apenas a testes de simples funcionamento, que não equivalem a ensaios de desempenho, comissionamento ou procedimentos de início de operação dos sistemas.",
     );
+  }
+
+  // Cautelar (v10): abrangência, nível e acesso — NBR 13752:2024, 7.3.3.2.2, e
+  // Norma de Vistoria Cautelar de Vizinhança do IBAPE/SP (2025), itens 5 e 6.
+  if (tipo === "VISTORIA_CAUTELAR" && versao >= 10) {
+    itens.push(
+      "A área de abrangência da vistoria, e portanto os imóveis vistoriados, foi definida pelo contratante. Imóveis não vistoriados não estão cobertos por este laudo.",
+    );
+    const nivel = typeof respostas?.nivelVistoria === "string" ? respostas.nivelVistoria : "";
+    if (/^Nível 1/.test(nivel)) {
+      itens.push("Vistoria de nível 1: as constatações limitam-se às características externas do imóvel.");
+    }
+    const acesso = typeof respostas?.autorizacaoAcesso === "string" ? respostas.autorizacaoAcesso : "";
+    if (/recusado|ausente/i.test(acesso)) {
+      itens.push(
+        `Não houve acesso ao interior do imóvel (${acesso.toLowerCase()}); as constatações limitam-se ao que pôde ser observado externamente.`,
+      );
+    }
   }
 
   const naoTestados =
@@ -125,7 +144,7 @@ export function limitacoesPadrao(
       .filter(Boolean);
   }
   if (!tipo || versao < VERSAO_LIMITACOES_POR_TIPO) return LIMITACOES_ITENS_PADRAO;
-  return limitacoesDoTipo(tipo, respostas);
+  return limitacoesDoTipo(tipo, respostas, versao);
 }
 
 /**
