@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Blueprint } from "@/components/ui/blueprint";
 import { EtapaDados, type DadosGeraisForm, type MapaForm } from "./EtapaDados";
 import { EtapaEspecifica } from "./EtapaEspecifica";
+import { EditorCroqui } from "./EditorCroqui";
 import { EtapaObservacoes } from "./EtapaObservacoes";
 import { IconeLaudo } from "./IconesLaudo";
 import type { ValorCampo } from "./CampoDinamico";
@@ -427,6 +428,22 @@ export function FormularioEtapas({
               campos={template.campos}
               respostas={respostas}
               onChange={atualizarResposta}
+              // Cautelar: o croqui (V e O) logo depois do endereço da obra.
+              depoisDoCampo={(id) =>
+                template.tipo === "vistoria-cautelar" && id === "enderecoObra" ? (
+                  <EditorCroqui
+                    valor={typeof respostas.croqui === "string" ? respostas.croqui : undefined}
+                    onChange={(v) => atualizarResposta("croqui", v)}
+                    enderecoImovel={dados.endereco}
+                    coordsImovel={
+                      mapa.latitude != null && mapa.longitude != null
+                        ? { lat: mapa.latitude, lng: mapa.longitude }
+                        : null
+                    }
+                    enderecoObra={typeof respostas.enderecoObra === "string" ? respostas.enderecoObra : ""}
+                  />
+                ) : null
+              }
             />
           )}
           {passo === 2 && (

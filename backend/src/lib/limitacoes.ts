@@ -38,6 +38,11 @@ function lista(v: unknown): string[] {
   return [];
 }
 
+/** O laudo relaciona documentos considerados (ou disponibilizados, na IP). */
+function temDocumentos(respostas: Record<string, unknown> | null | undefined): boolean {
+  return lista(respostas?.documentosConsiderados).length > 0 || lista(respostas?.documentosAnalisados).length > 0;
+}
+
 /**
  * Ressalvas padrão do laudo, conforme o tipo e o que o perito informou.
  * Só afirma o que vale para o laudo: método destrutivo declarado muda a
@@ -103,7 +108,11 @@ export function limitacoesDoTipo(
 
   itens.push(
     "As constatações restringem-se aos elementos aparentes, acessíveis e efetivamente examinados na data da vistoria. Áreas sem acesso não foram avaliadas.",
-    "Documentação técnica não disponibilizada pelo solicitante (projetos, memoriais, manuais, laudos anteriores, registros de manutenção) não pôde ser considerada.",
+    // v13: com documentos relacionados no laudo, a frase genérica ("não
+    // disponibilizada… não pôde ser considerada") contradizia a lista.
+    versao >= 13 && temDocumentos(respostas)
+      ? "Somente os documentos relacionados neste laudo foram considerados; outra documentação técnica (projetos, memoriais, manuais, laudos anteriores, registros de manutenção) não foi analisada."
+      : "Documentação técnica não disponibilizada pelo solicitante (projetos, memoriais, manuais, laudos anteriores, registros de manutenção) não pôde ser considerada.",
   );
 
   const clima = typeof respostas?.condicoesClimaticas === "string" ? respostas.condicoesClimaticas.trim() : "";

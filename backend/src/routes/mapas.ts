@@ -3,9 +3,15 @@ import { z } from "zod";
 import axios from "axios";
 import { comUsuario } from "../middleware/auth.js";
 import { exigeRecurso } from "../middleware/plano.js";
+import { ZOOM_MAX, ZOOM_MIN } from "../lib/croqui.js";
 
 export const mapasRouter = Router();
-mapasRouter.use(comUsuario, exigeRecurso("googleMaps"));
+// A busca de endereço e o croqui da cautelar valem para todos os planos: o
+// croqui é item mínimo do laudo (IBAPE/SP 2025, 7-g) e o plano limita a
+// assistência, nunca o documento. Autocomplete e o mapa simples de
+// localização continuam a partir do Profissional.
+mapasRouter.use(comUsuario);
+const mapaDoPlano = exigeRecurso("googleMaps");
 
 function mapsKey(): string {
   const key = process.env.GOOGLE_MAPS_API_KEY;
@@ -53,7 +59,7 @@ mapasRouter.post("/buscar", async (req, res) => {
 // POST /api/mapas/autocomplete — sugestões de endereço (Places Autocomplete)
 const autocompleteSchema = z.object({ input: z.string().min(3) });
 
-mapasRouter.post("/autocomplete", async (req, res) => {
+mapasRouter.post("/autocomplete", mapaDoPlano, async (req, res) => {
   const parse = autocompleteSchema.safeParse(req.body);
   if (!parse.success) return res.json({ sugestoes: [] });
 
@@ -94,7 +100,7 @@ const imagemSchema = z.object({
   size: z.string().default("600x300"),
 });
 
-mapasRouter.get("/imagem", async (req, res) => {
+mapasRouter.get("/imagem", mapaDoPlano, async (req, res) => {
   const parse = imagemSchema.safeParse(req.query);
   if (!parse.success) return res.status(400).json({ erro: "Parâmetros inválidos" });
   const { lat, lng, zoom, size } = parse.data;
@@ -120,5 +126,32 @@ mapasRouter.get("/imagem", async (req, res) => {
   } catch (err) {
     console.error("Erro na imagem do mapa:", err);
     res.status(502).json({ erro: "Falha ao gerar imagem do mapa" });
+  }
+});
+
+// GET /api/mapas/croqui?lat=&lng=&zoom= — mapa SEM marcadores para o editor do
+// croqui: o perito posiciona V e O por cima, e o PDF repete este enquadramento
+// (mesmo centro, zoom, tamanho e escala — ver lib/croqui.ts).
+const croquiSchema = z.object({
+  lat: z.coerce.number().min(-85).max(85),
+  lng: z.coerce.number().min(-180).max(180),
+  zoom: z.coerce.number().int().min(ZOOM_MIN).max(ZOOM_MAX),
+});
+
+mapasRouter.get("/croqui", async (req, res) => {
+  const parse = croquiSchema.safeParse(req.query);
+  if (!parse.success) return res.status(400).json({ erro: "Parâmetros inválidos" });
+  const { lat, lng, zoom } = parse.data;
+  try {
+    const { data } = await axios.get("https://maps.googleapis.com/maps/api/staticmap", {
+      params: { center: `${lat},${lng}`, zoom, size: "600x300", scale: 2, maptype: "roadmap", key: mapsKey() },
+      responseType: "arraybuffer",
+    });
+    res.set("Content-Type", "image/png");
+    res.set("Cache-Control", "private, max-age=86400");
+    res.send(Buffer.from(data));
+  } catch (err) {
+    console.error("Erro na imagem do croqui:", err);
+    res.status(502).json({ erro: "Falha ao gerar o mapa do croqui" });
   }
 });

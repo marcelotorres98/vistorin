@@ -174,21 +174,21 @@ export function camposPreenchidos(
   tipo: TipoLaudo,
   respostas: Record<string, unknown> | null | undefined,
   excluir: string[] = [],
-): { label: string; valor: string; multiline: boolean }[] {
+): { id: string; label: string; valor: string; multiline: boolean }[] {
   if (!respostas) return [];
   const campos = CAMPOS_POR_TIPO[tipo] ?? [];
-  const out: { label: string; valor: string; multiline: boolean }[] = [];
+  const out: { id: string; label: string; valor: string; multiline: boolean }[] = [];
   for (const c of campos) {
     if (excluir.includes(c.id)) continue;
     const v = respostas[c.id];
     if (v == null) continue;
     if (Array.isArray(v)) {
       if (v.length === 0) continue;
-      out.push({ label: c.label, valor: v.join(", "), multiline: false });
+      out.push({ id: c.id, label: c.label, valor: v.join(", "), multiline: false });
     } else {
       const s = String(v).trim();
       if (!s) continue;
-      out.push({ label: c.label, valor: s, multiline: Boolean(c.multiline) });
+      out.push({ id: c.id, label: c.label, valor: s, multiline: Boolean(c.multiline) });
     }
   }
   return out;

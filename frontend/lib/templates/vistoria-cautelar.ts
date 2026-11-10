@@ -84,7 +84,7 @@ export const vistoriaCautelar: Template = {
       obrigatorio: false,
       placeholder: "Ex.: Rua das Flores, 120 - Brasília, DF",
       ajuda:
-        "Com ele, o mapa do laudo vira o croqui que a norma exige: o imóvel vistoriado (V) e a obra (O) no mesmo mapa.",
+        "Fica na caracterização do laudo. Logo abaixo, monte o croqui que a norma exige: o imóvel vistoriado (V) e a obra (O) posicionados por você no mesmo mapa.",
     },
     {
       id: "distanciaObra",

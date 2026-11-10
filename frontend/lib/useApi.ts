@@ -16,6 +16,8 @@ export function useApi() {
     () => ({
       get: async <T>(path: string) => api.get<T>(path, await token()),
       post: async <T>(path: string, body: unknown) => api.post<T>(path, body, await token()),
+      postRepetivel: async <T>(path: string, body: unknown) =>
+        api.postRepetivel<T>(path, body, await token()),
       put: async <T>(path: string, body: unknown) => api.put<T>(path, body, await token()),
       del: async <T>(path: string) => api.delete<T>(path, await token()),
       getBlob: async (path: string) => api.getBlob(path, await token()),

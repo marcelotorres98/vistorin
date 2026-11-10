@@ -34,6 +34,19 @@ import { mensagemDoErro } from "@/lib/api";
 import { dataCurta, RETENCAO_FOTOS_MESES } from "@/lib/retencao";
 import { concordar, itemMinusculo, perfilDe, rotuloNumerado } from "@/lib/modalidade";
 import { origensDoTipo } from "@/lib/classificacao";
+import { lerCroqui } from "@/lib/croqui";
+
+/**
+ * Cautelar: condição pré-existente marcada "Sim" precisa estar descrita em
+ * alguma constatação — senão o laudo afirma algo que não documenta.
+ */
+const CONDICOES_CAUTELAR: { id: string; nome: string; termos: RegExp }[] = [
+  { id: "existeFissuras", nome: "fissuras/trincas", termos: /fissur|trinc|rachad/i },
+  { id: "existeInfiltracoes", nome: "infiltrações/umidade", termos: /umid|infiltr|mofo|bolor|goteira|mancha/i },
+  { id: "existeRecalques", nome: "recalques/movimentações", termos: /recalque|desn[ií]vel|desaprumo|afundament|inclina|moviment/i },
+  { id: "existeOxidacao", nome: "oxidação/corrosão", termos: /oxida|corros|ferrug/i },
+  { id: "existeEflorescencia", nome: "eflorescências/manchas", termos: /efloresc|salitre|mancha/i },
+];
 
 export default function PreviewPage() {
   const { id } = useParams<{ id: string }>();
@@ -172,6 +185,25 @@ export default function PreviewPage() {
   ).length;
   const semConclusao = !laudo.conteudoGerado?.conclusao?.trim();
   const textoCru = observacoes.filter((o) => o.texto?.trim() && !o.textoEnriquecido?.trim());
+  // Itens sem nenhuma foto: o registro fotográfico é a prova do estado
+  // constatado (e item mínimo na cautelar e na inspeção predial).
+  const semFoto = laudo.emitido
+    ? []
+    : observacoes.filter(
+        (o) => (o.texto?.trim() || o.textoEnriquecido?.trim()) && !o.imagemUrl && !(o.imagens ?? []).length,
+      );
+  const textoDosItens = observacoes
+    .map((o) => [o.titulo, o.texto, o.textoEnriquecido, o.ambiente].filter(Boolean).join(" "))
+    .join(" ");
+  const condicoesSemItem =
+    !laudo.emitido && tipoSlug === "vistoria-cautelar"
+      ? CONDICOES_CAUTELAR.filter(
+          (c) => /^sim/i.test(String(r[c.id] ?? "").trim()) && !c.termos.test(textoDosItens),
+        ).map((c) => c.nome)
+      : [];
+  const croqui = lerCroqui(r.croqui);
+  const croquiIncompleto = !laudo.emitido && tipoSlug === "vistoria-cautelar" && !(croqui?.v && croqui?.o);
+  const semArt = !laudo.emitido && !laudo.conteudoGerado?.artRrt?.trim();
   const fotosRemovidasEm = laudo.emitido?.fotosRemovidasEm ?? null;
   const fotosGuardadasAte = laudo.emitido?.fotosGuardadasAte ?? null;
 
@@ -456,6 +488,42 @@ export default function PreviewPage() {
               Preencher
             </Link>
           </p>
+        </div>
+      )}
+
+      {(semFoto.length > 0 || condicoesSemItem.length > 0 || croquiIncompleto || semArt) && (
+        <div className="space-y-1.5 rounded-md border border-fio bg-superficie p-4 text-sm text-tinta">
+          <p className="font-medium">Confira também</p>
+          {semFoto.length > 0 && (
+            <p className="text-cinza-700">
+              • {semFoto.length === 1
+                ? `${rotuloNumerado(perfilTipo, observacoes.indexOf(semFoto[0]))} está sem foto.`
+                : `${semFoto.length} ${itemMinusculo(perfilTipo, true)} estão sem foto.`}{" "}
+              A foto é a prova do estado constatado — sem ela, o laudo só tem a descrição.
+            </p>
+          )}
+          {condicoesSemItem.length > 0 && (
+            <p className="text-cinza-700">
+              • Nas condições pré-existentes você marcou {condicoesSemItem.join(", ")}, mas nenhuma
+              constatação parece descrevê-{condicoesSemItem.length === 1 ? "la" : "las"}. Registre
+              local, extensão e foto de cada uma.
+            </p>
+          )}
+          {croquiIncompleto && (
+            <p className="text-cinza-700">
+              • O croqui não está montado com o imóvel (V) e a obra (O). Sem ele, o mapa usa a posição
+              aproximada dos endereços.{" "}
+              <Link href={`/laudo/${id}/editar?etapa=2`} className="font-medium underline">
+                Montar o croqui
+              </Link>
+            </p>
+          )}
+          {semArt && (
+            <p className="text-cinza-700">
+              • O laudo está sem o número da ART/RRT, que identifica a responsabilidade técnica pelo
+              serviço. Informe na etapa de {itemMinusculo(perfilTipo, true)}, em Encerramento.
+            </p>
+          )}
         </div>
       )}
 

@@ -62,8 +62,12 @@ import { normalizarCriticidade, ROTULO } from "./criticidade.js";
  * na locação, "Ocorrência" na entrega de obra, "Manifestações Patológicas"...),
  * índice dos registros no relatório fotográfico, seções "Medidores e Chaves"
  * (locação e entrega de obra) e "Testes de Funcionamento" (entrega de obra).
+ * v13: croqui da cautelar com V e O posicionados pelo perito; caracterização
+ * da cautelar agrupada (imóvel, obra, vistoria); quadro-resumo sem a coluna
+ * "Sistema" quando nenhum item a tem; áreas não acessadas só nas Ressalvas;
+ * ressalva de documentação coerente com os documentos considerados.
  */
-export const LAYOUT_VERSION = 12;
+export const LAYOUT_VERSION = 13;
 
 /**
  * Versão da escala de grau de risco vigente na emissão.

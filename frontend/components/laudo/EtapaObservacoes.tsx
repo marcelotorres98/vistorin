@@ -5,6 +5,7 @@ import { AlertTriangle, Loader2, Plus, RefreshCw, Sparkles } from "lucide-react"
 import { toast } from "sonner";
 import type { ObservacaoItem, Plano, Template } from "@/types/laudo";
 import { useApi } from "@/lib/useApi";
+import { mensagemDoErro } from "@/lib/api";
 import { uploadFotoVistoria } from "@/lib/cloudinary";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -182,7 +183,7 @@ export function EtapaObservacoes({
     }
     setGerandoConclusao(true);
     try {
-      const { conclusao: gerada } = await api.post<{ conclusao: string }>("/api/ia/conclusao", {
+      const { conclusao: gerada } = await api.postRepetivel<{ conclusao: string }>("/api/ia/conclusao", {
         laudoId,
       });
       conclusaoTocada.current = false; // já salvo pelo backend
@@ -190,7 +191,7 @@ export function EtapaObservacoes({
       setConclusao(gerada);
       toast.success("Conclusão gerada.");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Erro ao gerar conclusão.");
+      toast.error(mensagemDoErro(err) ?? "Não foi possível gerar a conclusão agora. Tente de novo em instantes.");
     } finally {
       setGerandoConclusao(false);
     }
@@ -287,7 +288,7 @@ export function EtapaObservacoes({
     }
 
     try {
-      const resultado = await api.post<RespostaRedacao>(
+      const resultado = await api.postRepetivel<RespostaRedacao>(
         "/api/ia/enriquecer",
         payloadRedacao(obs, esclarecimentos),
       );
@@ -296,7 +297,7 @@ export function EtapaObservacoes({
         `${perfil.rotuloItem} ${concordar(perfil, "redigida", "redigido")}. Revise antes de assinar.${avisoFotos(resultado)}`,
       );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Não foi possível redigir agora. Seu texto foi preservado.");
+      toast.error(mensagemDoErro(err) ?? "Não foi possível redigir agora. Seu texto foi preservado — tente de novo em instantes.");
     }
   }
 
@@ -328,7 +329,7 @@ export function EtapaObservacoes({
         const obs = fila.shift();
         if (!obs) return;
         try {
-          const r = await api.post<RespostaRedacao>("/api/ia/enriquecer", payloadRedacao(obs));
+          const r = await api.postRepetivel<RespostaRedacao>("/api/ia/enriquecer", payloadRedacao(obs));
           resultados.set(obs.id, r);
           if (r.fotosLidas) fotosLidas++;
           if (r.fotosIgnoradas === "cota") semCotaFoto = true;
@@ -519,7 +520,7 @@ export function EtapaObservacoes({
           : `Ficha preenchida pela foto. Revise antes de assinar.${restantes}`,
       );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Não foi possível analisar a imagem.");
+      toast.error(mensagemDoErro(err) ?? "Não foi possível analisar a imagem agora.");
     }
   }
 
@@ -538,7 +539,7 @@ export function EtapaObservacoes({
     if (!alvo) return;
 
     try {
-      const { legenda } = await api.post<{ legenda: string }>("/api/ia/legenda", {
+      const { legenda } = await api.postRepetivel<{ legenda: string }>("/api/ia/legenda", {
         imagemUrl: alvo.url,
         contexto: obs.textoEnriquecido || obs.texto,
         tipoLaudo: template.nome,
@@ -561,7 +562,7 @@ export function EtapaObservacoes({
       await persistirArray(arr);
       toast.success("Legenda gerada.");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Falha ao gerar legenda.");
+      toast.error(mensagemDoErro(err) ?? "Não foi possível gerar a legenda agora.");
     }
   }
 

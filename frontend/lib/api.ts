@@ -4,7 +4,11 @@
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
-type FetchOptions = RequestInit & { token?: string };
+type FetchOptions = RequestInit & {
+  token?: string;
+  /** POST que pode ser repetido sem efeito duplicado (ver api.postRepetivel). */
+  repetivel?: boolean;
+};
 
 // Erros que valem uma nova tentativa: o servidor está indisponível ou
 // acordando (o backend free do Render dorme após 15 min de inatividade).
@@ -38,15 +42,19 @@ function avisar(reconectando: boolean) {
  * servidor mas cuja resposta se perdeu criaria um laudo duplicado (ou uma
  * segunda cobrança no checkout). Por isso métodos de escrita nunca repetem.
  */
-async function fetchComRetry(url: string, init: RequestInit): Promise<Response> {
-  const podeRepetir = (init.method ?? "GET").toUpperCase() === "GET";
+async function fetchComRetry(url: string, init: RequestInit, repetivel = false): Promise<Response> {
+  const ehGet = (init.method ?? "GET").toUpperCase() === "GET";
+  const podeRepetir = ehGet || repetivel;
+  // Na escrita repetível, 502 é resposta do próprio backend (ex.: a IA falhou
+  // em toda a cadeia de modelos) — repetir só dobraria a espera.
+  const transitorio = (status: number) => (ehGet ? STATUS_TRANSITORIOS.has(status) : status === 503 || status === 504);
   let ultimoErro: unknown;
 
   for (let tentativa = 0; tentativa <= ESPERAS_MS.length; tentativa++) {
     try {
       const res = await fetch(url, init);
       // Erros definitivos (401, 403, 404...) não melhoram com repetição.
-      if (res.ok || !podeRepetir || !STATUS_TRANSITORIOS.has(res.status)) {
+      if (res.ok || !podeRepetir || !transitorio(res.status)) {
         if (tentativa > 0) avisar(false);
         return res;
       }
@@ -68,16 +76,20 @@ async function fetchComRetry(url: string, init: RequestInit): Promise<Response> 
 }
 
 async function request<T>(path: string, options: FetchOptions = {}): Promise<T> {
-  const { token, headers, ...rest } = options;
+  const { token, headers, repetivel, ...rest } = options;
 
-  const res = await fetchComRetry(`${API_URL}${path}`, {
-    ...rest,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...headers,
+  const res = await fetchComRetry(
+    `${API_URL}${path}`,
+    {
+      ...rest,
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...headers,
+      },
     },
-  });
+    repetivel,
+  );
 
   if (!res.ok) {
     const message = await res.text().catch(() => res.statusText);
@@ -127,6 +139,14 @@ export const api = {
   get: <T>(path: string, token?: string) => request<T>(path, { method: "GET", token }),
   post: <T>(path: string, body: unknown, token?: string) =>
     request<T>(path, { method: "POST", body: JSON.stringify(body), token }),
+  /**
+   * POST cuja repetição não duplica nada (redação por IA: regrava o mesmo
+   * item ou a mesma conclusão, e a cota por laudo conta itens, não chamadas).
+   * Repete em falha de rede e 503/504 — o servidor acordando ou reiniciando —,
+   * como o GET.
+   */
+  postRepetivel: <T>(path: string, body: unknown, token?: string) =>
+    request<T>(path, { method: "POST", body: JSON.stringify(body), token, repetivel: true }),
   put: <T>(path: string, body: unknown, token?: string) =>
     request<T>(path, { method: "PUT", body: JSON.stringify(body), token }),
   delete: <T>(path: string, token?: string) =>

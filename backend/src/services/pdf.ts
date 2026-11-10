@@ -8,6 +8,7 @@ import { contextoNormativo } from "../lib/contextoNormativo.js";
 import { normalizarNivel } from "../lib/nivelInspecao.js";
 import { planoDePrioridades, resumirAnomalia } from "../lib/prioridades.js";
 import { montarLimitacoes } from "../lib/limitacoes.js";
+import { lerCroqui, parametrosCroqui, VERSAO_CROQUI_MANUAL, type Croqui } from "../lib/croqui.js";
 import { constatacoesDocumentais } from "../lib/constatacoesDocumentais.js";
 import { dataDaEmissao, emissaoDe, LAYOUT_VERSION } from "../lib/emissao.js";
 import { perfilParaRender, rotuloNumerado, type PerfilLaudo } from "../lib/modalidade.js";
@@ -302,12 +303,22 @@ export function cidadeDoEndereco(endereco: string): string {
  * centro nem zoom fixos — o Static Maps enquadra os dois marcadores e
  * geocodifica o endereço da obra.
  */
-async function mapaBase64(lat: number, lng: number, obra?: string | null): Promise<string | null> {
+async function mapaBase64(
+  lat: number | null,
+  lng: number | null,
+  obra?: string | null,
+  croqui?: Croqui | null,
+): Promise<string | null> {
   const key = process.env.GOOGLE_MAPS_API_KEY;
   if (!key) return null;
   try {
-    const qs = new URLSearchParams({ size: "600x300", maptype: "roadmap", key });
-    if (obra) {
+    const qs = croqui ? parametrosCroqui(croqui) : new URLSearchParams({ size: "600x300", maptype: "roadmap" });
+    qs.set("key", key);
+    if (croqui) {
+      // Enquadramento e marcadores exatamente como o perito marcou.
+    } else if (lat == null || lng == null) {
+      return null;
+    } else if (obra) {
       qs.append("markers", `color:blue|label:V|${lat},${lng}`);
       qs.append("markers", `color:red|label:O|${obra}`);
     } else {
@@ -468,6 +479,18 @@ function enderecoObraDoCroqui(laudo: LaudoCompleto): string | null {
   return valorResposta(respostas, "enderecoObra") || null;
 }
 
+/** v13: croqui com V e O posicionados pelo perito (ver lib/croqui.ts). */
+function croquiManual(laudo: LaudoCompleto): Croqui | null {
+  if (laudo.tipo !== "VISTORIA_CAUTELAR" || versaoDoLayout(laudo) < VERSAO_CROQUI_MANUAL) return null;
+  const respostas = (laudo.respostasTemplate as Record<string, unknown> | null) ?? null;
+  return lerCroqui(respostas?.croqui);
+}
+
+/** O mapa do laudo é o croqui (V e O), não a localização simples. */
+function ehCroqui(laudo: LaudoCompleto): boolean {
+  return Boolean(croquiManual(laudo) || enderecoObraDoCroqui(laudo));
+}
+
 export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | null): string {
   const versao = versaoDoLayout(laudo);
   const perfil = perfilParaRender(laudo.tipo, versao);
@@ -569,6 +592,11 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
     // Saíram do formulário na v8; rascunhos antigos ainda guardam o valor, que
     // o perito não vê nem consegue apagar — não pode ir para o documento.
     ...(laudo.tipo === "LAUDO_PATOLOGIAS" && versao >= 12 ? ["grauDeterioracao", "hipoteseCausa"] : []),
+    // v13: as áreas não acessadas já saem nas Ressalvas (montarLimitacoes);
+    // só quando o perito escreveu ressalvas próprias elas ficam aqui.
+    ...(versao >= 13 && !(laudo.conteudoGerado as ConteudoGerado | null)?.limitacoes?.trim()
+      ? ["areasNaoAcessadas"]
+      : []),
   ];
   const documentos =
     versao >= 7 && !ip2025
@@ -675,16 +703,35 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
 
   // Caracterização da Edificação
   const caracter = camposPreenchidos(laudo.tipo, respostas, excluir);
-  const caracterizacaoTabela = caracter.length
-    ? `<table class="tabela-caracterizacao">${caracter
-        .map(
-          (c) =>
-            `<tr><td class="label">${esc(c.label)}</td><td class="valor">${
-              c.multiline ? esc(cap(c.valor)).replace(/\n/g, "<br>") : esc(cap(c.valor))
-            }</td></tr>`,
-        )
-        .join("")}</table>`
-    : "";
+  const linhaCaracter = (c: (typeof caracter)[number]) =>
+    `<tr><td class="label">${esc(c.label)}</td><td class="valor">${
+      c.multiline ? esc(cap(c.valor)).replace(/\n/g, "<br>") : esc(cap(c.valor))
+    }</td></tr>`;
+  // v13, cautelar: imóvel, obra e vistoria em blocos — antes os campos saíam
+  // na ordem do formulário, alternando imóvel e obra.
+  const gruposCautelar: [string, string[]][] = [
+    ["Imóvel vistoriado", ["tipoEdificacao", "numeroPavimentos", "idadeAproximada", "caracteristicasConstrutivas", "padraoConstrutivo", "usoOcupacao"]],
+    ["Obra", ["imovelVistoriado", "obraOrigem", "enderecoObra", "distanciaObra"]],
+    ["Vistoria", ["autorizacaoAcesso", "presentes", "areasNaoAcessadas"]],
+  ];
+  const idsAgrupados = gruposCautelar.flatMap(([, ids]) => ids);
+  const caracterizacaoTabela = !caracter.length
+    ? ""
+    : laudo.tipo === "VISTORIA_CAUTELAR" && versao >= 13
+      ? `<table class="tabela-caracterizacao">${gruposCautelar
+          .map(([titulo, ids], g) => {
+            // Campo fora dos grupos (antigo ou novo) entra no último bloco.
+            const ultimo = g === gruposCautelar.length - 1;
+            const linhas = [
+              ...ids.map((id) => caracter.find((c) => c.id === id)).filter((c): c is (typeof caracter)[number] => Boolean(c)),
+              ...(ultimo ? caracter.filter((c) => !idsAgrupados.includes(c.id)) : []),
+            ];
+            return linhas.length
+              ? `<tr class="grupo"><td colspan="2">${titulo}</td></tr>${linhas.map(linhaCaracter).join("")}`
+              : "";
+          })
+          .join("")}</table>`
+      : `<table class="tabela-caracterizacao">${caracter.map(linhaCaracter).join("")}</table>`;
 
   // Seções normativas e escopo da vistoria (Inspeção Predial)
   //
@@ -870,10 +917,18 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
         }${naoTestados ? `<p class="texto">Os itens não testados estão relacionados em Ressalvas e Condições Limitantes.</p>` : ""}`
       : "";
 
+  // v13: coluna inteira de "—" não informa nada. Sem sistema em nenhum item,
+  // a coluna mostra o local (ambiente) ou sai do quadro.
+  const colunaLocal: "sistema" | "ambiente" | null =
+    versao < 13 || anomaliasPreenchidas.some((o) => o.sistema?.trim())
+      ? "sistema"
+      : anomaliasPreenchidas.some((o) => o.ambiente?.trim())
+        ? "ambiente"
+        : null;
   const quadroResumo =
     FLAG_PDF_V2 && anomaliasPreenchidas.length
       ? `<table class="tabela-quadro">
-          <thead><tr><th>#</th><th>${perfil.rotuloItem}</th><th>Sistema</th>${perfil.classificaOrigem ? "<th>Origem</th>" : ""}${mostraGrau ? `<th>${nomeEscala}</th>` : ""}</tr></thead>
+          <thead><tr><th>#</th><th>${perfil.rotuloItem}</th>${colunaLocal ? `<th>${colunaLocal === "sistema" ? "Sistema" : "Local"}</th>` : ""}${perfil.classificaOrigem ? "<th>Origem</th>" : ""}${mostraGrau ? `<th>${nomeEscala}</th>` : ""}</tr></thead>
           <tbody>${observacoes
             .map((o, i) => {
               if (!(o.textoEnriquecido || o.texto || "").trim()) return "";
@@ -896,7 +951,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
               return `<tr>
                 <td class="num">${String(i + 1).padStart(2, "0")}</td>
                 <td>${esc(resumo)}</td>
-                <td>${esc(o.sistema || "—")}</td>
+                ${colunaLocal ? `<td>${esc(o[colunaLocal] || "—")}</td>` : ""}
                 ${perfil.classificaOrigem ? `<td>${ehOrigem(o.origem) ? esc(ROTULO_ORIGEM[o.origem]) : "—"}</td>` : ""}
                 ${mostraGrau ? `<td>${rotuloCriticidade(o, perfil) ? `<span class="chip-crit criticidade-${c}">${rotuloCriticidade(o, perfil)}</span>` : "—"}</td>` : ""}
               </tr>`;
@@ -1127,6 +1182,9 @@ transform='rotate(-32 210 150)'>VISTORIN</text></svg>");
   table.dados td.k { background: #f7fafc; font-weight: bold; width: 22%; color: #4a5568; }
   table.tabela-caracterizacao { width: 100%; border-collapse: collapse; font-size: 10pt; margin-bottom: 8px; }
   table.tabela-caracterizacao td { padding: 5px 8px; border: 1px solid #e2e8f0; vertical-align: top; }
+  table.tabela-caracterizacao tr { break-inside: avoid; }
+  table.tabela-caracterizacao tr.grupo { break-after: avoid; }
+  table.tabela-caracterizacao tr.grupo td { background: #1e2a44; color: #fff; font-family: Arial, sans-serif; font-size: 9pt; font-weight: bold; letter-spacing: 0.02em; }
   table.tabela-caracterizacao td.label { background: #f7fafc; font-weight: bold; width: 40%; color: #4a5568; }
   .mapa img { width: 100%; max-height: 300px; object-fit: cover; border: 1px solid #cbd5e0; border-radius: 4px; }
   .mapa-compacto { margin-top: 8px; }
@@ -1285,8 +1343,8 @@ ${ip2025Ident(laudo, versao)}
     // primeira página com pouco valor informativo.
     mapa
       ? FLAG_PDF_V2
-        ? `<div class="mapa mapa-compacto${enderecoObraDoCroqui(laudo) ? " mapa-croqui" : ""}"><img src="${mapa}" /><p class="mapa-legenda">${
-          enderecoObraDoCroqui(laudo)
+        ? `<div class="mapa mapa-compacto${ehCroqui(laudo) ? " mapa-croqui" : ""}"><img src="${mapa}" /><p class="mapa-legenda">${
+          ehCroqui(laudo)
             ? "Croqui de localização — V: imóvel vistoriado · O: obra geradora da vistoria"
             : "Localização do imóvel vistoriado"
         }</p></div>`
@@ -1412,10 +1470,14 @@ export async function gerarPDF(laudo: LaudoCompleto, plano: Plano): Promise<Buff
   // O croqui da cautelar é item mínimo do laudo (IBAPE/SP 2025, 7-g): sai em
   // todos os planos — o plano limita a assistência, nunca o documento. O mapa
   // simples de localização continua a partir do Profissional.
+  // v13: com o croqui marcado pelo perito, ele vale sozinho — não depende das
+  // coordenadas do endereço (que o plano Gratuito não localiza).
+  const croqui = croquiManual(laudo);
   const obra = enderecoObraDoCroqui(laudo);
   const temCoordenadas = laudo.latitude != null && laudo.longitude != null;
-  const mapa =
-    temCoordenadas && (obra || RANK[plano] >= RANK.PROFISSIONAL)
+  const mapa = croqui
+    ? await mapaBase64(null, null, null, croqui)
+    : temCoordenadas && (obra || RANK[plano] >= RANK.PROFISSIONAL)
       ? await mapaBase64(laudo.latitude!, laudo.longitude!, obra)
       : null;
 
