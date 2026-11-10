@@ -65,6 +65,22 @@ export const CAMPOS_POR_TIPO: Record<TipoLaudo, CampoLabel[]> = {
     { id: "anomaliasUrgentes", label: "Anomalias de atendimento urgente (campo descontinuado)", multiline: true },
     { id: "documentosAnalisados", label: "Documentos analisados" },
     { id: "anamnese", label: "Anamnese", multiline: true },
+    // IBAPE 2025 (v11). Descrição do empreendimento (5.9-b) na caracterização;
+    // os demais têm seção própria no laudo.
+    { id: "inicioOcupacao", label: "Início da ocupação (mês/ano)" },
+    { id: "numeroEdificacoes", label: "Número de edificações" },
+    { id: "numeroUnidades", label: "Número de unidades privativas" },
+    { id: "areaConstruida", label: "Área construída (m²)" },
+    { id: "tipologiaSistemas", label: "Tipologia dos principais sistemas construtivos", multiline: true },
+    { id: "responsavelLegal", label: "Responsável legal pela edificação" },
+    { id: "equipe", label: "Equipe da inspeção", multiline: true },
+    { id: "documentosSolicitados", label: "Documentos solicitados" },
+    { id: "analiseDocumentacao", label: "Análise da documentação", multiline: true },
+    { id: "sistemasNaoInspecionados", label: "Sistemas não inspecionados", multiline: true },
+    { id: "manutencaoObservacoes", label: "Avaliação da manutenção — observações", multiline: true },
+    { id: "usoSistemas", label: "Uso dos sistemas construtivos" },
+    { id: "usoObservacoes", label: "Avaliação do uso — observações", multiline: true },
+    { id: "periodicidadeProximaInspecao", label: "Periodicidade recomendada para nova inspeção" },
   ],
   ENTREGA_IMOVEL: [
     { id: "motivoEntrega", label: "Finalidade da vistoria" },

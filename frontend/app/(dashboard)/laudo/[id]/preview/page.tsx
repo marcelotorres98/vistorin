@@ -138,6 +138,23 @@ export default function PreviewPage() {
   const bloqueado =
     faltandoCriticidade.length > 0 || aConfirmar.length > 0 || semClassificacao.length > 0;
 
+  // Inspeção predial (IBAPE 2025): etapas obrigatórias da norma que ficaram em
+  // branco. Não bloqueia — o inspetor pode não ter tido acesso —, mas avisa.
+  const r = (laudo.respostasTemplate ?? {}) as Record<string, unknown>;
+  const preenchido = (id: string) =>
+    Array.isArray(r[id]) ? (r[id] as unknown[]).length > 0 : Boolean(String(r[id] ?? "").trim());
+  const etapasIbapeEmBranco =
+    !laudo.emitido && tipoSlug === "inspecao-predial"
+      ? [
+          ...(["manutProgramaSistemas", "manutProgramaEquipamentos", "manutExecucao", "manutAtualizacao", "manutAcesso", "manutSeguranca", "manutNbr5674", "manutencaoObservacoes"].some(preenchido)
+            ? []
+            : ["avaliação da manutenção (5.7)"]),
+          ...(preenchido("usoSistemas") || preenchido("usoObservacoes") ? [] : ["avaliação do uso (5.8)"]),
+          ...(preenchido("documentosSolicitados") ? [] : ["documentos solicitados (5.2)"]),
+          ...(preenchido("responsavelLegal") ? [] : ["responsável legal pela edificação (5.9-a)"]),
+        ]
+      : [];
+
   // Fotos com data diferente da vistoria: não bloqueia (a foto pode ser de uma
   // visita anterior), mas a data sai na legenda e o perito precisa saber.
   const diaVistoria = String(laudo.dataVistoria).slice(0, 10);
@@ -256,8 +273,8 @@ export default function PreviewPage() {
           </p>
           <p className="mt-1 text-sm text-red-900/80">
             {faltandoCriticidade.length === 1
-              ? `Uma ${itemMinusculo(perfilTipo)} está sem grau de risco definido.`
-              : `${faltandoCriticidade.length} ${itemMinusculo(perfilTipo, true)} estão sem grau de risco definido.`}{" "}
+              ? `Uma ${itemMinusculo(perfilTipo)} está sem ${perfilTipo.escalaRisco === "prioridade" ? "prioridade definida" : "grau de risco definido"}.`
+              : `${faltandoCriticidade.length} ${itemMinusculo(perfilTipo, true)} estão sem ${perfilTipo.escalaRisco === "prioridade" ? "prioridade definida" : "grau de risco definido"}.`}{" "}
             Classificar o risco é ato do responsável técnico — o laudo não pode ser emitido sem isso.
           </p>
           <ul className="mt-2 space-y-1 text-sm text-red-900/80">
@@ -413,6 +430,19 @@ export default function PreviewPage() {
           <Link href="/configuracoes" className="font-medium underline">
             Informar em Configurações
           </Link>
+        </div>
+      )}
+
+      {etapasIbapeEmBranco.length > 0 && (
+        <div className="rounded-md border border-fio bg-superficie p-4 text-sm text-tinta">
+          <p className="font-medium">Itens da Norma de Inspeção Predial do IBAPE (2025) em branco</p>
+          <p className="mt-1 text-cinza-700">
+            {etapasIbapeEmBranco.join("; ")}. O laudo pode sair assim, mas a norma pede esses
+            itens.{" "}
+            <Link href={`/laudo/${id}/editar?etapa=2`} className="font-medium underline">
+              Preencher
+            </Link>
+          </p>
         </div>
       )}
 

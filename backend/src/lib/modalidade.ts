@@ -47,6 +47,12 @@ export interface PerfilLaudo {
   classificaOrigem: boolean;
   /** Quanto à natureza: só na causalidade (NBR 13752:2024, 7.3.3.4.5.2). */
   classificaNatureza: boolean;
+  /**
+   * Como a classificação de cada item é chamada: "grau" de risco (IBAPE 2012,
+   * item 12) ou patamar de "prioridade" (IBAPE 2025, 5.6; NBR 16747, 5.3.7).
+   * O dado é o mesmo (`criticidade`); muda o nome e o critério impresso.
+   */
+  escalaRisco: "grau" | "prioridade";
 }
 
 const INSPECAO: PerfilLaudo = {
@@ -58,9 +64,15 @@ const INSPECAO: PerfilLaudo = {
   planoPrioridades: true,
   classificaOrigem: true,
   classificaNatureza: false,
+  escalaRisco: "prioridade",
 };
 
-const CAUSALIDADE: PerfilLaudo = { ...INSPECAO, modalidade: "causalidade", classificaNatureza: true };
+const CAUSALIDADE: PerfilLaudo = {
+  ...INSPECAO,
+  modalidade: "causalidade",
+  classificaNatureza: true,
+  escalaRisco: "grau",
+};
 
 const CONSTATACAO: PerfilLaudo = {
   modalidade: "constatacao",
@@ -71,6 +83,7 @@ const CONSTATACAO: PerfilLaudo = {
   planoPrioridades: false,
   classificaOrigem: false,
   classificaNatureza: false,
+  escalaRisco: "grau",
 };
 
 const REGISTRO: PerfilLaudo = {
@@ -98,6 +111,8 @@ export const PERFIL: Record<TipoLaudo, PerfilLaudo> = {
 export const VERSAO_PERFIS = 6;
 /** Layout a partir do qual o documento traz a classificação de origem e natureza. */
 export const VERSAO_CLASSIFICACAO = 8;
+/** Layout a partir do qual a inspeção predial segue a norma do IBAPE de 2025. */
+export const VERSAO_PRIORIDADE = 11;
 
 /**
  * Perfil com que o documento é renderizado. Emissões anteriores à v6 saíram
@@ -105,10 +120,10 @@ export const VERSAO_CLASSIFICACAO = 8;
  * emitido não muda.
  */
 export function perfilParaRender(tipo: TipoLaudo, versao: number): PerfilLaudo {
-  const base = versao < VERSAO_PERFIS ? INSPECAO : PERFIL[tipo];
-  return versao < VERSAO_CLASSIFICACAO
-    ? { ...base, classificaOrigem: false, classificaNatureza: false }
-    : base;
+  let p = versao < VERSAO_PERFIS ? INSPECAO : PERFIL[tipo];
+  if (versao < VERSAO_CLASSIFICACAO) p = { ...p, classificaOrigem: false, classificaNatureza: false };
+  if (versao < VERSAO_PRIORIDADE) p = { ...p, escalaRisco: "grau" };
+  return p;
 }
 
 /** "Constatação 01". */

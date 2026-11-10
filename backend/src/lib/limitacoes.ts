@@ -117,6 +117,13 @@ export function limitacoesDoTipo(
     "O documento retrata as condições existentes na data da vistoria. Manifestações patológicas podem evoluir, e alterações posteriores no imóvel ou no seu entorno não estão cobertas por ele.",
   );
 
+  // Inspeção predial (v11): o que ela não é — IBAPE 2025, item 4.
+  if (tipo === "INSPECAO_PREDIAL" && versao >= 11) {
+    itens.push(
+      "A inspeção predial não se destina à apuração de nexos causais e responsabilidades, nem atesta a segurança ou a habitabilidade da edificação, e não substitui as inspeções periódicas do programa de manutenção previstas na ABNT NBR 5674.",
+    );
+  }
+
   if (perfil.analiseCausal) {
     // Causa e recomendação só existem nestes tipos — a ressalva também.
     itens.push(

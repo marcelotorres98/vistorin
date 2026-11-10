@@ -28,6 +28,17 @@ export const SISTEMAS = [
 
 export const EXTENSOES = ["Pontual", "Localizada", "Generalizada"];
 
+/**
+ * Inspeção predial (IBAPE 2025, 5.6; NBR 16747, 5.3.7): o mesmo valor é
+ * apresentado como patamar de prioridade da recomendação. Espelha
+ * backend/src/lib/inspecao2025.ts.
+ */
+export const PRIORIDADE_CRITERIO: Record<1 | 2 | 3, string> = {
+  1: "Perda de desempenho que compromete saúde, segurança, funcionalidade com risco de paralisação, vida útil ou durabilidade, aumenta muito o custo de manutenção ou pode gerar risco ambiental.",
+  2: "Perda de desempenho que compromete parcialmente a funcionalidade, sem prejuízo à operação e sem comprometer saúde e segurança.",
+  3: "Ações que podem ser planejadas e programadas, sem comprometer a vida útil ou a durabilidade.",
+};
+
 export const CRIT_INFO: Record<
   Criticidade,
   { label: string; classe: string; patamar: 1 | 2 | 3; criterio: string }

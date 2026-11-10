@@ -58,14 +58,15 @@ test("documentos considerados viram seção própria", () => {
   assert.ok(!html.includes(">Documentos considerados</td>"), "não repete na caracterização");
 });
 
-test("inspeção predial: documentos analisados também vão para a seção", () => {
+test("inspeção predial: documentos disponibilizados vão para a seção de documentos", () => {
   const html = montarHTML(
     laudo("INSPECAO_PREDIAL", { documentosAnalisados: ["Habite-se", "AVCB (Bombeiros)"] }),
     "PERITO",
     null,
   );
-  assert.ok(html.includes("Documentos Considerados</h2>"));
-  assert.ok(html.includes("<li>Habite-se</li>"));
+  // v11 (IBAPE 2025): quadro de documentos solicitados e disponibilizados.
+  assert.ok(html.includes("Documentos Solicitados e Disponibilizados</h2>"));
+  assert.ok(html.includes("<td>Habite-se</td>"));
 });
 
 test("ressalvas: constatação não fala em inspeção nem em causa", () => {

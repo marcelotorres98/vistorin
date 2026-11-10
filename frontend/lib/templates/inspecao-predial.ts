@@ -1,5 +1,32 @@
 import type { Template } from "@/types/laudo";
 
+/**
+ * Documentos que a inspeção solicita e os que foram disponibilizados (IBAPE
+ * 2025, 5.2 e anexo informativo). A mesma lista nos dois campos, para o laudo
+ * cruzar o que foi pedido com o que foi entregue. "Manual do proprietário" e
+ * "Livro de manutenção" ficam por compatibilidade com laudos já preenchidos.
+ */
+const DOCUMENTOS_IP = [
+  "Habite-se",
+  "AVCB (Bombeiros)",
+  "Manual de uso, operação e manutenção",
+  "Programa de manutenção (NBR 5674)",
+  "Registros de manutenção",
+  "Certificados de limpeza dos reservatórios",
+  "Relatório de inspeção do SPDA",
+  "Certificados de recarga dos extintores",
+  "Relatórios de manutenção dos elevadores",
+  "PMOC (ar-condicionado)",
+  "Teste de estanqueidade da rede de gás",
+  "Projeto arquitetônico",
+  "Projeto estrutural",
+  "Projeto elétrico",
+  "Projeto hidrossanitário",
+  "Laudos anteriores",
+  "Manual do proprietário",
+  "Livro de manutenção",
+];
+
 // Baseado na NBR 16747:2020
 export const inspecaoPredial: Template = {
   tipo: "inspecao-predial",
@@ -79,6 +106,61 @@ export const inspecaoPredial: Template = {
       placeholder: "Ex: 15",
       ajuda: "Em anos. Se souber o ano de construção, informe a idade correspondente.",
     },
+    // Descrição do empreendimento e identificação — IBAPE 2025, 5.9-a, b e c.
+    {
+      id: "responsavelLegal",
+      label: "Responsável legal pela edificação",
+      tipo: "texto",
+      obrigatorio: false,
+      placeholder: "Ex.: Fulano de Tal, síndico",
+      ajuda: "Sai na identificação do laudo (IBAPE 2025, 5.9-a).",
+    },
+    {
+      id: "inicioOcupacao",
+      label: "Início da ocupação (mês/ano)",
+      tipo: "texto",
+      obrigatorio: false,
+      placeholder: "Ex.: 03/2012",
+    },
+    {
+      id: "numeroEdificacoes",
+      label: "Número de edificações",
+      tipo: "numero",
+      obrigatorio: false,
+      min: 1,
+      max: 500,
+    },
+    {
+      id: "numeroUnidades",
+      label: "Número de unidades privativas",
+      tipo: "numero",
+      obrigatorio: false,
+      min: 0,
+      max: 100000,
+    },
+    {
+      id: "areaConstruida",
+      label: "Área construída (m²)",
+      tipo: "numero",
+      obrigatorio: false,
+      min: 1,
+      max: 10000000,
+    },
+    {
+      id: "tipologiaSistemas",
+      label: "Tipologia dos principais sistemas construtivos",
+      tipo: "textarea",
+      obrigatorio: false,
+      placeholder: "Ex.: estrutura em concreto armado, vedação em blocos cerâmicos, fachada em pastilha cerâmica",
+    },
+    {
+      id: "equipe",
+      label: "Equipe da inspeção",
+      tipo: "textarea",
+      obrigatorio: false,
+      placeholder: "Um por linha. Ex.: Eng. Civil Fulano (CREA-DF 1234)",
+      ajuda: "Composição da equipe que participou das vistorias (IBAPE 2025, 5.9-c).",
+    },
     {
       id: "possuiPlanoManutencao",
       label: "Possui Plano de Manutenção (NBR 5674)",
@@ -122,26 +204,41 @@ export const inspecaoPredial: Template = {
       ],
       obrigatorio: true,
     },
+    {
+      id: "sistemasNaoInspecionados",
+      label: "Sistemas não inspecionados (e o motivo)",
+      tipo: "textarea",
+      obrigatorio: false,
+      placeholder: "Ex.: Elevadores — casa de máquinas sem acesso no dia da vistoria",
+      ajuda: "O laudo lista também o que não foi inspecionado (IBAPE 2025, 5.9-g).",
+    },
     // Campo "anomaliasUrgentes" removido. Era texto livre digitado à parte das
     // anomalias e podia contradizê-las: o que é urgente hoje é o grau de risco
     // Crítico, marcado por anomalia, que já ordena o Plano de Prioridades com
     // prazo imediato. Duas listas de urgência no mesmo laudo é uma a mais.
     {
-      id: "documentosAnalisados",
-      label: "Documentos analisados",
+      id: "documentosSolicitados",
+      label: "Documentos solicitados",
       tipo: "multiselect",
-      opcoes: [
-        "Projeto arquitetônico",
-        "Projeto estrutural",
-        "Projeto elétrico",
-        "Projeto hidrossanitário",
-        "AVCB (Bombeiros)",
-        "Habite-se",
-        "Manual do proprietário",
-        "Livro de manutenção",
-        "Laudos anteriores",
-      ],
+      opcoes: DOCUMENTOS_IP,
       obrigatorio: false,
+      ajuda: "O que foi pedido ao responsável. O laudo cruza com o que foi entregue (IBAPE 2025, 5.2).",
+    },
+    {
+      // id mantido: laudos anteriores já gravaram os documentos aqui.
+      id: "documentosAnalisados",
+      label: "Documentos disponibilizados",
+      tipo: "multiselect",
+      opcoes: DOCUMENTOS_IP,
+      obrigatorio: false,
+    },
+    {
+      id: "analiseDocumentacao",
+      label: "Análise da documentação",
+      tipo: "textarea",
+      obrigatorio: false,
+      placeholder: "Ex.: O programa de manutenção não contempla o sistema de SPDA; o AVCB está vencido desde 2025.",
+      ajuda: "A análise do que foi entregue e da ausência do que foi pedido deve constar do laudo (IBAPE 2025, 5.2).",
     },
     {
       id: "anamnese",
@@ -152,6 +249,86 @@ export const inspecaoPredial: Template = {
         "Ex.: Segundo o síndico, a infiltração na garagem ocorre desde 2023; a fachada foi recuperada em 2021.",
       ajuda:
         "Entrevista com síndico, administrador, usuários ou equipe de manutenção: histórico de reparos, reformas e alterações de uso. Etapa obrigatória da inspeção (IBAPE 2025, 5.1).",
+    },
+    // Avaliação da manutenção — IBAPE 2025, 5.7: cada aspecto atende ou não.
+    {
+      id: "manutProgramaSistemas",
+      label: "Manutenção: programa coerente com os sistemas construtivos",
+      tipo: "radio",
+      opcoes: ["Atende", "Não atende", "Não avaliado"],
+      obrigatorio: false,
+    },
+    {
+      id: "manutProgramaEquipamentos",
+      label: "Manutenção: programa coerente com os equipamentos e dados dos fabricantes",
+      tipo: "radio",
+      opcoes: ["Atende", "Não atende", "Não avaliado"],
+      obrigatorio: false,
+    },
+    {
+      id: "manutExecucao",
+      label: "Manutenção: atividades cumpridas, com registros e controles",
+      tipo: "radio",
+      opcoes: ["Atende", "Não atende", "Não avaliado"],
+      obrigatorio: false,
+    },
+    {
+      id: "manutAtualizacao",
+      label: "Manutenção: programa atualizado ao longo do uso",
+      tipo: "radio",
+      opcoes: ["Atende", "Não atende", "Não avaliado"],
+      obrigatorio: false,
+    },
+    {
+      id: "manutAcesso",
+      label: "Manutenibilidade: acesso a equipamentos e sistemas",
+      tipo: "radio",
+      opcoes: ["Atende", "Não atende", "Não avaliado"],
+      obrigatorio: false,
+    },
+    {
+      id: "manutSeguranca",
+      label: "Manutenibilidade: segurança do mantenedor e dos usuários",
+      tipo: "radio",
+      opcoes: ["Atende", "Não atende", "Não avaliado"],
+      obrigatorio: false,
+    },
+    {
+      id: "manutNbr5674",
+      label: "Gestão de manutenção conforme a NBR 5674",
+      tipo: "radio",
+      opcoes: ["Atende", "Não atende", "Não avaliado"],
+      obrigatorio: false,
+    },
+    {
+      id: "manutencaoObservacoes",
+      label: "Avaliação da manutenção — observações",
+      tipo: "textarea",
+      obrigatorio: false,
+    },
+    // Avaliação do uso — IBAPE 2025, 5.8.
+    {
+      id: "usoSistemas",
+      label: "Uso dos sistemas construtivos",
+      tipo: "radio",
+      opcoes: ["Regular", "Irregular"],
+      obrigatorio: false,
+      ajuda: "Regular: conforme projetos, normas, fabricantes, legislação e manual. Irregular: diverge desses parâmetros (IBAPE 2025, 5.8).",
+    },
+    {
+      id: "usoObservacoes",
+      label: "Avaliação do uso — observações",
+      tipo: "textarea",
+      obrigatorio: false,
+      placeholder: "Ex.: Cobertura da torre B usada como depósito, com sobrecarga não prevista em projeto.",
+    },
+    {
+      id: "periodicidadeProximaInspecao",
+      label: "Periodicidade recomendada para nova inspeção",
+      tipo: "texto",
+      obrigatorio: false,
+      placeholder: "Ex.: 5 anos, conforme a Lei Municipal nº ...",
+      ajuda: "Sai na conclusão. Havendo lei local, indique a periodicidade dela (IBAPE 2025, 5.9, nota 2).",
     },
   ],
   estruturaPDF: [

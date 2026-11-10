@@ -29,6 +29,9 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
 }
 
 const COR_GRAU: Record<NonNullable<FichaExemplo["grau"]>, string> = {
+  "Prioridade 1": "bg-red-100 text-red-800",
+  "Prioridade 2": "bg-amber-100 text-amber-800",
+  "Prioridade 3": "bg-emerald-100 text-emerald-800",
   Crítico: "bg-red-100 text-red-800",
   Médio: "bg-amber-100 text-amber-800",
   Mínimo: "bg-emerald-100 text-emerald-800",

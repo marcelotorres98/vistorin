@@ -24,6 +24,8 @@ export interface PerfilLaudo {
   classificaOrigem: boolean;
   /** Classifica a natureza (só causalidade, NBR 13752:2024, 7.3.3.4.5.2). */
   classificaNatureza: boolean;
+  /** "grau" de risco (IBAPE 2012) ou patamar de "prioridade" (IBAPE 2025). */
+  escalaRisco: "grau" | "prioridade";
 }
 
 const INSPECAO: PerfilLaudo = {
@@ -36,6 +38,7 @@ const INSPECAO: PerfilLaudo = {
   planoPrioridades: true,
   classificaOrigem: true,
   classificaNatureza: false,
+  escalaRisco: "prioridade",
 };
 
 const CONSTATACAO: PerfilLaudo = {
@@ -48,11 +51,12 @@ const CONSTATACAO: PerfilLaudo = {
   planoPrioridades: false,
   classificaOrigem: false,
   classificaNatureza: false,
+  escalaRisco: "grau",
 };
 
 export const PERFIL: Record<TipoLaudo, PerfilLaudo> = {
   "inspecao-predial": INSPECAO,
-  "laudo-patologias": { ...INSPECAO, modalidade: "causalidade", classificaNatureza: true },
+  "laudo-patologias": { ...INSPECAO, modalidade: "causalidade", classificaNatureza: true, escalaRisco: "grau" },
   "laudo-constatacao": CONSTATACAO,
   "vistoria-cautelar": CONSTATACAO,
   "entrega-imovel": CONSTATACAO,

@@ -2,6 +2,18 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { montarHTML, type LaudoCompleto } from "../../services/pdf.js";
 
+/**
+ * Laudo de inspeção predial emitido antes da v11 (IBAPE 2025): escala de
+ * grau de risco. A partir da v11 vale o patamar de prioridade (inspecao2025.test).
+ */
+const emitidoV10 = (l: LaudoCompleto): LaudoCompleto =>
+  ({
+    ...l,
+    conteudoGerado: {
+      emissao: { layoutVersion: 10, revisao: 1, emitidoEm: "2026-11-01T12:00:00.000Z", numeroExibido: "IP-1", hash: "x", snapshot: {} },
+    },
+  }) as unknown as LaudoCompleto;
+
 const laudoBase = (observacoes: unknown[]): LaudoCompleto =>
   ({
     numeroLaudo: "IP-2026-999",
@@ -144,7 +156,7 @@ test("a ficha não imprime mais chips de norma", () => {
 
 test("PDF imprime o maior grau de risco, não o grau manual do formulário", () => {
   const html = montarHTML(
-    laudoBase([anomalia({ criticidade: "minimo" }), anomalia({ id: "a2", criticidade: "critico" })]),
+    emitidoV10(laudoBase([anomalia({ criticidade: "minimo" }), anomalia({ id: "a2", criticidade: "critico" })])),
     "PERITO",
     null,
   );
@@ -161,7 +173,7 @@ test("sem anomalia classificada, nenhum grau é afirmado", () => {
 
 test("badge de grau de risco sai em todos os planos (opção A)", () => {
   for (const plano of ["GRATUITO", "PROFISSIONAL", "PERITO"] as const) {
-    const html = montarHTML(laudoBase([anomalia({ criticidade: "critico" })]), plano, null);
+    const html = montarHTML(emitidoV10(laudoBase([anomalia({ criticidade: "critico" })])), plano, null);
     const badges = [...html.matchAll(/class="ficha-badge[^"]*">([^<]+)</g)].map((m) => m[1].trim());
     assert.deepEqual(badges, ["CRÍTICO"], `badge ausente ou errado no plano ${plano}`);
   }
@@ -170,7 +182,7 @@ test("badge de grau de risco sai em todos os planos (opção A)", () => {
 // --- seções normativas -------------------------------------------------------
 
 test("o laudo de inspeção predial explica os critérios antes de aplicá-los", () => {
-  const html = montarHTML(laudoBase([anomalia({ criticidade: "critico" })]), "PERITO", null);
+  const html = montarHTML(emitidoV10(laudoBase([anomalia({ criticidade: "critico" })])), "PERITO", null);
   assert.ok(html.includes("Contextualização Técnico-Normativa"));
   assert.ok(html.includes("Classificação de Grau de Risco"));
   // Os três níveis e os três graus, com a fonte correta de cada conceito.
@@ -189,7 +201,7 @@ test("a metodologia não promete mais a escala Grau 1/2/3", () => {
 test("o rótulo congelado na emissão vence a tabela vigente", () => {
   // Anomalia gravada na escala anterior, assinada como "Baixa".
   const html = montarHTML(
-    laudoBase([anomalia({ criticidade: "baixa", criticidadeLabel: "Baixa" } as never)]),
+    emitidoV10(laudoBase([anomalia({ criticidade: "baixa", criticidadeLabel: "Baixa" } as never)])),
     "PERITO",
     null,
   );

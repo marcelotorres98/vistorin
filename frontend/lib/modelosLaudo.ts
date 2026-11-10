@@ -20,7 +20,7 @@ export interface FichaExemplo {
   titulo: string;
   contexto: string;
   /** Opcional na constatação: o grau só aparece se o perito sinalizar risco. */
-  grau?: "Crítico" | "Médio" | "Mínimo";
+  grau?: "Crítico" | "Médio" | "Mínimo" | "Prioridade 1" | "Prioridade 2" | "Prioridade 3";
   constatacao: string;
   /** Diagnóstico, causa e recomendação só nos tipos com análise causal. */
   diagnostico?: string;
@@ -54,7 +54,7 @@ export const MODELOS: ModeloLaudo[] = [
     h1: "Modelo de laudo de inspeção predial (NBR 16747)",
     tituloSeo: "Modelo de Laudo de Inspeção Predial — estrutura completa (NBR 16747)",
     descricao:
-      "Estrutura completa de um laudo de inspeção predial conforme a ABNT NBR 16747:2020, com grau de risco do IBAPE, plano de prioridades e um exemplo de ficha de anomalia. Para engenheiros e arquitetos.",
+      "Estrutura completa de um laudo de inspeção predial conforme a ABNT NBR 16747:2020 e a Norma de Inspeção Predial do IBAPE (2025): patamares de prioridade, avaliação da manutenção e do uso e um exemplo de ficha de anomalia. Para engenheiros e arquitetos.",
     intro: [
       "O laudo de inspeção predial avalia as condições técnicas, de uso, de operação e de manutenção de uma edificação. É o documento que o síndico ou o proprietário recebe para saber o que precisa ser corrigido, com que urgência e em que ordem.",
       "Abaixo está a estrutura que um laudo completo deve ter, seção por seção — a mesma que o Vistorin monta automaticamente a partir das suas anotações e fotos de campo —, seguida de um exemplo de ficha de anomalia redigida e dos erros que mais enfraquecem um laudo.",
@@ -67,7 +67,7 @@ export const MODELOS: ModeloLaudo[] = [
     ],
     baseNormativa: [
       "ABNT NBR 16747:2020 — Inspeção predial: diretrizes, conceitos, terminologia e procedimento. Define o método da inspeção e organiza as ações recomendadas em patamares de prioridade.",
-      "Norma de Inspeção Predial Nacional do IBAPE (2012) — fonte dos níveis de inspeção (1, 2 e 3) e da classificação de grau de risco (crítico, médio e mínimo). A NBR 16747 não define grau de risco; por isso os dois documentos costumam ser usados juntos.",
+      "Norma de Inspeção Predial do IBAPE (2025) — detalha a metodologia da NBR 16747: classificação das anomalias e falhas quanto à origem, recomendações em patamares de prioridade 1, 2 e 3, avaliação da manutenção e do uso e o conteúdo mínimo do laudo. Os níveis de inspeção (1, 2 e 3) vêm da versão de 2012 da norma do IBAPE e seguem úteis para descrever a complexidade do trabalho.",
       "ABNT NBR 5674 — Manutenção de edificações, referência para avaliar o plano de manutenção existente.",
     ],
     estrutura: [
@@ -84,7 +84,7 @@ export const MODELOS: ModeloLaudo[] = [
       {
         secao: "Metodologia",
         conteudo:
-          "As etapas da NBR 16747: levantamento da documentação disponível, anamnese com os responsáveis, vistoria dos sistemas acessíveis, classificação das irregularidades em anomalias e falhas, atribuição de grau de risco e organização das recomendações em patamares de prioridade.",
+          "As etapas da norma do IBAPE (2025): anamnese e levantamento de documentos, análise dos documentos solicitados e disponibilizados, vistoria sistêmica, classificação das anomalias e falhas quanto à origem, recomendações em patamares de prioridade, avaliação da manutenção e avaliação do uso.",
       },
       {
         secao: "Nível de inspeção",
@@ -92,9 +92,9 @@ export const MODELOS: ModeloLaudo[] = [
           "O nível adotado (1, 2 ou 3) e a justificativa — complexidade da edificação, sistemas existentes e necessidade de equipe multidisciplinar. Registre também se o nível foi definido pelo contratante.",
       },
       {
-        secao: "Critérios de grau de risco",
+        secao: "Patamares de prioridade",
         conteudo:
-          "Os três graus do IBAPE explicados antes de serem aplicados: crítico (risco à saúde e à segurança das pessoas e do meio ambiente), médio (perda parcial de desempenho e funcionalidade) e mínimo (pequenos prejuízos à estética ou atividade programável), com o patamar de prioridade correspondente da NBR 16747.",
+          "Os três patamares explicados antes de serem aplicados: prioridade 1 (perda de desempenho que compromete saúde, segurança, funcionamento ou vida útil), 2 (compromete parte da funcionalidade, sem prejuízo à operação) e 3 (ações que podem ser planejadas e programadas).",
       },
       {
         secao: "Caracterização da edificação",
@@ -109,12 +109,22 @@ export const MODELOS: ModeloLaudo[] = [
       {
         secao: "Quadro-resumo das anomalias",
         conteudo:
-          "Uma tabela curta com todas as anomalias, o sistema afetado e o grau de risco. É a primeira coisa que o síndico lê.",
+          "Uma tabela curta com todas as anomalias, o sistema afetado, a origem e a prioridade. É a primeira coisa que o síndico lê.",
       },
       {
         secao: "Fichas das anomalias",
         conteudo:
-          "Uma ficha por anomalia: título, localização, constatação, diagnóstico, causa provável, recomendação, grau de risco e fotos com legenda numerada.",
+          "Uma ficha por anomalia: título, localização, constatação, diagnóstico, hipótese de causa, origem (endógena, exógena, funcional ou falha de uso, operação ou manutenção), recomendação, prioridade e fotos com legenda numerada.",
+      },
+      {
+        secao: "Documentos solicitados e disponibilizados",
+        conteudo:
+          "O que foi pedido, o que foi entregue e a análise da documentação. A ausência de um documento também é achado da inspeção.",
+      },
+      {
+        secao: "Avaliação da manutenção e do uso",
+        conteudo:
+          "Cada aspecto do programa de manutenção, da manutenibilidade e da conformidade com a NBR 5674 com \"atende\" ou \"não atende\", e o uso dos sistemas como regular ou irregular.",
       },
       {
         secao: "Plano de prioridades de intervenção",
@@ -139,7 +149,7 @@ export const MODELOS: ModeloLaudo[] = [
     ficha: {
       titulo: "Armadura exposta em pilar",
       contexto: "Estrutura · garagem do subsolo, pilar P12",
-      grau: "Crítico",
+      grau: "Prioridade 1",
       constatacao:
         "No pilar P12 da garagem do subsolo, foi observada armadura exposta e com corrosão, com desprendimento de concreto e cobrimento aparentemente reduzido.",
       diagnostico:
@@ -148,18 +158,18 @@ export const MODELOS: ModeloLaudo[] = [
         "Cobrimento insuficiente, que permitiu o ingresso de agentes agressivos até a armadura.",
       recomendacao:
         "Remover o concreto solto, limpar e tratar a armadura e recompor o cobrimento com sistema de reparo compatível. Medir a perda de seção da armadura e elaborar projeto de recuperação estrutural se houver redução significativa.",
-      nota: "Redigida pelo Vistorin a partir da anotação de campo \"pilar da garagem com ferragem exposta e enferrujada, concreto soltando, cobrimento parece pequeno\". O grau de risco é atribuído pelo engenheiro, nunca pela IA.",
+      nota: "Redigida pelo Vistorin a partir da anotação de campo \"pilar da garagem com ferragem exposta e enferrujada, concreto soltando, cobrimento parece pequeno\". A prioridade é atribuída pelo engenheiro, nunca pela IA.",
     },
     errosComuns: [
       {
-        erro: "Grau de risco sem critério explicado",
+        erro: "Prioridade sem critério explicado",
         porque:
-          "\"Crítico\" sem a definição do IBAPE é um adjetivo; com o critério apresentado antes, vira uma classificação fundamentada.",
+          "\"Prioridade 1\" sem a definição da norma é um adjetivo; com o critério apresentado antes, vira uma classificação fundamentada.",
       },
       {
         erro: "Conclusão que contradiz as fichas",
         porque:
-          "Uma conclusão que fala em \"risco elevado\" quando as fichas dizem \"mínimo\" é o primeiro ponto atacado numa contestação.",
+          "Uma conclusão que fala em \"risco elevado\" quando as fichas dizem \"Prioridade 3\" é o primeiro ponto atacado numa contestação.",
       },
       {
         erro: "Texto com alternativas não resolvidas",
@@ -178,8 +188,8 @@ export const MODELOS: ModeloLaudo[] = [
         r: "Um profissional legalmente habilitado — engenheiro ou arquiteto — com a respectiva ART (CREA) ou RRT (CAU). Dependendo da complexidade da edificação e do nível de inspeção, pode ser necessária equipe com mais de uma especialidade.",
       },
       {
-        p: "Qual a diferença entre grau de risco e patamar de prioridade?",
-        r: "O grau de risco (crítico, médio, mínimo) vem da Norma de Inspeção Predial Nacional do IBAPE e classifica cada anomalia. A NBR 16747 organiza as ações em patamares de prioridade 1, 2 e 3. Na prática, cada grau corresponde a um patamar: crítico ao 1, médio ao 2 e mínimo ao 3.",
+        p: "Ainda se usa grau de risco na inspeção predial?",
+        r: "A versão de 2012 da norma do IBAPE classificava cada anomalia em grau de risco crítico, médio ou mínimo. A versão de 2025, alinhada à NBR 16747, organiza as recomendações em patamares de prioridade 1, 2 e 3, com o mesmo conteúdo: crítico corresponde à prioridade 1, médio à 2 e mínimo à 3.",
       },
       {
         p: "Com que frequência a inspeção predial deve ser feita?",

@@ -171,7 +171,7 @@ export function validarParaExport(
         problemas.push({
           codigo: "CRITICIDADE_AUSENTE",
           anomalia: numero,
-          mensagem: `${rotulo(i)}: defina o grau de risco antes de exportar.`,
+          mensagem: `${rotulo(i)}: defina ${perfil?.escalaRisco === "prioridade" ? "a prioridade" : "o grau de risco"} antes de exportar.`,
         });
       }
       return;

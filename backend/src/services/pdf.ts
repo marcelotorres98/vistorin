@@ -12,6 +12,13 @@ import { constatacoesDocumentais } from "../lib/constatacoesDocumentais.js";
 import { dataDaEmissao, emissaoDe, LAYOUT_VERSION } from "../lib/emissao.js";
 import { perfilParaRender, rotuloNumerado, type PerfilLaudo } from "../lib/modalidade.js";
 import { GRAU_RISCO_CRITERIO } from "../lib/contextoNormativo.js";
+import { normalizarCriticidade } from "../lib/criticidade.js";
+import {
+  ASPECTOS_MANUTENCAO,
+  FONTE_IBAPE_2025,
+  PATAMAR_CRITERIO,
+  rotuloPrioridade,
+} from "../lib/inspecao2025.js";
 import {
   DEFINICAO_NATUREZA,
   DEFINICAO_ORIGEM,
@@ -210,7 +217,17 @@ const CRIT: Record<string, { label: string; bg: string; cor: string }> = {
  * O rótulo congelado na emissão VENCE a tabela vigente: laudo já assinado não
  * muda de vocabulário porque a escala do produto mudou depois.
  */
-function rotuloCriticidade(obs: { criticidade?: string; criticidadeLabel?: string }): string | null {
+function rotuloCriticidade(
+  obs: { criticidade?: string; criticidadeLabel?: string },
+  perfil?: PerfilLaudo,
+): string | null {
+  // v11, inspeção predial: patamar de prioridade (IBAPE 2025, 5.6). Vem da
+  // chave, não do rótulo congelado — a escala é definida pela versão do
+  // layout, que também fica congelada na emissão.
+  if (perfil?.escalaRisco === "prioridade") {
+    const k = normalizarCriticidade(obs.criticidade);
+    return k ? rotuloPrioridade(k).toUpperCase() : null;
+  }
   if (obs.criticidadeLabel) return obs.criticidadeLabel.toUpperCase();
   const c = obs.criticidade?.toLowerCase();
   return c && CRIT[c] ? CRIT[c].label : null;
@@ -329,7 +346,7 @@ function obsHtml(
   const nivel = obs.criticidade?.toLowerCase();
   const base = nivel ? CRIT[nivel] : null;
   // Rótulo congelado vence; cores seguem a chave, que não muda.
-  const crit = base ? { ...base, label: rotuloCriticidade(obs) ?? base.label } : null;
+  const crit = base ? { ...base, label: rotuloCriticidade(obs, perfil) ?? base.label } : null;
 
   const item = (label: string, texto: string) =>
     `<div class="obs-item"><span class="obs-label">${label}:</span> <span class="obs-texto">${esc(texto)}</span></div>`;
@@ -396,7 +413,7 @@ function obsHtml(
     <div class="ficha-corpo">
       <div class="ficha-constatacao">${esc(constatacao)}</div>
       ${prof && obs.diagnostico ? bloco("Diagnóstico", capV(obs.diagnostico)) : ""}
-      ${perito && obs.causa ? bloco("Causa provável", capV(obs.causa)) : ""}
+      ${perito && obs.causa ? bloco(perfil.escalaRisco === "prioridade" ? "Hipótese de causa" : "Causa provável", capV(obs.causa)) : ""}
       ${(() => {
         const partes = [
           perfil.classificaOrigem && ehOrigem(obs.origem) ? `Origem: ${ROTULO_ORIGEM[obs.origem]}` : "",
@@ -419,6 +436,31 @@ function obsHtml(
   </div>`;
 }
 
+/** Campos da inspeção predial 2025 com seção própria (fora da caracterização). */
+const IDS_IP_2025 = [
+  "documentosSolicitados",
+  "analiseDocumentacao",
+  "sistemasNaoInspecionados",
+  ...ASPECTOS_MANUTENCAO.map((a) => a.id),
+  "manutencaoObservacoes",
+  "usoSistemas",
+  "usoObservacoes",
+  "periodicidadeProximaInspecao",
+  "responsavelLegal",
+  "equipe",
+];
+
+/** Linhas da identificação da inspeção predial 2025 (5.9-a e c). */
+function ip2025Ident(laudo: LaudoCompleto, versao: number): string {
+  if (laudo.tipo !== "INSPECAO_PREDIAL" || versao < 11) return "";
+  const r = (laudo.respostasTemplate as Record<string, unknown> | null) ?? null;
+  const linha = (rotulo: string, id: string) => {
+    const v = valorResposta(r, id);
+    return v ? `<tr><td class="k">${rotulo}</td><td colspan="3">${esc(v).split("\n").join("<br>")}</td></tr>` : "";
+  };
+  return linha("Responsável legal pela edificação", "responsavelLegal") + linha("Equipe da inspeção", "equipe");
+}
+
 /** Endereço da obra para o croqui: só na cautelar emitida a partir da v10. */
 function enderecoObraDoCroqui(laudo: LaudoCompleto): string | null {
   if (laudo.tipo !== "VISTORIA_CAUTELAR" || versaoDoLayout(laudo) < 10) return null;
@@ -429,6 +471,7 @@ function enderecoObraDoCroqui(laudo: LaudoCompleto): string | null {
 export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | null): string {
   const versao = versaoDoLayout(laudo);
   const perfil = perfilParaRender(laudo.tipo, versao);
+  const ip2025 = laudo.tipo === "INSPECAO_PREDIAL" && versao >= 11;
   const nome = NOME_LAUDO[laudo.tipo];
   const observacoes: ObservacaoPdf[] = Array.isArray(laudo.observacoes)
     ? (laudo.observacoes as ObservacaoPdf[])
@@ -519,9 +562,10 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
     ...idsDocumentos,
     ...idsPartes,
     ...(versao >= 8 ? ["anamnese", "resultadosEnsaios"] : []),
+    ...(ip2025 ? IDS_IP_2025 : []),
   ];
   const documentos =
-    versao >= 7
+    versao >= 7 && !ip2025
       ? [
           ...String(valorResposta(respostas, "documentosConsiderados"))
             .split("\n")
@@ -532,6 +576,64 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
             : []),
         ]
       : [];
+  // --- Inspeção predial conforme o IBAPE 2025 (v11) ---------------------------
+  // Documentos solicitados x disponibilizados (5.2 e 5.9-e/f): o que não foi
+  // entregue também é achado da inspeção.
+  let htmlDocsIp = "";
+  let htmlManutencao = "";
+  let htmlUso = "";
+  let htmlPeriodicidade = "";
+  if (ip2025) {
+    const lista = (id: string) =>
+      Array.isArray(respostas?.[id]) ? (respostas![id] as unknown[]).map(String).filter(Boolean) : [];
+    const solicitados = lista("documentosSolicitados");
+    const disponibilizados = lista("documentosAnalisados");
+    const todos = [...new Set([...solicitados, ...disponibilizados])];
+    const analise = valorResposta(respostas, "analiseDocumentacao");
+    if (todos.length || analise) {
+      htmlDocsIp = `${
+        todos.length
+          ? `<table class="tabela-condicoes"><thead><tr><th>Documento</th><th>Solicitado</th><th>Disponibilizado</th></tr></thead><tbody>${todos
+              .map(
+                (d) =>
+                  `<tr><td>${esc(d)}</td><td>${solicitados.includes(d) ? "Sim" : "—"}</td><td>${disponibilizados.includes(d) ? "Sim" : solicitados.includes(d) ? "Não" : "—"}</td></tr>`,
+              )
+              .join("")}</tbody></table>`
+          : ""
+      }${analise ? `<p class="texto">${esc(cap(analise)).split("\n").join("<br>")}</p>` : ""}`;
+    }
+
+    // Avaliação da manutenção (5.7): só os aspectos que o inspetor avaliou —
+    // campo em branco não vira "não avaliado" escrito por nós.
+    const aspectos = ASPECTOS_MANUTENCAO.map((a) => [a.rotulo, valorResposta(respostas, a.id)] as const).filter(
+      ([, v]) => v,
+    );
+    const obsManut = valorResposta(respostas, "manutencaoObservacoes");
+    if (aspectos.length || obsManut) {
+      htmlManutencao = `<p class="texto">A manutenção dos sistemas construtivos foi avaliada quanto aos aspectos do item 5.7 da ${FONTE_IBAPE_2025}: programa de manutenção, manutenibilidade e conformidade com a ABNT NBR 5674.</p>${
+        aspectos.length
+          ? `<table class="tabela-condicoes"><thead><tr><th>Aspecto avaliado</th><th>Resultado</th></tr></thead><tbody>${aspectos
+              .map(([r, v]) => `<tr><td>${esc(r)}</td><td>${esc(v)}</td></tr>`)
+              .join("")}</tbody></table>`
+          : ""
+      }${obsManut ? `<p class="texto">${esc(cap(obsManut)).split("\n").join("<br>")}</p>` : ""}`;
+    }
+
+    // Avaliação do uso (5.8): regular ou irregular frente aos parâmetros originais.
+    const uso = valorResposta(respostas, "usoSistemas");
+    const obsUso = valorResposta(respostas, "usoObservacoes");
+    if (uso || obsUso) {
+      htmlUso = `<p class="texto">O uso dos sistemas construtivos foi avaliado frente aos parâmetros originais da edificação (projetos, normas técnicas, dados de fabricantes, legislação e manual de uso, operação e manutenção), conforme o item 5.8 da ${FONTE_IBAPE_2025}.</p>${
+        uso ? `<p class="texto"><strong>Uso dos sistemas construtivos:</strong> ${esc(uso.toLowerCase())}.</p>` : ""
+      }${obsUso ? `<p class="texto">${esc(cap(obsUso)).split("\n").join("<br>")}</p>` : ""}`;
+    }
+
+    const periodicidade = valorResposta(respostas, "periodicidadeProximaInspecao");
+    if (periodicidade) {
+      htmlPeriodicidade = `<p class="texto"><strong>Periodicidade recomendada para nova inspeção predial:</strong> ${esc(periodicidade)}.</p>`;
+    }
+  }
+
   // v8: anamnese (NBR 13752:2024, 7.3.3.4.4-a; IBAPE 2025, 5.1) e resultados
   // de ensaios em seção própria, fora da tabela de caracterização.
   const textoSecao = (id: string) => {
@@ -619,8 +721,18 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
       ${ctx.fraseNivelAdotado ? `<p class="texto destaque-nivel">${esc(ctx.fraseNivelAdotado)}</p>` : ""}`;
 
     // Classificação de grau de risco: os três critérios do IBAPE, com o
-    // patamar de prioridade correspondente da NBR 16747.
-    criteriosRisco = `
+    // patamar de prioridade correspondente da NBR 16747. Na v11, patamares de
+    // prioridade do IBAPE 2025 (5.6), com o mesmo conteúdo da NBR 16747.
+    criteriosRisco = ip2025
+      ? `<p class="texto">As recomendações técnicas foram organizadas em patamares de prioridade, conforme a ${FONTE_IBAPE_2025}, item 5.6, e a ABNT NBR 16747:2020, item 5.3.7.</p>
+      ${([1, 2, 3] as const)
+        .map(
+          (n) =>
+            `<div class="norma-item"><div class="norma-titulo"><span class="chip-crit criticidade-${n === 1 ? "critico" : n === 2 ? "medio" : "minimo"}">PRIORIDADE ${n}</span></div><div class="norma-texto">${esc(PATAMAR_CRITERIO[n])}</div></div>`,
+        )
+        .join("")}
+      ${maior ? `<p class="texto"><strong>Maior prioridade identificada nesta edificação:</strong> ${rotuloPrioridade(maior)}.</p>` : ""}`
+      : `
       <p class="texto">A cada anomalia ou falha constatada foi atribuído um grau de risco, conforme os critérios da Norma de Inspeção Predial Nacional do IBAPE (2012), considerado o risco oferecido aos usuários, ao meio ambiente e ao patrimônio.</p>
       ${ctx.grausRisco
         .map(
@@ -634,8 +746,15 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
       <p class="texto">${esc(ctx.notaPrioridades)}</p>
       ${maior ? `<p class="texto"><strong>Maior grau de risco identificado nesta edificação:</strong> ${ROTULO_CRITICIDADE[maior]}.</p>` : ""}`;
 
-    if (sistemas) {
-      nivelVistoria = `<p><strong>Sistemas inspecionados:</strong> ${esc(sistemas)}</p>`;
+    // v11: sistemas não inspecionados também constam do laudo (IBAPE 2025, 5.9-g).
+    const naoInspecionados = ip2025 ? valorResposta(respostas, "sistemasNaoInspecionados") : "";
+    if (sistemas || naoInspecionados) {
+      nivelVistoria = [
+        sistemas ? `<p><strong>Sistemas inspecionados:</strong> ${esc(sistemas)}</p>` : "",
+        naoInspecionados
+          ? `<p><strong>Sistemas não inspecionados:</strong> ${esc(cap(naoInspecionados)).split("\n").join("<br>")}</p>`
+          : "",
+      ].join("");
     }
   }
 
@@ -693,13 +812,14 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   // laudo deixou de classificar, quando a modalidade não pede classificação.
   const algumClassificado = anomaliasPreenchidas.some((o) => rotuloCriticidade(o));
   const mostraGrau = perfil.grauRisco === "obrigatorio" || algumClassificado;
+  const nomeEscala = perfil.escalaRisco === "prioridade" ? "Prioridade" : "Grau de risco";
 
   // 4.3 Quadro-resumo: quem paga o laudo geralmente não é engenheiro e precisa
   // da visão geral antes do detalhe.
   const quadroResumo =
     FLAG_PDF_V2 && anomaliasPreenchidas.length
       ? `<table class="tabela-quadro">
-          <thead><tr><th>#</th><th>${perfil.rotuloItem}</th><th>Sistema</th>${perfil.classificaOrigem ? "<th>Origem</th>" : ""}${mostraGrau ? "<th>Grau de risco</th>" : ""}</tr></thead>
+          <thead><tr><th>#</th><th>${perfil.rotuloItem}</th><th>Sistema</th>${perfil.classificaOrigem ? "<th>Origem</th>" : ""}${mostraGrau ? `<th>${nomeEscala}</th>` : ""}</tr></thead>
           <tbody>${observacoes
             .map((o, i) => {
               if (!(o.textoEnriquecido || o.texto || "").trim()) return "";
@@ -724,7 +844,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
                 <td>${esc(resumo)}</td>
                 <td>${esc(o.sistema || "—")}</td>
                 ${perfil.classificaOrigem ? `<td>${ehOrigem(o.origem) ? esc(ROTULO_ORIGEM[o.origem]) : "—"}</td>` : ""}
-                ${mostraGrau ? `<td>${rotuloCriticidade(o) ? `<span class="chip-crit criticidade-${c}">${rotuloCriticidade(o)}</span>` : "—"}</td>` : ""}
+                ${mostraGrau ? `<td>${rotuloCriticidade(o, perfil) ? `<span class="chip-crit criticidade-${c}">${rotuloCriticidade(o, perfil)}</span>` : "—"}</td>` : ""}
               </tr>`;
             })
             .join("")}</tbody>
@@ -753,9 +873,9 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
            .join("")}`
       : "";
   const tabelaPrioridades = prioridades.length
-    ? `<p class="texto">A ordenação abaixo decorre da criticidade atribuída a cada ${versao >= 6 ? perfil.rotuloItem.toLowerCase() : "anomalia"}. Os prazos são recomendações técnicas, contadas a partir da emissão deste laudo.</p>
+    ? `<p class="texto">A ordenação abaixo decorre ${perfil.escalaRisco === "prioridade" ? "do patamar de prioridade atribuído a cada recomendação" : `da criticidade atribuída a cada ${versao >= 6 ? perfil.rotuloItem.toLowerCase() : "anomalia"}`}. Os prazos são recomendações técnicas, contadas a partir da emissão deste laudo.</p>
        <table class="tabela-prioridades">
-        <thead><tr><th>Ordem</th><th>Ficha</th><th>${perfil.rotuloItem}</th><th>Sistema</th><th>Grau de risco</th><th>Prazo recomendado</th></tr></thead>
+        <thead><tr><th>Ordem</th><th>Ficha</th><th>${perfil.rotuloItem}</th><th>Sistema</th><th>${nomeEscala}</th><th>Prazo recomendado</th></tr></thead>
         <tbody>${prioridades
           .map((p) => {
             const info = p.criticidade ? CRIT[p.criticidade] : null;
@@ -764,7 +884,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
               <td class="num">${String(p.numero).padStart(2, "0")}</td>
               <td>${esc(cap(p.resumo))}</td>
               <td>${esc(p.sistema)}</td>
-              <td>${info ? `<span class="chip-crit criticidade-${p.criticidade}">${info.label}</span>` : esc(p.criticidadeRotulo)}</td>
+              <td>${info ? `<span class="chip-crit criticidade-${p.criticidade}">${perfil.escalaRisco === "prioridade" && p.criticidade ? rotuloPrioridade(p.criticidade).toUpperCase() : info.label}</span>` : esc(p.criticidadeRotulo)}</td>
               <td>${esc(p.prazo)}</td>
             </tr>`;
           })
@@ -817,7 +937,10 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   if (contextoNorma)
     secoes.push({ titulo: "Contextualização Técnico-Normativa", html: contextoNorma });
   if (criteriosRisco)
-    secoes.push({ titulo: "Classificação de Grau de Risco", html: criteriosRisco });
+    secoes.push({
+      titulo: perfil.escalaRisco === "prioridade" ? "Patamares de Prioridade" : "Classificação de Grau de Risco",
+      html: criteriosRisco,
+    });
   if (nivelCautelar) secoes.push({ titulo: "Nível de Vistoria", html: nivelCautelar });
   // Locação e entrega de obra tratam de uma unidade, não da edificação (tipos
   // novos da v7: não há documento emitido com o título anterior).
@@ -828,6 +951,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   if (caracterizacaoTabela) secoes.push({ titulo: tituloCaracterizacao, html: caracterizacaoTabela });
   if (htmlAnamnese) secoes.push({ titulo: "Anamnese", html: htmlAnamnese });
   if (htmlDocumentos) secoes.push({ titulo: "Documentos Considerados", html: htmlDocumentos });
+  if (htmlDocsIp) secoes.push({ titulo: "Documentos Solicitados e Disponibilizados", html: htmlDocsIp });
   if (htmlEnsaios) secoes.push({ titulo: "Ensaios e Resultados", html: htmlEnsaios });
   if (nivelVistoria) secoes.push({ titulo: "Escopo da Vistoria", html: nivelVistoria });
   if (htmlDocumentais) secoes.push({ titulo: "Constatações Documentais", html: htmlDocumentais });
@@ -847,7 +971,13 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   // Prioridades imediatamente antes da conclusão, que remete a elas.
   if (tabelaPrioridades)
     secoes.push({ titulo: "Plano de Prioridades de Intervenção", html: tabelaPrioridades });
-  if (conclusao) secoes.push({ titulo: "Conclusão", html: `<p class="texto">${esc(conclusao).replace(/\n/g, "<br>")}</p>` });
+  if (htmlManutencao) secoes.push({ titulo: "Avaliação da Manutenção", html: htmlManutencao });
+  if (htmlUso) secoes.push({ titulo: "Avaliação do Uso", html: htmlUso });
+  if (conclusao || htmlPeriodicidade)
+    secoes.push({
+      titulo: "Conclusão",
+      html: `${conclusao ? `<p class="texto">${esc(conclusao).replace(/\n/g, "<br>")}</p>` : ""}${htmlPeriodicidade}`,
+    });
   // v7: o nome do item na NBR 13752:2024 ("pressupostos, ressalvas e
   // condições limitantes").
   if (htmlLimitacoes)
@@ -1077,6 +1207,7 @@ transform='rotate(-32 210 150)'>VISTORIN</text></svg>");
   <table class="dados">
     <tr><td class="k">Solicitante</td><td>${esc(laudo.cliente)}</td><td class="k">CPF/CNPJ</td><td>${esc(laudo.cpfCnpj || "—")}</td></tr>
     <tr><td class="k">${laudo.tipo === "INSPECAO_PREDIAL" ? "Edificação inspecionada" : "Objeto da vistoria"}</td><td colspan="3">${esc(laudo.endereco)}</td></tr>${partesLocacao}
+${ip2025Ident(laudo, versao)}
     <tr><td class="k">Data da vistoria</td><td>${dataBR(laudo.dataVistoria)}</td><td class="k">ART/RRT</td><td>${esc(gerado?.artRrt || "—")}</td></tr>
     <tr><td class="k">Responsável técnico</td><td>${esc(
       [laudo.usuario.nome, laudo.usuario.formacao?.trim()].filter(Boolean).join(", ") || "—",

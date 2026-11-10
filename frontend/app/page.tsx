@@ -138,7 +138,7 @@ const FAQ = [
   },
   {
     q: "Os modelos seguem normas técnicas?",
-    a: "Sim. Cada tipo de laudo segue a estrutura e as normas aplicáveis ao seu escopo — a inspeção predial, por exemplo, segue a ABNT NBR 16747:2020 e a Norma de Inspeção Predial Nacional do IBAPE, de onde vêm o nível de inspeção e o grau de risco.",
+    a: "Sim. Cada tipo de laudo segue a estrutura e as normas aplicáveis ao seu escopo — a inspeção predial, por exemplo, segue a ABNT NBR 16747:2020 e a Norma de Inspeção Predial do IBAPE (2025), com classificação de origem, patamares de prioridade e avaliação da manutenção e do uso; as perícias seguem a ABNT NBR 13752:2024.",
   },
   {
     q: "Funciona no celular, em campo?",
@@ -469,9 +469,10 @@ export default function LandingPage() {
           */}
           <p className="mt-6 max-w-[52ch] text-[16px] leading-[1.65] text-cinza-800">
             Estrutura fixa e numerada: introdução, objetivo e metodologia; a contextualização
-            normativa com o nível de inspeção adotado; os critérios de grau de risco; caracterização
-            da edificação; o quadro-resumo; uma ficha por anomalia, com foto e legenda; o plano de
-            prioridades; conclusão; e as limitações e ressalvas.
+            normativa com o nível de inspeção adotado; os patamares de prioridade; caracterização
+            da edificação; os documentos solicitados e disponibilizados; o quadro-resumo; uma ficha
+            por anomalia, com foto, legenda e origem; o plano de prioridades; a avaliação da
+            manutenção e do uso; conclusão; e as ressalvas.
           </p>
           <Link
             href="/exemplo"

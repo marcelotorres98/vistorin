@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import {
   CRITICIDADES,
   CRIT_INFO,
+  PRIORIDADE_CRITERIO,
   EXTENSOES,
   PRAZO_PADRAO,
   SISTEMAS,
@@ -97,7 +98,16 @@ export function ObservacaoCard({
 
   const contexto = [observacao.sistema, observacao.ambiente].filter(Boolean).join(" · ");
   // Tolerante à escala anterior: laudo antigo não pode quebrar a tela.
-  const info = infoCriticidade(observacao.criticidade);
+  const infoBase = infoCriticidade(observacao.criticidade);
+  // Inspeção predial: o mesmo valor, apresentado como patamar de prioridade
+  // (IBAPE 2025). Patologias e constatação seguem com grau de risco.
+  const porPrioridade = perfilDe(tipoLaudo).escalaRisco === "prioridade";
+  const rotuloEscala = (c: Criticidade) =>
+    porPrioridade ? `Prioridade ${CRIT_INFO[c].patamar}` : CRIT_INFO[c].label;
+  const info =
+    infoBase && observacao.criticidade && CRIT_INFO[observacao.criticidade]
+      ? { ...infoBase, label: rotuloEscala(observacao.criticidade) }
+      : infoBase;
 
   // Lista unificada de fotos: a principal (campo antigo) mais as adicionais.
   // Manter `imagemUrl` preserva os laudos gravados antes das múltiplas fotos.
@@ -472,7 +482,7 @@ export function ObservacaoCard({
               {/* Causa provável — o campo mais contestável de um laudo pericial.
                   Ordem igual à do PDF. */}
               <CampoTecnico
-                rotulo="🧪 Causa provável"
+                rotulo={porPrioridade ? "🧪 Hipótese de causa" : "🧪 Causa provável"}
                 valor={observacao.causa}
                 placeholder="Hipótese de origem da manifestação"
                 plano={plano}
@@ -582,7 +592,7 @@ export function ObservacaoCard({
             só onde a modalidade a prevê; na constatação é opcional. */}
         <div className="space-y-1.5">
           <Label className="text-xs">
-            ⚠️ Grau de risco{" "}
+            ⚠️ {porPrioridade ? "Prioridade" : "Grau de risco"}{" "}
             {perfil.grauRisco === "obrigatorio" ? (
               <span className="text-danger">*</span>
             ) : (
@@ -608,7 +618,7 @@ export function ObservacaoCard({
               <option value="">Selecione…</option>
               {CRITICIDADES.map((c) => (
                 <option key={c} value={c}>
-                  {CRIT_INFO[c].label}
+                  {rotuloEscala(c)}
                 </option>
               ))}
             </select>
@@ -623,9 +633,11 @@ export function ObservacaoCard({
               que separa marcar um grau de fundamentar um grau. */}
           {observacao.criticidade && CRIT_INFO[observacao.criticidade] && (
             <p className="text-xs text-cinza-700">
-              {CRIT_INFO[observacao.criticidade].criterio}{" "}
+              {porPrioridade
+                ? PRIORIDADE_CRITERIO[CRIT_INFO[observacao.criticidade].patamar]
+                : CRIT_INFO[observacao.criticidade].criterio}{" "}
               {/* Patamar de prioridade é conceito da NBR 16747 (inspeção predial). */}
-              {perfil.modalidade === "inspecao_predial" && (
+              {perfil.modalidade === "inspecao_predial" && !porPrioridade && (
                 <span className="whitespace-nowrap text-ink-tertiary">
                   (patamar {CRIT_INFO[observacao.criticidade].patamar} — NBR 16747)
                 </span>

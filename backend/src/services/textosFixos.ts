@@ -166,6 +166,17 @@ export function textosDoLaudo(tipo: TipoLaudo, versao: number, c: ContextoTextos
   // v8: a metodologia das patologias descreve o que de fato foi feito —
   // anamnese e ensaios quando declarados — e a classificação das ocorrências
   // que o laudo passou a trazer (NBR 13752:2024, 7.3.3.4.4 e 7.3.3.4.5).
+  // v11: a inspeção predial segue a Norma de Inspeção Predial do IBAPE (2025),
+  // que detalha a NBR 16747 — etapas obrigatórias do item 5, na ordem da norma.
+  if (versao >= 11 && tipo === "INSPECAO_PREDIAL") {
+    return {
+      introducao:
+        "O presente Laudo de Inspeção Predial foi elaborado em conformidade com a ABNT NBR 16747:2020 — Inspeção predial: diretrizes, conceitos, terminologia e procedimento — e com a Norma de Inspeção Predial do IBAPE (2025), que detalha a sua metodologia. A inspeção foi conduzida por profissional habilitado, com o objetivo de avaliar as condições técnicas, de uso, operação, manutenção e funcionalidade da edificação e de seus sistemas construtivos.",
+      objetivo:
+        "Esta inspeção tem por finalidade auxiliar a gestão de manutenção da edificação, por meio de avaliação sistêmica na sua fase de uso, identificando anomalias e falhas, classificando-as quanto à origem, recomendando as ações necessárias para preservar ou recuperar o desempenho dos sistemas e organizando-as em patamares de prioridade. A inspeção predial não se destina à apuração de nexos causais e responsabilidades, nem atesta a segurança ou a habitabilidade da edificação.",
+      metodologia: `A inspeção foi realizada de forma sistêmica e predominantemente sensorial, conforme a ABNT NBR 16747:2020 e o item 5 da Norma de Inspeção Predial do IBAPE (2025), mediante: (a) anamnese e levantamento de dados e documentos da edificação; (b) análise dos documentos solicitados e disponibilizados; (c) vistoria sistêmica da edificação${fotografico(c, ", com registro fotográfico")}; (d) classificação das anomalias e falhas constatadas quanto à origem; (e) recomendação das ações necessárias para preservar ou recuperar o desempenho; (f) organização das recomendações em patamares de prioridade; (g) avaliação da manutenção dos sistemas construtivos; (h) avaliação do uso dos sistemas construtivos; (i) redação e emissão do laudo.`,
+    };
+  }
   // v10: a cautelar declara o seu fundamento — modalidade da vistoria de
   // constatação que "perpetua a memória" (NBR 13752:2024, 7.3.3.2.1) — e a
   // norma do IBAPE/SP que a detalha.

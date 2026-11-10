@@ -53,8 +53,13 @@ import { normalizarCriticidade, ROTULO } from "./criticidade.js";
  * IBAPE/SP (2025) — nível de vistoria, croqui com imóvel e obra, estado de
  * conservação e padrão construtivo na escala do IBAPE/SP, uso e ocupação,
  * autorização de acesso e ressalvas de abrangência.
+ * v11: inspeção predial conforme a Norma de Inspeção Predial do IBAPE (2025)
+ * — patamares de prioridade no lugar do grau de risco, documentos solicitados
+ * e disponibilizados, sistemas não inspecionados, avaliação da manutenção e do
+ * uso, responsável legal, equipe, periodicidade da próxima inspeção
+ * (lib/inspecao2025.ts). O nível de inspeção é mantido.
  */
-export const LAYOUT_VERSION = 10;
+export const LAYOUT_VERSION = 11;
 
 /**
  * Versão da escala de grau de risco vigente na emissão.
