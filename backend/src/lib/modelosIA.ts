@@ -8,12 +8,15 @@ import type { Plano } from "@prisma/client";
  * em condicionais.
  */
 
+// 11/2026: GPT-6.1 Terra e GPT-6 Luna no lugar dos GPT-5.6 — mesma família,
+// mesma saída estruturada, e cerca de metade do preço (o GPT-5.6 Terra subiu
+// para US$ 2 / US$ 12 por 1M de tokens no OpenRouter).
 export const MODELO_ENRICH_DEFAULT =
-  process.env.AI_MODEL_ENRICH_DEFAULT ?? "openai/gpt-5.6-luna";
+  process.env.AI_MODEL_ENRICH_DEFAULT ?? "openai/gpt-6-luna";
 export const MODELO_ENRICH_PREMIUM =
-  process.env.AI_MODEL_ENRICH_PREMIUM ?? "openai/gpt-5.6-terra";
+  process.env.AI_MODEL_ENRICH_PREMIUM ?? "openai/gpt-6.1-terra";
 export const MODELO_CONCLUSAO =
-  process.env.AI_MODEL_CONCLUSION ?? "openai/gpt-5.6-terra";
+  process.env.AI_MODEL_CONCLUSION ?? "openai/gpt-6.1-terra";
 
 /** Versão do prompt — gravada junto do enriquecimento para diagnóstico. */
 // v5: aviso de modalidade de constatação na mensagem (lib/modalidade.ts).
@@ -22,14 +25,17 @@ export const PROMPT_VERSION = "enriquecimento-v5";
 export const TIMEOUT_IA_MS = Number(process.env.AI_TIMEOUT_MS ?? 60_000);
 
 /**
- * Preço por 1M de tokens (USD), conferido na API do OpenRouter em 2026-08.
+ * Preço por 1M de tokens (USD), conferido na API do OpenRouter em 2026-11.
  * Serve para registrar o custo real por chamada — se o desconto do OpenRouter
  * for promocional e cair, o custo medido diverge e nós percebemos antes do
  * cliente.
  */
 const PRECOS: Record<string, { entrada: number; saida: number }> = {
-  "openai/gpt-5.6-luna": { entrada: 0.1, saida: 0.6 },
-  "openai/gpt-5.6-terra": { entrada: 1.0, saida: 6.0 },
+  "openai/gpt-6-luna": { entrada: 0.1, saida: 0.5 },
+  "openai/gpt-6.1-terra": { entrada: 1.0, saida: 5.0 },
+  // Anteriores, para o custo de chamadas registradas com eles.
+  "openai/gpt-5.6-luna": { entrada: 0.2, saida: 1.2 },
+  "openai/gpt-5.6-terra": { entrada: 2.0, saida: 12.0 },
   "google/gemini-2.5-flash": { entrada: 0.3, saida: 2.5 },
 };
 

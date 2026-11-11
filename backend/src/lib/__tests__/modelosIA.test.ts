@@ -52,12 +52,12 @@ test("toda cadeia termina — não há laço infinito e sempre há ao menos 2 te
 });
 
 test("custo por chamada usa a tabela de preços observada", () => {
-  // Luna: $0.10/1M entrada, $0.60/1M saída
-  const c = custoUSD("openai/gpt-5.6-luna", 1_000_000, 1_000_000);
-  assert.equal(c, 0.7);
+  // GPT-6 Luna: $0.10/1M entrada, $0.50/1M saída
+  const c = custoUSD("openai/gpt-6-luna", 1_000_000, 1_000_000);
+  assert.equal(c, 0.6);
   // 1000 tokens de entrada + 500 de saída
-  const real = custoUSD("openai/gpt-5.6-luna", 1000, 500);
-  assert.ok(Math.abs(real! - 0.0004) < 1e-9);
+  const real = custoUSD("openai/gpt-6-luna", 1000, 500);
+  assert.ok(Math.abs(real! - 0.00035) < 1e-9);
 });
 
 test("custo de modelo desconhecido é null — não inventamos preço", () => {
@@ -65,7 +65,15 @@ test("custo de modelo desconhecido é null — não inventamos preço", () => {
 });
 
 test("Terra custa 10x Luna na saída", () => {
-  const luna = custoUSD("openai/gpt-5.6-luna", 0, 1_000_000)!;
-  const terra = custoUSD("openai/gpt-5.6-terra", 0, 1_000_000)!;
+  const luna = custoUSD("openai/gpt-6-luna", 0, 1_000_000)!;
+  const terra = custoUSD("openai/gpt-6.1-terra", 0, 1_000_000)!;
   assert.equal(terra / luna, 10);
+});
+
+test("modelos padrão: GPT-6.1 Terra nos pagos, GPT-6 Luna no Gratuito", async () => {
+  const { cadeiaEnriquecimento, cadeiaConclusao } = await import("../modelosIA.js");
+  if (process.env.AI_MODEL_ENRICH_PREMIUM || process.env.AI_MODEL_ENRICH_DEFAULT) return; // sobrescrito por env
+  assert.equal(cadeiaEnriquecimento("PERITO")[0].modelo, "openai/gpt-6.1-terra");
+  assert.equal(cadeiaEnriquecimento("GRATUITO")[0].modelo, "openai/gpt-6-luna");
+  assert.equal(cadeiaConclusao()[0].modelo, "openai/gpt-6.1-terra");
 });
