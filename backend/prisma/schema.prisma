@@ -25,6 +25,13 @@ model Usuario {
   empresaCnpj     String?
   empresaRegistro String? // CREA/CAU da pessoa jurídica
   emitirComoEmpresa Boolean @default(false)
+  // Identidade do PDF (Profissional+): cor da marca (hex escuro, contraste com
+  // texto branco) e contatos no cabeçalho e no rodapé. Layout v15.
+  corMarca        String?
+  contatoTelefone String?
+  contatoEmail    String?
+  contatoSite     String?
+  contatoEndereco String?
   plano         Plano    @default(GRATUITO)
   laudosMes     Int      @default(0)
   // Análises de imagem consumidas no mês. Compartilha `mesReferencia` com

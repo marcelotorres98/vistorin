@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { comUsuario } from "../middleware/auth.js";
 import { LIMITES } from "../lib/limites.js";
+import { corValida } from "../lib/identidade.js";
 
 export const usuariosRouter = Router();
 
@@ -25,6 +26,17 @@ const atualizarPerfilSchema = z.object({
   empresaCnpj: z.string().optional(),
   empresaRegistro: z.string().optional(),
   emitirComoEmpresa: z.boolean().optional(),
+  // Identidade do PDF (Profissional+). Cor clara demais deixaria ilegível o
+  // texto branco das faixas de título: recusada aqui.
+  corMarca: z
+    .string()
+    .refine(corValida, "Escolha uma cor mais escura: o texto branco precisa continuar legível.")
+    .nullable()
+    .optional(),
+  contatoTelefone: z.string().max(40).optional(),
+  contatoEmail: z.string().max(120).optional(),
+  contatoSite: z.string().max(120).optional(),
+  contatoEndereco: z.string().max(200).optional(),
 });
 
 // PUT /api/usuarios/me — atualizar perfil (nome, CREA)

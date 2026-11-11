@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SeloPlano, temPlano } from "@/components/shared/PlanoGate";
 import { PlanoBadge } from "@/components/shared/PlanoBadge";
+import { IdentidadePdf } from "@/components/shared/IdentidadePdf";
 
 interface Limites {
   laudosPorMes: number | null;
@@ -28,6 +29,11 @@ interface Perfil {
   empresaCnpj?: string | null;
   empresaRegistro?: string | null;
   emitirComoEmpresa?: boolean | null;
+  corMarca?: string | null;
+  contatoTelefone?: string | null;
+  contatoEmail?: string | null;
+  contatoSite?: string | null;
+  contatoEndereco?: string | null;
   plano: Plano;
   logoUrl?: string | null;
   carimboUrl?: string | null;
@@ -272,10 +278,10 @@ export default function ConfiguracoesPage() {
         </CardContent>
       </Card>
 
-      {/* Identidade do laudo */}
+      {/* Identidade do laudo: logo e carimbo (todos os planos) */}
       <Card>
         <CardHeader>
-          <CardTitle>Identidade do laudo</CardTitle>
+          <CardTitle>Logo e carimbo</CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
           <ImagemUpload
@@ -292,6 +298,25 @@ export default function ConfiguracoesPage() {
             onUpload={(u) => definirImagem("carimboUrl", u)}
             onRemover={() => definirImagem("carimboUrl", null)}
           />
+        </CardContent>
+      </Card>
+
+      {/* Cara do PDF: cor da marca e contatos (Profissional+) */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex flex-wrap items-center justify-between gap-2">
+            A cara do seu PDF
+            {!temPlano(perfil?.plano ?? "GRATUITO", "PROFISSIONAL") && (
+              <SeloPlano planoNecessario="PROFISSIONAL" texto="Plano Profissional" />
+            )}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="mb-5 text-sm text-cinza-700">
+            O laudo sai com a identidade do seu escritório: a cor da sua marca, o seu nome ou o da
+            empresa e os seus contatos no cabeçalho e no rodapé de todas as páginas.
+          </p>
+          <IdentidadePdf plano={perfil?.plano ?? "GRATUITO"} perfil={perfil} />
         </CardContent>
       </Card>
 

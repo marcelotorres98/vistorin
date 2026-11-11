@@ -69,6 +69,17 @@ export const entregaObra: Template = {
       ajuda: "Não equivalem a ensaio de desempenho nem a comissionamento — a ressalva entra no laudo (NBR 13752, 7.3.3.6.5).",
     },
     {
+      id: "verificacoesComplementares",
+      label: "Verificações complementares realizadas",
+      tipo: "multiselect",
+      opcoes: [
+        "Percussão em revestimentos (detecção de som cavo)",
+        "Caimento de pisos para os ralos (teste com água)",
+      ],
+      obrigatorio: false,
+      ajuda: "Verificações não destrutivas além dos testes de funcionamento. O que for constatado nelas vira uma ocorrência na etapa 3.",
+    },
+    {
       id: "itensNaoTestados",
       label: "Instalações e equipamentos não testados",
       tipo: "lista",

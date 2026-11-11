@@ -74,6 +74,11 @@ export const COMPARATIVO: LinhaComparativo[] = [
   { feature: "Fotos com legenda e data em cada ficha", valores: ["sim", "sim", "sim"] },
   { feature: "Sua logo e carimbo no PDF", valores: ["sim", "sim", "sim"] },
   {
+    feature: "PDF com a identidade do seu escritório",
+    d: "A cor da sua marca nos títulos e tabelas, e o seu nome ou o da empresa, com telefone, e-mail, site e endereço, no cabeçalho e no rodapé de todas as páginas.",
+    valores: ["nao", "sim", "sim"],
+  },
+  {
     feature: "PDF sem marca d'água",
     d: "No Gratuito, o PDF leva a marca d'água VISTORIN e a linha \"Documento elaborado com o Vistorin\". O laudo continua válido.",
     valores: ["nao", "sim", "sim"],
@@ -111,6 +116,7 @@ export const RECURSOS_PLANO: [string[], string[], string[]] = [
   ],
   [
     "Laudos ilimitados",
+    "PDF com a identidade do escritório: cor, logo e contatos",
     "Redação assistida sem limite",
     "Diagnóstico e recomendação assistidos (inspeção predial e patologias)",
     "Legenda automática das fotos",
@@ -129,7 +135,7 @@ export const RECURSOS_PLANO: [string[], string[], string[]] = [
 /** Recurso de destaque de cada plano — aparece em evidência no card. */
 export const DESTAQUE_PLANO: [string | null, string | null, string | null] = [
   null,
-  null,
+  "O PDF sai com a cara do seu escritório: a cor da sua marca, a logo, o carimbo e os seus contatos em todas as páginas.",
   "Fotografe a anomalia e a ficha vem preenchida. O que mais economiza tempo no laudo.",
 ];
 

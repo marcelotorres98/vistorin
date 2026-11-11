@@ -72,8 +72,11 @@ import { normalizarCriticidade, ROTULO } from "./criticidade.js";
  * falha numerada como "Falha" na inspeção e nas patologias; critério de grau
  * de risco declarado como baseado no IBAPE (2012); metodologia da constatação
  * com os métodos marcados; anexos da cautelar (termo de autorização e ART).
+ * v15: identidade do PDF no plano Profissional+ (cor da marca, nome e contatos
+ * no cabeçalho e no rodapé — lib/identidade.ts); entrega de obra com
+ * verificações complementares (percussão, caimento) na seção de testes.
  */
-export const LAYOUT_VERSION = 14;
+export const LAYOUT_VERSION = 15;
 
 /**
  * Versão da escala de grau de risco vigente na emissão.
@@ -129,6 +132,12 @@ export interface EmitenteCongelado {
   empresaCnpj: string | null;
   empresaRegistro: string | null;
   emitirComoEmpresa: boolean;
+  /** Identidade do PDF (v15). Ausentes em emissões anteriores. */
+  corMarca?: string | null;
+  contatoTelefone?: string | null;
+  contatoEmail?: string | null;
+  contatoSite?: string | null;
+  contatoEndereco?: string | null;
 }
 
 export interface Emissao {
@@ -294,6 +303,11 @@ export function registrarEmissao(
             empresaCnpj: u.empresaCnpj ?? null,
             empresaRegistro: u.empresaRegistro ?? null,
             emitirComoEmpresa: Boolean(u.emitirComoEmpresa),
+            corMarca: u.corMarca ?? null,
+            contatoTelefone: u.contatoTelefone ?? null,
+            contatoEmail: u.contatoEmail ?? null,
+            contatoSite: u.contatoSite ?? null,
+            contatoEndereco: u.contatoEndereco ?? null,
           },
         }
       : {}),

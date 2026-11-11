@@ -9,6 +9,7 @@ import { normalizarNivel } from "../lib/nivelInspecao.js";
 import { planoDePrioridades, resumirAnomalia } from "../lib/prioridades.js";
 import { montarLimitacoes } from "../lib/limitacoes.js";
 import { lerCroqui, parametrosCroqui, VERSAO_CROQUI_MANUAL, type Croqui } from "../lib/croqui.js";
+import { COR_PADRAO, identidadeDoPdf, VERSAO_IDENTIDADE_PDF, type Identidade } from "../lib/identidade.js";
 import { constatacoesDocumentais } from "../lib/constatacoesDocumentais.js";
 import { dataDaEmissao, emissaoDe, LAYOUT_VERSION } from "../lib/emissao.js";
 import { perfilParaRender, rotuloNumerado, type PerfilLaudo } from "../lib/modalidade.js";
@@ -191,6 +192,12 @@ export interface LaudoCompleto {
     empresaCnpj?: string | null;
     empresaRegistro?: string | null;
     emitirComoEmpresa?: boolean | null;
+    /** Identidade do PDF (v15, Profissional+). */
+    corMarca?: string | null;
+    contatoTelefone?: string | null;
+    contatoEmail?: string | null;
+    contatoSite?: string | null;
+    contatoEndereco?: string | null;
   };
 }
 
@@ -516,8 +523,23 @@ function ehCroqui(laudo: LaudoCompleto): boolean {
   return Boolean(croquiManual(laudo) || enderecoObraDoCroqui(laudo));
 }
 
+/** Identidade aplicada ao laudo: v15 em diante e plano Profissional+. */
+function identidadeDoLaudo(laudo: LaudoCompleto, plano: Plano): Identidade | null {
+  return identidadeDoPdf(laudo.usuario, versaoDoLayout(laudo) >= VERSAO_IDENTIDADE_PDF && RANK[plano] >= RANK.PROFISSIONAL);
+}
+
 export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | null): string {
+  const html = montarHTMLBase(laudo, plano, mapa);
+  // A cor da marca substitui o azul-marinho do documento (faixas de título,
+  // cabeçalhos de tabela, fio do cabeçalho). Só ele: as cores de estado
+  // (prioridade, grau de risco) não mudam.
+  const id = identidadeDoLaudo(laudo, plano);
+  return id && id.cor !== COR_PADRAO ? html.split(COR_PADRAO).join(id.cor) : html;
+}
+
+function montarHTMLBase(laudo: LaudoCompleto, plano: Plano, mapa: string | null): string {
   const versao = versaoDoLayout(laudo);
+  const identidade = identidadeDoLaudo(laudo, plano);
   const perfil = perfilParaRender(laudo.tipo, versao);
   const ip2025 = laudo.tipo === "INSPECAO_PREDIAL" && versao >= 11;
   const identidadeImovel = (laudo.tipo === "VISTORIA_LOCACAO" || laudo.tipo === "ENTREGA_OBRA") && versao >= 12;
@@ -617,6 +639,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
     ...(ip2025 ? IDS_IP_2025 : []),
     ...(identidadeImovel ? ["chavesEntregues", "leituraAgua", "leituraEnergia", "leituraGas"] : []),
     ...(laudo.tipo === "ENTREGA_OBRA" && versao >= 12 ? ["testesRealizados", "itensNaoTestados"] : []),
+    ...(laudo.tipo === "ENTREGA_OBRA" && versao >= 15 ? ["verificacoesComplementares"] : []),
     // Saíram do formulário na v8; rascunhos antigos ainda guardam o valor, que
     // o perito não vê nem consegue apagar — não pode ir para o documento.
     ...(laudo.tipo === "LAUDO_PATOLOGIAS" && versao >= 12 ? ["grauDeterioracao", "hipoteseCausa"] : []),
@@ -938,14 +961,22 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   // Entrega de obra (v12): testes de simples funcionamento (NBR 13752, 7.3.3.6.5-c).
   const testes = laudo.tipo === "ENTREGA_OBRA" && versao >= 12 ? valorResposta(respostas, "testesRealizados") : "";
   const naoTestados = laudo.tipo === "ENTREGA_OBRA" && versao >= 12 ? valorResposta(respostas, "itensNaoTestados") : "";
+  // v15: percussão e caimento não são "simples funcionamento" — vão num
+  // parágrafo próprio, para o texto da norma continuar verdadeiro.
+  const verificacoes =
+    laudo.tipo === "ENTREGA_OBRA" && versao >= 15 ? valorResposta(respostas, "verificacoesComplementares") : "";
   // Os itens não testados são limitação do laudo e ficam nas Ressalvas; aqui
   // só a remissão, para não repetir a lista.
   const htmlTestes =
-    testes || naoTestados
+    testes || naoTestados || verificacoes
       ? `${
           testes
             ? `<p class="texto">As instalações e os equipamentos abaixo foram verificados por testes de simples funcionamento, conforme o escopo acordado (ABNT NBR 13752:2024, item 7.3.3.6.5).</p><p class="texto"><strong>Testados:</strong> ${esc(testes)}.</p>`
             : `<p class="texto">Não foram realizados testes de simples funcionamento (ABNT NBR 13752:2024, item 7.3.3.6.5).</p>`
+        }${
+          verificacoes
+            ? `<p class="texto">Foram realizadas também verificações complementares, não destrutivas, cujos resultados estão descritos nas ocorrências constatadas.</p><p class="texto"><strong>Verificações:</strong> ${esc(verificacoes)}.</p>`
+            : ""
         }${naoTestados ? `<p class="texto">Os itens não testados estão relacionados em Ressalvas e Condições Limitantes.</p>` : ""}`
       : "";
 
@@ -1096,7 +1127,8 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   const tituloCaracterizacao = perfil.tituloCaracterizacao;
   if (caracterizacaoTabela) secoes.push({ titulo: tituloCaracterizacao, html: caracterizacaoTabela });
   if (htmlMedidores) secoes.push({ titulo: "Medidores e Chaves", html: htmlMedidores });
-  if (htmlTestes) secoes.push({ titulo: "Testes de Funcionamento", html: htmlTestes });
+  if (htmlTestes)
+    secoes.push({ titulo: versao >= 15 && verificacoes ? "Testes e Verificações" : "Testes de Funcionamento", html: htmlTestes });
   if (htmlAnamnese) secoes.push({ titulo: "Anamnese", html: htmlAnamnese });
   if (htmlDocumentos) secoes.push({ titulo: "Documentos Considerados", html: htmlDocumentos });
   if (htmlDocsIp) secoes.push({ titulo: "Documentos Solicitados e Disponibilizados", html: htmlDocsIp });
@@ -1229,6 +1261,11 @@ transform='rotate(-32 210 150)'>VISTORIN</text></svg>");
   .logo small { display:block; font-size: 8pt; color:#2563EB; font-weight: normal; letter-spacing: 1px; }
   .logo-img { max-height: 56px; max-width: 220px; object-fit: contain; }
   .carimbo { max-height: 90px; max-width: 200px; object-fit: contain; display: block; margin: 0 auto 8px; }
+  .marca { display: flex; align-items: center; gap: 14px; max-width: 64%; }
+  .marca .logo-img { flex: none; }
+  .marca-nome { font-family: Helvetica, Arial, sans-serif; font-size: 11pt; font-weight: bold; color: #1B2A4A; line-height: 1.25; }
+  .marca-nome.grande { font-size: 15pt; }
+  .marca-contato { font-family: Helvetica, Arial, sans-serif; font-size: 8pt; color: #4a5568; margin-top: 2px; line-height: 1.35; }
   .doc-id { text-align: right; }
   .doc-id .num { font-size: 13pt; font-weight: bold; color: #1B2A4A; }
   .doc-id .tipo { font-size: 10pt; color: #4a5568; }
@@ -1358,9 +1395,19 @@ transform='rotate(-32 210 150)'>VISTORIN</text></svg>");
 
   <header>
     ${
-      laudo.usuario.logoUrl
-        ? `<img class="logo-img" src="${esc(laudo.usuario.logoUrl)}" alt="Logo" />`
-        : `<div class="logo">Vistorin<small>LAUDO TÉCNICO DE ENGENHARIA</small></div>`
+      // v15, Profissional+: o cabeçalho é do escritório — logo, nome e
+      // contatos. Sem logo, o nome ocupa o lugar da marca do Vistorin.
+      identidade
+        ? `<div class="marca">${
+            laudo.usuario.logoUrl ? `<img class="logo-img" src="${esc(laudo.usuario.logoUrl)}" alt="Logo" />` : ""
+          }<div class="marca-texto">${
+            identidade.nome ? `<div class="marca-nome${laudo.usuario.logoUrl ? "" : " grande"}">${esc(identidade.nome)}</div>` : ""
+          }${identidade.contatos.length ? `<div class="marca-contato">${identidade.contatos.map(esc).join(" &nbsp;·&nbsp; ")}</div>` : ""}${
+            identidade.endereco ? `<div class="marca-contato">${esc(identidade.endereco)}</div>` : ""
+          }</div></div>`
+        : laudo.usuario.logoUrl
+          ? `<img class="logo-img" src="${esc(laudo.usuario.logoUrl)}" alt="Logo" />`
+          : `<div class="logo">Vistorin<small>LAUDO TÉCNICO DE ENGENHARIA</small></div>`
     }
     <div class="doc-id">
       <div class="num">${versao >= 14 && perfil.modalidade === "registro" ? "RELATÓRIO" : "LAUDO"} Nº ${esc(numeroExibido(laudo))}</div>
@@ -1504,8 +1551,14 @@ function cabecalhoTemplate(laudo: LaudoCompleto): string {
     </div>`;
 }
 
-function rodapeTemplate(laudo: LaudoCompleto, marcaDagua: boolean): string {
-  const resp = [
+function rodapeTemplate(laudo: LaudoCompleto, marcaDagua: boolean, identidade: Identidade | null = null): string {
+  // v15, Profissional+: o rodapé leva o nome do escritório e o primeiro
+  // contato, em vez do registro (que já está na identificação e na assinatura).
+  const doEscritorio =
+    identidade && identidade.contatos.length
+      ? [identidade.nome, identidade.contatos[0]].filter(Boolean).join(" · ")
+      : null;
+  const resp = doEscritorio ?? [
     laudo.usuario.nome,
     laudo.usuario.crea ? comSigla(laudo.usuario.crea, SIGLA_CREA, "CREA/CAU", versaoDoLayout(laudo)) : null,
   ]
@@ -1589,7 +1642,7 @@ export async function gerarPDF(laudo: LaudoCompleto, plano: Plano): Promise<Buff
       ? {
           displayHeaderFooter: true,
           headerTemplate: cabecalhoTemplate(laudo),
-          footerTemplate: rodapeTemplate(laudo, plano === "GRATUITO"),
+          footerTemplate: rodapeTemplate(laudo, plano === "GRATUITO", identidadeDoLaudo(laudo, plano)),
         }
       : {};
 

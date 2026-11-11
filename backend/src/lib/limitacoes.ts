@@ -64,6 +64,7 @@ export function limitacoesDoTipo(
   const metodos = [
     ...lista(respostas?.ensaiosRealizados),
     ...lista(respostas?.metodologiaUtilizada),
+    ...(versao >= 15 ? lista(respostas?.verificacoesComplementares) : []),
   ];
   const destrutivo = metodos.some((m) => METODOS_DESTRUTIVOS.test(m));
   const instrumentos = metodos.some((m) => !/inspe[cç][aã]o visual|registro fotogr/i.test(m));

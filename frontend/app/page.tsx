@@ -456,6 +456,11 @@ export default function LandingPage() {
                     <span className="ml-1 text-[16px] font-normal text-aco-300">{p.periodo}</span>
                   </p>
                   <p className="-mt-2 text-[14px] leading-snug text-papel/80">{PARA_QUEM[idx]}</p>
+                  {DESTAQUE_PLANO[idx] && (
+                    <p className="border-l-4 border-l-aco-300 bg-papel/10 px-3.5 py-3 text-[14px] font-medium leading-snug text-papel">
+                      {DESTAQUE_PLANO[idx]}
+                    </p>
+                  )}
                   <ul className="flex-1 space-y-2.5 text-[15px] text-aco-200">
                     {p.recursos.map((r) => (
                       <li key={r} className="flex gap-2.5">

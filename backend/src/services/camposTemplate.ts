@@ -126,6 +126,7 @@ export const CAMPOS_POR_TIPO: Record<TipoLaudo, CampoLabel[]> = {
     { id: "tipoImovel", label: "Tipo de imóvel" },
     { id: "areaPrivativa", label: "Área privativa (m²)" },
     { id: "testesRealizados", label: "Testes de simples funcionamento realizados" },
+    { id: "verificacoesComplementares", label: "Verificações complementares realizadas" },
     { id: "itensNaoTestados", label: "Instalações e equipamentos não testados", multiline: true },
     { id: "manualUsoRecebido", label: "Manual de uso, operação e manutenção entregue (NBR 14037)" },
     { id: "chavesEntregues", label: "Chaves e controles", multiline: true },

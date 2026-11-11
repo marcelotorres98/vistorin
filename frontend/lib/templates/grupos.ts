@@ -185,9 +185,9 @@ export const GRUPOS: Record<TipoLaudo, GrupoCampos[]> = {
     { id: "imovel", titulo: "Imóvel", campos: ["tipoImovel", "areaPrivativa"] },
     {
       id: "testes",
-      titulo: "Testes de funcionamento",
-      descricao: "Testes de simples funcionamento (NBR 13752:2024, 7.3.3.6.5). O que não foi testado vai para as ressalvas.",
-      campos: ["testesRealizados", "itensNaoTestados"],
+      titulo: "Testes e verificações",
+      descricao: "Testes de simples funcionamento (NBR 13752:2024, 7.3.3.6.5) e verificações complementares, como percussão e caimento. O que não foi testado vai para as ressalvas.",
+      campos: ["testesRealizados", "verificacoesComplementares", "itensNaoTestados"],
     },
     {
       id: "recebimento",
