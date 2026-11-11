@@ -49,6 +49,18 @@ export const respostaEnriquecimentoSchema = z.object({
 
 export type RespostaEnriquecimento = z.infer<typeof respostaEnriquecimentoSchema>;
 
+/**
+ * Constatação (NBR 13752:2024, 6.4.1): diagnóstico, causa e recomendação são
+ * descartados — e o prompt diz isso ao modelo. O GPT-6.1 obedece e devolve os
+ * três vazios; exigir texto neles recusava TODA redação de cautelar, locação,
+ * entrega de obra, constatação e relatório (11/2026).
+ */
+const respostaConstatacaoSchema = respostaEnriquecimentoSchema.extend({
+  diagnostico: z.string(),
+  causa_provavel: z.string(),
+  recomendacao: z.string(),
+});
+
 /** JSON Schema equivalente, para o structured output do provedor. */
 const JSON_SCHEMA = {
   name: "enriquecimento_anomalia",
@@ -198,7 +210,7 @@ export interface ResultadoEnriquecimento {
   tokensCache: number;
 }
 
-function parseResposta(r: RespostaIA): RespostaEnriquecimento {
+export function parseResposta(r: Pick<RespostaIA, "conteudo">, somenteConstatacao = false): RespostaEnriquecimento {
   let bruto: unknown;
   try {
     // Structured output já devolve JSON puro; o replace cobre modelos que
@@ -209,7 +221,7 @@ function parseResposta(r: RespostaIA): RespostaEnriquecimento {
     throw new EnriquecimentoInvalidoError("não é JSON válido");
   }
 
-  const parsed = respostaEnriquecimentoSchema.safeParse(bruto);
+  const parsed = (somenteConstatacao ? respostaConstatacaoSchema : respostaEnriquecimentoSchema).safeParse(bruto);
   if (!parsed.success) {
     throw new EnriquecimentoInvalidoError(
       parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "),
@@ -250,7 +262,7 @@ export async function enriquecerAnomalia(
         maxTokens: fotos.length ? 2000 : 1500,
         schemaJson: JSON_SCHEMA,
       });
-      const dados = parseResposta(r);
+      const dados = parseResposta(r, entrada.somenteConstatacao);
 
       console.log(
         `[ia] enriquecimento modelo=${modelo} plano=${plano} in=${r.tokensEntrada} out=${r.tokensSaida} cache=${r.tokensCache} custo=${r.custoUSD?.toFixed(6) ?? "?"} ${r.duracaoMs}ms${degradado ? " DEGRADADO" : ""}`,
