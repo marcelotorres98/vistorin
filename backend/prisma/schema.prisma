@@ -124,3 +124,24 @@ enum Status {
   GERADO
   FINALIZADO
 }
+
+// Perguntas do chat de suporte (dúvidas de uso do app), guardadas para
+// análise. Sem ligação com a conta: `usuarioHash` é um pseudônimo usado só
+// para o limite diário por usuário.
+model PerguntaSuporte {
+  id            String   @id @default(cuid())
+  criadoEm      DateTime @default(now())
+  usuarioHash   String
+  plano         Plano
+  pagina        String?
+  pergunta      String
+  resposta      String?
+  // Recusada pelos limites (uso excessivo, orçamento do dia): não chamou a IA.
+  bloqueada     Boolean  @default(false)
+  tokensEntrada Int      @default(0)
+  tokensSaida   Int      @default(0)
+  custoUSD      Float?
+
+  @@index([usuarioHash, criadoEm])
+  @@index([criadoEm])
+}

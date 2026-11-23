@@ -1,5 +1,6 @@
 import { Header } from "@/components/shared/Header";
 import { RastreioConversoes } from "@/components/dashboard/RastreioConversoes";
+import { ChatSuporte } from "@/components/suporte/ChatSuporte";
 
 export default function DashboardLayout({
   children,
@@ -16,6 +17,8 @@ export default function DashboardLayout({
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-5 py-8 md:px-8 lg:px-gutter lg:pb-[72px] lg:pt-11">
         {children}
       </main>
+      {/* Dúvidas de uso respondidas pela IA (só no app logado). */}
+      <ChatSuporte />
     </div>
   );
 }

@@ -70,6 +70,12 @@ export default function PrivacidadePage() {
               apagamos também as fotos e o PDF guardado. As fotos de laudos ainda não emitidos
               permanecem enquanto o rascunho existir.
             </p>
+            <p className="mt-2">
+              O chat de dúvidas do app é respondido por IA (OpenRouter), que recebe só a conversa, o
+              seu plano e a tela em que você está. As perguntas e respostas ficam guardadas, sem o seu
+              nome ou e-mail, para identificarmos dúvidas frequentes e melhorarmos a ferramenta. Não
+              escreva no chat dados pessoais, de clientes ou senhas.
+            </p>
           </section>
 
           <section>

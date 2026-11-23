@@ -11,6 +11,7 @@ import { mapasRouter } from "./routes/mapas.js";
 import { stripeRouter, stripeWebhookHandler } from "./routes/stripe.js";
 import { blogRouter } from "./routes/blog.js";
 import { manutencaoRouter } from "./routes/manutencao.js";
+import { suporteRouter } from "./routes/suporte.js";
 import { prisma } from "./lib/prisma.js";
 
 const app = express();
@@ -58,6 +59,7 @@ app.use("/api/mapas", mapasRouter);
 app.use("/api/stripe", stripeRouter);
 app.use("/api/blog", blogRouter);
 app.use("/api/manutencao", manutencaoRouter);
+app.use("/api/suporte", suporteRouter);
 
 // 404
 app.use((_req, res) => res.status(404).json({ erro: "Rota não encontrada" }));
