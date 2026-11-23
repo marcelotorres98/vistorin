@@ -1,4 +1,5 @@
 import { Header } from "@/components/shared/Header";
+import { RastreioConversoes } from "@/components/dashboard/RastreioConversoes";
 
 export default function DashboardLayout({
   children,
@@ -10,6 +11,8 @@ export default function DashboardLayout({
     // Gutter de 56px a partir de 1024px, 20px no celular (uso em campo).
     <div className="flex min-h-screen flex-col bg-papel">
       <Header />
+      {/* Cadastro e assinatura para o GA4/Google Ads, em qualquer página do app. */}
+      <RastreioConversoes />
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-5 py-8 md:px-8 lg:px-gutter lg:pb-[72px] lg:pt-11">
         {children}
       </main>

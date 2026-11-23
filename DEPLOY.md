@@ -45,9 +45,9 @@ Frontend → **Vercel** · Backend → **Render** · Banco → **Supabase** (já
 
 ## 2. Webhook do Stripe
 
-Após o backend subir (ex.: `https://vistorin-api.onrender.com`):
+Após o backend subir (produção: `https://vistorin.onrender.com`):
 - Stripe → Developers → **Webhooks** → Add endpoint
-- URL: `https://vistorin-api.onrender.com/api/stripe/webhook`
+- URL: `https://vistorin.onrender.com/api/stripe/webhook`
 - Eventos: `checkout.session.completed`, `customer.subscription.deleted`, `invoice.payment_failed`
 - Copie o **Signing secret** (`whsec_...`) para `STRIPE_WEBHOOK_SECRET` no Render e redeploy.
 
@@ -57,7 +57,7 @@ Após o backend subir (ex.: `https://vistorin-api.onrender.com`):
 2. **Root Directory:** `frontend` (framework Next.js detectado automaticamente).
 3. Variáveis de ambiente:
    ```
-   NEXT_PUBLIC_API_URL=https://vistorin-api.onrender.com
+   NEXT_PUBLIC_API_URL=https://vistorin.onrender.com
    NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_live_...
    CLERK_SECRET_KEY=sk_live_...
    NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=dkwwwgcdm
