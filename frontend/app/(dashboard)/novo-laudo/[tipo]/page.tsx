@@ -5,12 +5,13 @@ import { getTemplate } from "@/lib/templates";
 import type { TipoLaudo } from "@/types/laudo";
 import { FormularioEtapas } from "@/components/laudo/FormularioEtapas";
 
-export default function NovoLaudoTipoPage({
+export default async function NovoLaudoTipoPage({
   params,
 }: {
-  params: { tipo: string };
+  params: Promise<{ tipo: string }>;
 }) {
-  const template = getTemplate(params.tipo as TipoLaudo);
+  const { tipo } = await params;
+  const template = getTemplate(tipo as TipoLaudo);
   if (!template) notFound();
 
   return (

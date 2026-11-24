@@ -22,10 +22,10 @@ export const metadata: Metadata = {
 export default async function BlogPage({
   searchParams,
 }: {
-  searchParams?: { categoria?: string };
+  searchParams: Promise<{ categoria?: string }>;
 }) {
   const posts = await listarPosts();
-  const filtro = searchParams?.categoria;
+  const { categoria: filtro } = await searchParams;
   const categorias = Array.from(new Set(posts.map((p) => p.categoria))).sort();
   const visiveis = filtro ? posts.filter((p) => p.categoria === filtro) : posts;
 

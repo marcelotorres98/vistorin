@@ -23,9 +23,10 @@ const MODELO_POR_CATEGORIA: Record<string, string> = {
 export async function generateMetadata({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
-  const post = await buscarPost(params.slug);
+  const { slug } = await params;
+  const post = await buscarPost(slug);
   if (!post) return { title: "Artigo não encontrado | Vistorin" };
 
   return {
@@ -48,8 +49,13 @@ export async function generateMetadata({
   };
 }
 
-export default async function ArtigoPage({ params }: { params: { slug: string } }) {
-  const post = await buscarPost(params.slug);
+export default async function ArtigoPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const post = await buscarPost(slug);
   if (!post) notFound();
 
   const outros = (await listarPosts()).filter((p) => p.slug !== post.slug).slice(0, 3);

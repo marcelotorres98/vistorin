@@ -15,8 +15,13 @@ export function generateStaticParams() {
 }
 export const dynamicParams = false;
 
-export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
-  const m = buscarModelo(params.slug);
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const m = buscarModelo(slug);
   if (!m) return { title: "Modelo não encontrado | Vistorin" };
   const url = `${BASE}/modelo-de-laudo/${m.slug}`;
   return {
@@ -87,8 +92,13 @@ function Cta({ tipoApp, nome, perfil }: { tipoApp: string; nome: string; perfil:
   );
 }
 
-export default function ModeloPage({ params }: { params: { slug: string } }) {
-  const m = buscarModelo(params.slug);
+export default async function ModeloPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const m = buscarModelo(slug);
   if (!m) notFound();
   const url = `${BASE}/modelo-de-laudo/${m.slug}`;
   const outros = MODELOS.filter((o) => o.slug !== m.slug);
