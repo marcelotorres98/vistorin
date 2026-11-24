@@ -18,7 +18,7 @@ Frontend → **Vercel** · Backend → **Render** · Banco → **Supabase** (já
    - **Root Directory:** `backend`
    - **Build Command:** `npm install && npx prisma generate && npm run build`
    - **Start Command:** `npm start`
-   - **Node Version:** 24 (mínimo 22.12, exigido pelo puppeteer 25). O arquivo `backend/.node-version` já pede 24; se houver a variável `NODE_VERSION` no Render, ela tem prioridade e precisa ser 24 (ou removida). Com Node abaixo de 22.12 o `npm run build` falha de propósito e o deploy anterior continua no ar.
+   - **Node Version:** 24 (mínimo 22.12, exigido pelo puppeteer 25), fixada pela variável `NODE_VERSION=24` (abaixo), que tem prioridade sobre o `backend/.node-version`. Com Node abaixo de 22.12 o `npm run build` falha de propósito e o deploy anterior continua no ar.
 3. Variáveis de ambiente (Environment):
    ```
    DATABASE_URL=postgresql://...:6543/postgres?pgbouncer=true
@@ -40,6 +40,7 @@ Frontend → **Vercel** · Backend → **Render** · Banco → **Supabase** (já
    FRONTEND_URL=https://vistorin.com.br
    PORT=3001
    NODE_ENV=production
+   NODE_VERSION=24                    # versão do Node no Render (puppeteer 25 exige >= 22.12)
    ```
    > `NODE_ENV=production` faz o `postinstall` baixar o Chrome do Puppeteer (Linux). Se o Puppeteer não localizar o binário, defina também `PUPPETEER_EXECUTABLE_PATH` apontando para o `chrome` instalado (veja os logs do build para o caminho exato em `~/.cache/puppeteer/chrome/linux-*/chrome-linux64/chrome`).
 
