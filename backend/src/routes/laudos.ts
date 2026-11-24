@@ -94,7 +94,7 @@ const dadosGeraisSchema = z.object({
 
 const criarLaudoSchema = dadosGeraisSchema.extend({
   tipo: z.nativeEnum(TipoLaudo),
-  respostasTemplate: z.record(z.any()).optional(),
+  respostasTemplate: z.record(z.string(), z.any()).optional(),
 });
 
 /**
@@ -161,9 +161,9 @@ const atualizarLaudoSchema = z.object({
   dataVistoria: z.coerce.date().optional(),
   crea: z.string().optional(),
   nomeEngenheiro: z.string().optional(),
-  respostasTemplate: z.record(z.any()).optional(),
+  respostasTemplate: z.record(z.string(), z.any()).optional(),
   observacoes: z.array(observacaoSchema).optional(),
-  conteudoGerado: z.record(z.any()).optional(),
+  conteudoGerado: z.record(z.string(), z.any()).optional(),
   status: z.enum(["RASCUNHO", "GERADO", "FINALIZADO"]).optional(),
 });
 
