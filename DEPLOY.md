@@ -18,7 +18,7 @@ Frontend → **Vercel** · Backend → **Render** · Banco → **Supabase** (já
    - **Root Directory:** `backend`
    - **Build Command:** `npm install && npx prisma generate && npm run build`
    - **Start Command:** `npm start`
-   - **Node Version:** 20
+   - **Node Version:** 24 (mínimo 22.12, exigido pelo puppeteer 25). O arquivo `backend/.node-version` já pede 24; se houver a variável `NODE_VERSION` no Render, ela tem prioridade e precisa ser 24 (ou removida). Com Node abaixo de 22.12 o `npm run build` falha de propósito e o deploy anterior continua no ar.
 3. Variáveis de ambiente (Environment):
    ```
    DATABASE_URL=postgresql://...:6543/postgres?pgbouncer=true

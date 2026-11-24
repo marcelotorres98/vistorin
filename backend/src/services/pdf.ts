@@ -1633,7 +1633,14 @@ export async function gerarPDF(laudo: LaudoCompleto, plano: Plano): Promise<Buff
         void r.abort("blockedbyclient");
       }
     });
-    await page.setContent(html, { waitUntil: "networkidle0" });
+    // Carrega o HTML e espera a rede ficar ociosa (0 conexões por 500 ms) — o
+    // antigo waitUntil "networkidle0", que o setContent deixou de aceitar no
+    // puppeteer 25.
+    const carregar = async () => {
+      await page.setContent(html, { waitUntil: "load" });
+      await page.waitForNetworkIdle({ idleTime: 500 });
+    };
+    await carregar();
 
     // O PDF emitido é guardado como definitivo e, depois do prazo de guarda,
     // é a única cópia das fotos. Se alguma foto não carregou (instabilidade
@@ -1645,7 +1652,7 @@ export async function gerarPDF(laudo: LaudoCompleto, plano: Plano): Promise<Buff
         `Array.from(document.querySelectorAll("img:not(.logo-img):not(.carimbo)")).filter((i) => !(i.complete && i.naturalWidth > 0)).length`,
       ) as Promise<number>;
     if ((await fotosQuebradas()) > 0) {
-      await page.setContent(html, { waitUntil: "networkidle0" });
+      await carregar();
       const n = await fotosQuebradas();
       if (n > 0) throw new FotosIndisponiveis(n);
     }
