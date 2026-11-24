@@ -10,6 +10,7 @@ import { DESTAQUE_PLANO, PARA_QUEM, RECURSOS_PLANO } from "@/lib/planos";
 import { SecaoBaseNormativa } from "@/components/shared/BaseNormativa";
 import { DestaqueFoto } from "@/components/shared/DestaqueFoto";
 import { VideoYoutube } from "@/components/shared/VideoYoutube";
+import { jsonLdSeguro } from "@/lib/jsonLd";
 
 /* Vídeo de demonstração no YouTube (canal do Vistorin). A capa é local para a
  * landing não chamar o YouTube antes do clique. */
@@ -198,7 +199,7 @@ export default function LandingPage() {
     <div className="flex min-h-screen flex-col bg-papel">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdSeguro(jsonLd) }}
       />
 
       {/* ── 1. Header ────────────────────────────────────────────────── */}

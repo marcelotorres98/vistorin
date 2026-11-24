@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { comUsuario } from "../middleware/auth.js";
+import { limitarUso, TETOS } from "../middleware/limiteUso.js";
 import { exigeRecurso } from "../middleware/plano.js";
 import { FotosIndisponiveis, gerarPDF, type LaudoCompleto } from "../services/pdf.js";
 import { gerarDOCX } from "../services/docx.js";
@@ -22,7 +23,7 @@ function avisoFotosRemovidas(r: Retencao, consequencia: string): string {
 }
 
 export const pdfRouter = Router();
-pdfRouter.use(comUsuario);
+pdfRouter.use(comUsuario, limitarUso("pdf", TETOS.pdf));
 
 const gerarSchema = z.object({
   laudoId: z.string().min(1),

@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
+import { urlImagemSchema } from "../lib/urlsImagem.js";
 import { prisma } from "../lib/prisma.js";
 import { comUsuario } from "../middleware/auth.js";
 import { LIMITES } from "../lib/limites.js";
@@ -18,8 +19,8 @@ const atualizarPerfilSchema = z.object({
   crea: z.string().optional(),
   // Graduação de quem assina — o laudo a imprime (NBR 13752:2024).
   formacao: z.string().max(120).optional(),
-  logoUrl: z.string().url().nullable().optional(),
-  carimboUrl: z.string().url().nullable().optional(),
+  logoUrl: urlImagemSchema.nullable().optional(),
+  carimboUrl: urlImagemSchema.nullable().optional(),
   // Emitente pessoa jurídica (Profissional+). O gate está abaixo: aceitar o
   // dado é inofensivo, emitir com ele é que exige plano.
   empresaNome: z.string().optional(),

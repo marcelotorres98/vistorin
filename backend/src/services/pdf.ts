@@ -15,6 +15,7 @@ import { dataDaEmissao, emissaoDe, LAYOUT_VERSION } from "../lib/emissao.js";
 import { perfilParaRender, rotuloNumerado, type PerfilLaudo } from "../lib/modalidade.js";
 import { GRAU_RISCO_CRITERIO } from "../lib/contextoNormativo.js";
 import { normalizarCriticidade } from "../lib/criticidade.js";
+import { requisicaoPdfPermitida } from "../lib/urlsImagem.js";
 import {
   ASPECTOS_MANUTENCAO,
   FONTE_IBAPE_2025,
@@ -1621,6 +1622,17 @@ export async function gerarPDF(laudo: LaudoCompleto, plano: Plano): Promise<Buff
   });
   try {
     const page = await browser.newPage();
+    // O HTML do laudo não tem script: sem JavaScript na página, e o Chrome só
+    // busca as imagens do Cloudinary da conta (nada de rede interna — SSRF).
+    await page.setJavaScriptEnabled(false);
+    await page.setRequestInterception(true);
+    page.on("request", (r) => {
+      if (requisicaoPdfPermitida(r.url())) void r.continue();
+      else {
+        console.warn(`[pdf] requisição bloqueada: ${r.url().slice(0, 120)}`);
+        void r.abort("blockedbyclient");
+      }
+    });
     await page.setContent(html, { waitUntil: "networkidle0" });
 
     // O PDF emitido é guardado como definitivo e, depois do prazo de guarda,

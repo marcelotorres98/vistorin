@@ -1,8 +1,10 @@
 import { Router } from "express";
 import { z } from "zod";
+import { urlImagemSchema } from "../lib/urlsImagem.js";
 import { Prisma, type Plano } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { comUsuario } from "../middleware/auth.js";
+import { limitarUso, TETOS } from "../middleware/limiteUso.js";
 import { exigeRecurso } from "../middleware/plano.js";
 import { LIMITES } from "../lib/limites.js";
 import { analisarImagem } from "../services/analiseImagem.js";
@@ -19,7 +21,7 @@ import {
 } from "../services/enriquecimento.js";
 
 export const iaRouter = Router();
-iaRouter.use(comUsuario);
+iaRouter.use(comUsuario, limitarUso("ia", TETOS.ia));
 
 // --- POST /api/ia/enriquecer ------------------------------------------------
 
@@ -35,7 +37,7 @@ const enriquecerSchema = z.object({
   extensao: z.string().optional(),
   esclarecimentos: z.string().optional(),
   /** Fotos da anomalia. Só são lidas no plano com análise de imagem. */
-  imagens: z.array(z.string().url()).max(10).optional(),
+  imagens: z.array(urlImagemSchema).max(10).optional(),
 });
 
 /**
@@ -273,7 +275,7 @@ iaRouter.post("/enriquecer", exigeRecurso("iaEnriquecimento"), async (req, res) 
 // --- POST /api/ia/legenda ---------------------------------------------------
 
 const legendaSchema = z.object({
-  imagemUrl: z.string().url().optional(),
+  imagemUrl: urlImagemSchema.optional(),
   contexto: z.string().default(""),
   tipoLaudo: z.string().optional(),
   // Sem estes, a legenda descrevia um elemento genérico e saía desconexa da
@@ -397,7 +399,7 @@ iaRouter.post("/conclusao", exigeRecurso("iaConclusao"), async (req, res) => {
 // --- POST /api/ia/analisar-imagem -------------------------------------------
 
 const analiseSchema = z.object({
-  imagemUrl: z.string().url(),
+  imagemUrl: urlImagemSchema,
   tipoLaudo: z.string().min(1),
   // O que o perito já escreveu: a análise complementa, não desmente.
   contexto: z

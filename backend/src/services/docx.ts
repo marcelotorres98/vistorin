@@ -21,6 +21,7 @@ import { perfilParaRender } from "../lib/modalidade.js";
 import { ehNatureza, ehOrigem, ROTULO_NATUREZA, ROTULO_ORIGEM } from "../lib/classificacao.js";
 import { montarLimitacoes } from "../lib/limitacoes.js";
 import { valorResposta } from "./camposTemplate.js";
+import { urlImagemPermitida } from "../lib/urlsImagem.js";
 
 interface ObservacaoDocx {
   texto?: string;
@@ -42,8 +43,16 @@ interface ObservacaoDocx {
 type ImgType = "png" | "jpg" | "gif" | "bmp";
 
 async function fetchImg(url: string): Promise<{ data: Buffer; type: ImgType } | null> {
+  // Só o Cloudinary da conta: o conteúdo baixado vai dentro do DOCX, então
+  // uma URL qualquer viraria leitura de endereços internos (SSRF).
+  if (!urlImagemPermitida(url)) return null;
   try {
-    const { data, headers } = await axios.get<ArrayBuffer>(url, { responseType: "arraybuffer" });
+    const { data, headers } = await axios.get<ArrayBuffer>(url, {
+      responseType: "arraybuffer",
+      maxRedirects: 0,
+      maxContentLength: 15 * 1024 * 1024,
+      timeout: 20_000,
+    });
     const ct = String(headers["content-type"] ?? "");
     const type: ImgType = ct.includes("png")
       ? "png"

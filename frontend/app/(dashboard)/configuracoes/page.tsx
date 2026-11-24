@@ -7,7 +7,7 @@ import { ImagePlus, Loader2, Trash2 } from "lucide-react";
 import type { Plano } from "@/types/laudo";
 import { useApi } from "@/lib/useApi";
 import { evento, PRECO_PLANO } from "@/lib/analytics";
-import { uploadFoto } from "@/lib/cloudinary";
+import { useUpload } from "@/lib/useUpload";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -390,6 +390,7 @@ function ImagemUpload({
   onUpload: (url: string) => void;
   onRemover: () => void;
 }) {
+  const { uploadFoto } = useUpload();
   const fileRef = useRef<HTMLInputElement>(null);
   const [enviando, setEnviando] = useState(false);
 

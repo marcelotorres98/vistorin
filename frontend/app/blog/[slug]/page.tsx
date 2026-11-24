@@ -7,6 +7,7 @@ import { ArrowRight, ChevronLeft, Clock, Info } from "lucide-react";
 import { buscarPost, listarPosts, rotuloCategoria, formatarData } from "@/lib/blog";
 import { PublicoHeader, PublicoFooter } from "@/components/shared/PublicoHeader";
 import { BlocoBaseNormativa } from "@/components/shared/BaseNormativa";
+import { jsonLdSeguro } from "@/lib/jsonLd";
 
 /** Categoria do artigo → página de modelo do mesmo tema. */
 const MODELO_POR_CATEGORIA: Record<string, string> = {
@@ -80,7 +81,7 @@ export default async function ArtigoPage({
     <div className="flex min-h-screen flex-col bg-papel">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdSeguro(jsonLd) }}
       />
       <PublicoHeader />
 
