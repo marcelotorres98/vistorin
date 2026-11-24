@@ -6,6 +6,7 @@ import { MODELOS, buscarModelo, type FichaExemplo } from "@/lib/modelosLaudo";
 import { PublicoHeader, PublicoFooter } from "@/components/shared/PublicoHeader";
 import { perfilDe, rotuloNumerado, type PerfilLaudo } from "@/lib/modalidade";
 import type { TipoLaudo } from "@/types/laudo";
+import { jsonLdSeguro } from "@/lib/jsonLd";
 
 const BASE = "https://vistorin.com.br";
 
@@ -136,7 +137,7 @@ export default function ModeloPage({ params }: { params: { slug: string } }) {
 
   return (
     <div className="flex min-h-screen flex-col bg-papel">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdSeguro(jsonLd) }} />
       <PublicoHeader />
 
       <main className="container flex-1 py-10">

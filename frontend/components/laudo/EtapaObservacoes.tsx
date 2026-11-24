@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import type { ObservacaoItem, Plano, Template } from "@/types/laudo";
 import { useApi } from "@/lib/useApi";
 import { mensagemDoErro } from "@/lib/api";
-import { uploadFotoVistoria } from "@/lib/cloudinary";
+import { useUpload } from "@/lib/useUpload";
 import { Button } from "@/components/ui/button";
 import { AutoTextarea } from "@/components/ui/auto-textarea";
 import { LinkPlanos, SeloPlano, temPlano } from "@/components/shared/PlanoGate";
@@ -87,6 +87,7 @@ export function EtapaObservacoes({
   onChange,
 }: Props) {
   const api = useApi();
+  const { uploadFotoVistoria } = useUpload();
   // Rótulo dos itens e o que eles contêm, conforme o tipo de laudo.
   const perfil = perfilDe(template.tipo);
   const item = itemMinusculo(perfil);

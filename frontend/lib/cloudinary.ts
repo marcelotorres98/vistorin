@@ -1,8 +1,9 @@
 import { lerExif } from "./exif";
 
-// Upload direto do browser para o Cloudinary (não passa pelo backend).
-// Requer um "unsigned upload preset" criado no painel do Cloudinary com o
-// nome definido em NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET.
+// Upload direto do browser para o Cloudinary, ASSINADO: o arquivo não passa
+// pelo backend, mas cada envio precisa da assinatura que o backend só dá a
+// usuário logado (POST /api/uploads/assinatura). Nos componentes, use o hook
+// useUpload (lib/useUpload.ts).
 
 /*
  * Fotos de vistoria são reduzidas no aparelho antes do upload.
@@ -78,20 +79,41 @@ export async function otimizarFoto(file: File, forcar = false): Promise<File> {
   return new File([blob], `${nome}.jpg`, { type: "image/jpeg", lastModified: file.lastModified });
 }
 
-export async function uploadFoto(file: File): Promise<string> {
-  const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
-  const preset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
+/** Autorização de envio emitida pelo backend (POST /api/uploads/assinatura). */
+export interface AssinaturaUpload {
+  cloudName: string;
+  apiKey: string;
+  timestamp: number;
+  allowedFormats: string;
+  assinatura: string;
+}
 
-  if (!cloudName || !preset) {
-    throw new Error("Cloudinary não configurado (cloud name / upload preset).");
+export type PedirAssinatura = () => Promise<AssinaturaUpload>;
+
+/**
+ * Envio ASSINADO: o backend (só para usuário logado) autoriza cada envio.
+ * Os campos assinados (allowed_formats, timestamp) têm de ir idênticos.
+ */
+export async function uploadFoto(file: File, pedirAssinatura: PedirAssinatura): Promise<string> {
+  let a: AssinaturaUpload;
+  try {
+    a = await pedirAssinatura();
+  } catch (err) {
+    const msg = err instanceof Error && /API 429/.test(err.message)
+      ? "Muitos envios em pouco tempo. Aguarde um minuto e tente de novo."
+      : "Não foi possível autorizar o envio da foto. Tente de novo.";
+    throw new Error(msg);
   }
 
   const formData = new FormData();
   formData.append("file", file);
-  formData.append("upload_preset", preset);
+  formData.append("api_key", a.apiKey);
+  formData.append("timestamp", String(a.timestamp));
+  formData.append("allowed_formats", a.allowedFormats);
+  formData.append("signature", a.assinatura);
 
   const response = await fetch(
-    `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
+    `https://api.cloudinary.com/v1_1/${a.cloudName}/image/upload`,
     { method: "POST", body: formData },
   );
 
@@ -100,6 +122,9 @@ export async function uploadFoto(file: File): Promise<string> {
     const msg: string = erro?.error?.message ?? "";
     if (/file size too large/i.test(msg)) {
       throw new Error("A foto é grande demais para enviar. Tente outra foto ou um print menor.");
+    }
+    if (/format not allowed|invalid image file/i.test(msg)) {
+      throw new Error("Formato não aceito. Envie a foto em JPG, PNG, WEBP ou HEIC.");
     }
     throw new Error(msg || "Falha no upload da foto.");
   }
@@ -112,8 +137,11 @@ export async function uploadFoto(file: File): Promise<string> {
  * Foto de vistoria: lê a data da câmera (EXIF), reduz no aparelho e envia.
  * A leitura vem antes porque reencodar descarta o EXIF.
  */
-export async function uploadFotoVistoria(file: File): Promise<{ url: string; dataFoto: string | null }> {
+export async function uploadFotoVistoria(
+  file: File,
+  pedirAssinatura: PedirAssinatura,
+): Promise<{ url: string; dataFoto: string | null }> {
   const { dataFoto, temGps } = await lerExif(file);
-  const url = await uploadFoto(await otimizarFoto(file, temGps));
+  const url = await uploadFoto(await otimizarFoto(file, temGps), pedirAssinatura);
   return { url, dataFoto };
 }
