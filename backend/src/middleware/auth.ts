@@ -29,10 +29,12 @@ export async function comUsuario(req: Request, res: Response, next: NextFunction
 
     if (!usuario) {
       const clerkUser = await clerkClient.users.getUser(userId);
-      const email =
-        clerkUser.primaryEmailAddress?.emailAddress ??
-        clerkUser.emailAddresses[0]?.emailAddress ??
-        `${userId}@sem-email.local`;
+      const principal = clerkUser.primaryEmailAddress ?? clerkUser.emailAddresses[0];
+      const email = principal?.emailAddress ?? `${userId}@sem-email.local`;
+      // Só um e-mail VERIFICADO no Clerk pode assumir uma conta existente:
+      // sem isso, quem cadastrasse o e-mail de outra pessoa sem confirmá-lo
+      // herdaria os laudos e o plano dela.
+      const verificado = principal?.verification?.status === "verified";
 
       const nome =
         [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(" ") || null;
@@ -41,6 +43,12 @@ export async function comUsuario(req: Request, res: Response, next: NextFunction
       // desenvolvimento do Clerk), vincula ao novo clerkId em vez de recriar —
       // evita violar o unique de e-mail e preserva plano/laudos do usuário.
       const porEmail = await prisma.usuario.findUnique({ where: { email } });
+      if (porEmail && !verificado) {
+        console.warn(`[auth] vínculo por e-mail recusado (e-mail não verificado) clerkId=${userId}`);
+        return res.status(403).json({
+          erro: "Confirme o seu e-mail para acessar esta conta. Dúvidas: contato@vistorin.com.br.",
+        });
+      }
       usuario = porEmail
         ? await prisma.usuario.update({
             where: { id: porEmail.id },

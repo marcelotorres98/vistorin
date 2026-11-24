@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { gerarArtigoBlog } from "../services/blogGenerator.js";
 import { TOPICOS_BLOG } from "../lib/topicosBlog.js";
+import { chaveConfere } from "../lib/chaveSecreta.js";
 
 export const blogRouter = Router();
 
@@ -18,7 +19,7 @@ blogRouter.post("/gerar-lote", async (req, res) => {
   if (!adminKey) return res.status(503).json({ erro: "BLOG_ADMIN_KEY não configurada" });
 
   const parse = gerarSchema.safeParse(req.body);
-  if (!parse.success || parse.data.chave !== adminKey) {
+  if (!parse.success || !chaveConfere(parse.data.chave, adminKey)) {
     return res.status(401).json({ erro: "Não autorizado" });
   }
 

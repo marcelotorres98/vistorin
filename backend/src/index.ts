@@ -1,5 +1,6 @@
 import "dotenv/config";
 import express from "express";
+import { protegerProcesso, tratadorDeErros } from "./lib/errosAssincronos.js";
 import cors from "cors";
 import { clerkMiddleware } from "@clerk/express";
 
@@ -12,9 +13,12 @@ import { stripeRouter, stripeWebhookHandler } from "./routes/stripe.js";
 import { blogRouter } from "./routes/blog.js";
 import { manutencaoRouter } from "./routes/manutencao.js";
 import { suporteRouter } from "./routes/suporte.js";
+import { uploadsRouter } from "./routes/uploads.js";
 import { prisma } from "./lib/prisma.js";
 
+protegerProcesso();
 const app = express();
+app.disable("x-powered-by");
 const PORT = Number(process.env.PORT) || 3001;
 
 // Remove barra(s) final(is) — o Origin do navegador nunca tem barra no fim
@@ -60,9 +64,13 @@ app.use("/api/stripe", stripeRouter);
 app.use("/api/blog", blogRouter);
 app.use("/api/manutencao", manutencaoRouter);
 app.use("/api/suporte", suporteRouter);
+app.use("/api/uploads", uploadsRouter);
 
 // 404
 app.use((_req, res) => res.status(404).json({ erro: "Rota não encontrada" }));
+
+// Erros (inclusive de handlers async): resposta curta, sem stack.
+app.use(tratadorDeErros);
 
 app.listen(PORT, () => {
   console.log(`🚀 Vistorin API rodando em http://localhost:${PORT}`);
