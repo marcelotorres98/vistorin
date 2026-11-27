@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import Image from "next/image";
+import { cloudinaryLoader } from "@/lib/imagemCloudinary";
 import type { Criticidade, ObservacaoItem, Plano, TipoLaudo } from "@/types/laudo";
 import { cn } from "@/lib/utils";
 import {
@@ -399,6 +400,7 @@ export function ObservacaoCard({
                 <div className="relative aspect-[4/3] w-full overflow-hidden border border-fio bg-papel sm:aspect-square">
                   <Image
                     src={foto.url}
+                    loader={cloudinaryLoader}
                     alt={`Foto ${k + 1} — ${rotuloNumerado(perfil, index)}`}
                     fill
                     sizes="(max-width: 640px) 100vw, 148px"

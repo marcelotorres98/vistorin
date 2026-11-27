@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test": "tsx --test lib/__tests__/*.test.ts"
   },
   "dependencies": {
     "@clerk/nextjs": "^6.39.9",
@@ -37,6 +38,7 @@
     "eslint-config-next": "^15.5.29",
     "postcss": "^8.4.47",
     "tailwindcss": "^3.4.13",
+    "tsx": "^4.23.15",
     "typescript": "^5.6.3"
   }
 }

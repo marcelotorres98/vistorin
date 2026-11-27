@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import { cloudinaryLoader } from "@/lib/imagemCloudinary";
 import { toast } from "sonner";
 import { Check } from "lucide-react";
 import type { Plano } from "@/types/laudo";
@@ -177,7 +178,7 @@ export function IdentidadePdf({ plano, perfil }: { plano: Plano; perfil: DadosId
           <div className="flex items-start justify-between gap-4 pb-3" style={{ borderBottom: `3px solid ${valida ? cor : COR_PADRAO}` }}>
             <div className="flex min-w-0 items-center gap-3">
               {perfil?.logoUrl && (
-                <Image src={perfil.logoUrl} alt="Logo" width={96} height={40} className="h-10 w-auto max-w-[96px] object-contain" />
+                <Image src={perfil.logoUrl} loader={cloudinaryLoader} alt="Logo" width={96} height={40} className="h-10 w-auto max-w-[96px] object-contain" />
               )}
               <div className="min-w-0">
                 <p className="truncate text-[14px] font-bold" style={{ color: valida ? cor : COR_PADRAO }}>

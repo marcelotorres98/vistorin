@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { cloudinaryLoader } from "@/lib/imagemCloudinary";
 import { toast } from "sonner";
 import { ImagePlus, Loader2, Trash2 } from "lucide-react";
 import type { Plano } from "@/types/laudo";
@@ -416,7 +417,7 @@ function ImagemUpload({
       <div className="flex items-center gap-4">
         <div className="flex h-20 w-32 items-center justify-center overflow-hidden rounded-sm border border-dashed border-fio-strong bg-superficie">
           {url ? (
-            <Image src={url} alt={titulo} width={128} height={80} className="h-full w-full object-contain" />
+            <Image src={url} loader={cloudinaryLoader} alt={titulo} width={128} height={80} className="h-full w-full object-contain" />
           ) : (
             <ImagePlus className="h-6 w-6 text-cinza-600" />
           )}

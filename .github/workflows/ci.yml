@@ -1,0 +1,59 @@
+# Verificação automática a cada envio para a main (e em pull requests).
+#
+# Roda os testes, o TypeScript e o lint do backend e do frontend. Se algo
+# falhar, o GitHub marca o commit com ✗ e manda e-mail.
+#
+# Para o Render só publicar o que passou aqui: no serviço, Settings →
+# Build & Deploy → Auto-Deploy → "After CI Checks Pass".
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Os testes não abrem o Chrome; baixá-lo só atrasaria a verificação.
+      PUPPETEER_SKIP_DOWNLOAD: "true"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Backend — cliente do Prisma
+        working-directory: backend
+        run: npx prisma generate
+
+      - name: Backend — TypeScript
+        working-directory: backend
+        run: npx tsc --noEmit -p .
+
+      - name: Backend — testes
+        working-directory: backend
+        run: npm test
+
+      - name: Frontend — TypeScript
+        working-directory: frontend
+        run: npx tsc --noEmit -p .
+
+      - name: Frontend — lint
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Frontend — testes
+        working-directory: frontend
+        run: npm test

@@ -9,6 +9,7 @@ import type { ObservacaoItem, Plano, Template } from "@/types/laudo";
 import { useApi } from "@/lib/useApi";
 import { mensagemDoErro } from "@/lib/api";
 import { useUpload } from "@/lib/useUpload";
+import { emLote } from "@/lib/cloudinary";
 import { Button } from "@/components/ui/button";
 import { AutoTextarea } from "@/components/ui/auto-textarea";
 import { LinkPlanos, SeloPlano, temPlano } from "@/components/shared/PlanoGate";
@@ -68,6 +69,9 @@ function aplicarRedacao(o: ObservacaoItem, r: RespostaRedacao): ObservacaoItem {
     titulo: o.titulo?.trim() ? o.titulo : tituloSugerido || o.titulo,
   };
 }
+
+/** Fotos que a redação da IA lê por item (MAX_FOTOS no backend). */
+const FOTOS_LIDAS_PELA_IA = 3;
 
 /** URLs das fotos da anomalia, na ordem em que aparecem no laudo. */
 function fotosDe(o: ObservacaoItem): string[] {
@@ -266,7 +270,9 @@ export function EtapaObservacoes({
       // Respostas do perito às pendências levantadas na chamada anterior.
       esclarecimentos: esclarecimentos || undefined,
       // No Perito a redação lê as fotos junto com o texto.
-      ...(leFotos && fotos.length ? { imagens: fotos } : {}),
+      // Só as que a IA lê (as 3 primeiras): item com muitas fotos não pode
+      // virar "Requisição inválida".
+      ...(leFotos && fotos.length ? { imagens: fotos.slice(0, FOTOS_LIDAS_PELA_IA) } : {}),
     };
   }
 
@@ -403,8 +409,20 @@ export function EtapaObservacoes({
   }
 
   async function enviarFoto(id: string, files: File[]) {
+    // 3 por vez, com progresso, e sem que uma falha descarte as outras.
+    const progresso = files.length > 1 ? toast.loading(`Enviando fotos: 0 de ${files.length}…`) : undefined;
+    const resultados = await emLote(files, uploadFotoVistoria, 3, (feitas) => {
+      if (progresso !== undefined) toast.loading(`Enviando fotos: ${feitas} de ${files.length}…`, { id: progresso });
+    });
+    if (progresso !== undefined) toast.dismiss(progresso);
+    const enviadas = resultados.flatMap((r) => (r.ok ? [r.valor] : []));
+    const falhas = resultados.flatMap((r) => (r.ok ? [] : [r.erro]));
+    const motivo = falhas[0] instanceof Error ? falhas[0].message : "Falha no upload da foto.";
+    if (!enviadas.length) {
+      toast.error(files.length > 1 ? `Nenhuma foto foi enviada. ${motivo}` : motivo);
+      return;
+    }
     try {
-      const enviadas = await Promise.all(files.map(uploadFotoVistoria));
       // A data da câmera acompanha cada foto e sai na legenda do laudo.
       const extra = (f: { url: string; dataFoto: string | null }) =>
         f.dataFoto ? { url: f.url, data: f.dataFoto } : { url: f.url };
@@ -426,9 +444,16 @@ export function EtapaObservacoes({
         }),
       );
       await persistirArray(arr);
-      toast.success(files.length > 1 ? `${files.length} fotos adicionadas.` : "Foto adicionada.");
+      if (falhas.length) {
+        toast.warning(
+          `${enviadas.length} de ${files.length} fotos adicionadas. ${falhas.length} não ${falhas.length > 1 ? "foram enviadas" : "foi enviada"}: ${motivo} Selecione ${falhas.length > 1 ? "essas fotos" : "essa foto"} de novo.`,
+          { duration: 12_000 },
+        );
+      } else {
+        toast.success(enviadas.length > 1 ? `${enviadas.length} fotos adicionadas.` : "Foto adicionada.");
+      }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Falha no upload da foto.");
+      toast.error(err instanceof Error ? err.message : "Falha ao registrar as fotos.");
     }
   }
 

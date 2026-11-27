@@ -22,6 +22,7 @@ import { ehNatureza, ehOrigem, ROTULO_NATUREZA, ROTULO_ORIGEM } from "../lib/cla
 import { montarLimitacoes } from "../lib/limitacoes.js";
 import { valorResposta } from "./camposTemplate.js";
 import { urlImagemPermitida } from "../lib/urlsImagem.js";
+import { semHeic } from "../lib/fotoPdf.js";
 
 interface ObservacaoDocx {
   texto?: string;
@@ -42,10 +43,12 @@ interface ObservacaoDocx {
 
 type ImgType = "png" | "jpg" | "gif" | "bmp";
 
-async function fetchImg(url: string): Promise<{ data: Buffer; type: ImgType } | null> {
+async function fetchImg(urlOriginal: string): Promise<{ data: Buffer; type: ImgType } | null> {
   // Só o Cloudinary da conta: o conteúdo baixado vai dentro do DOCX, então
   // uma URL qualquer viraria leitura de endereços internos (SSRF).
-  if (!urlImagemPermitida(url)) return null;
+  if (!urlImagemPermitida(urlOriginal)) return null;
+  // HEIC não entra no Word: pede a versão JPG ao Cloudinary.
+  const url = semHeic(urlOriginal);
   try {
     const { data, headers } = await axios.get<ArrayBuffer>(url, {
       responseType: "arraybuffer",

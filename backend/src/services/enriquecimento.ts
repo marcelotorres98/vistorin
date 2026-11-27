@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Plano } from "@prisma/client";
 import { chamarIA, type RespostaIA } from "./openrouter.js";
+import { semHeic } from "../lib/fotoPdf.js";
 import { CRITICIDADES } from "../lib/criticidade.js";
 import { cadeiaEnriquecimento, PROMPT_VERSION } from "../lib/modelosIA.js";
 
@@ -242,7 +243,7 @@ export async function enriquecerAnomalia(
   plano: Plano,
 ): Promise<ResultadoEnriquecimento> {
   const texto = montarMensagemUsuario(entrada);
-  const fotos = (entrada.imagens ?? []).slice(0, MAX_FOTOS);
+  const fotos = (entrada.imagens ?? []).slice(0, MAX_FOTOS).map(semHeic);
   // Com foto, a mensagem é multimodal: o texto e as imagens na mesma chamada.
   const usuario = fotos.length
     ? [

@@ -1,7 +1,27 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { criarFilaUnica } from "../filaUnica.js";
-import { fotoParaPdf } from "../fotoPdf.js";
+import { fotoParaPdf, semHeic } from "../fotoPdf.js";
+import { parametrosUpload } from "../../routes/uploads.js";
+
+test("HEIC: o Cloudinary entrega JPG pela extensão; o resto não muda", () => {
+  assert.equal(
+    semHeic("https://res.cloudinary.com/minhaconta/image/upload/v1/foto.heif"),
+    "https://res.cloudinary.com/minhaconta/image/upload/v1/foto.jpg",
+  );
+  const jpg = "https://res.cloudinary.com/minhaconta/image/upload/v1/foto.jpg";
+  assert.equal(semHeic(jpg), jpg);
+  assert.equal(semHeic("https://exemplo.com/x.heic"), "https://exemplo.com/x.heic", "fora do Cloudinary não mexe");
+});
+
+test("upload: só o HEIC é convertido para JPG na entrada", () => {
+  assert.deepEqual(parametrosUpload("jpg", 1), {
+    allowed_formats: "jpg,jpeg,png,webp,heic,heif",
+    timestamp: 1,
+    transformation: "f_jpg,q_90",
+  });
+  assert.deepEqual(parametrosUpload(undefined, 1), { allowed_formats: "jpg,jpeg,png,webp,heic,heif", timestamp: 1 });
+});
 
 process.env.CLOUDINARY_URL = "cloudinary://chave:segredo@minhaconta";
 
@@ -51,6 +71,11 @@ test("v16: foto do PDF limitada a 1600 px; até a v15, o original", () => {
     fotoParaPdf("https://res.cloudinary.com/minhaconta/image/upload/a.jpg", 16),
     "https://res.cloudinary.com/minhaconta/image/upload/c_limit,w_1600,h_1600,q_85/a.jpg",
     "sem versão na URL",
+  );
+  assert.equal(
+    fotoParaPdf("https://res.cloudinary.com/minhaconta/image/upload/v1/a.HEIC", 15),
+    "https://res.cloudinary.com/minhaconta/image/upload/v1/a.jpg",
+    "HEIC sai como JPG em qualquer versão (o Chrome não exibe HEIC)",
   );
   const outra = "https://exemplo.com/image/upload/a.jpg";
   assert.equal(fotoParaPdf(outra, 16), outra, "fora do Cloudinary da conta não mexe (e o Chrome bloqueia)");

@@ -17,7 +17,21 @@ export const VERSAO_FOTO_PDF_REDUZIDA = 16;
 export const LADO_MAX_FOTO_PDF = 1600;
 const TRANSFORMACAO = `c_limit,w_${LADO_MAX_FOTO_PDF},h_${LADO_MAX_FOTO_PDF},q_85`;
 
-export function fotoParaPdf(url: string, versao: number): string {
+/**
+ * Foto HEIC/HEIF (iPhone, alguns Samsung) pedida ao Cloudinary como JPG.
+ *
+ * O Chrome do PDF não exibe HEIC: a foto vinha com largura 0, o PDF falhava
+ * com "fotos indisponíveis" a cada tentativa e o laudo nunca saía. O
+ * Cloudinary converte pela extensão da URL. Vale para todas as versões —
+ * nenhum documento com HEIC chegou a ser emitido. Também usado no DOCX e na IA.
+ */
+export function semHeic(url: string): string {
+  if (!urlImagemPermitida(url)) return url;
+  return url.replace(/\.(heic|heif)(?=$|[?#])/i, ".jpg");
+}
+
+export function fotoParaPdf(urlOriginal: string, versao: number): string {
+  const url = semHeic(urlOriginal);
   if (versao < VERSAO_FOTO_PDF_REDUZIDA || !urlImagemPermitida(url)) return url;
   // Entra como ÚLTIMA transformação (logo antes da versão "v123/"): o
   // Cloudinary aplica a cadeia em ordem, e o limite tem de valer no fim.

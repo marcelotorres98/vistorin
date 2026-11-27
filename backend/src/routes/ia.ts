@@ -37,7 +37,9 @@ const enriquecerSchema = z.object({
   extensao: z.string().optional(),
   esclarecimentos: z.string().optional(),
   /** Fotos da anomalia. Só são lidas no plano com análise de imagem. */
-  imagens: z.array(urlImagemSchema).max(10).optional(),
+  // A IA lê só as primeiras (MAX_FOTOS). Item com muitas fotos não pode virar
+  // "Requisição inválida": aceita a lista e usa o começo dela.
+  imagens: z.array(urlImagemSchema).max(500).optional(),
 });
 
 /**
@@ -404,10 +406,11 @@ const analiseSchema = z.object({
   // O que o perito já escreveu: a análise complementa, não desmente.
   contexto: z
     .object({
-      titulo: z.string().max(200).optional(),
-      texto: z.string().max(4000).optional(),
-      ambiente: z.string().max(200).optional(),
-      sistema: z.string().max(100).optional(),
+      // Texto longo do perito não bloqueia a análise: vai só o começo.
+      titulo: z.string().transform((s) => s.slice(0, 200)).optional(),
+      texto: z.string().transform((s) => s.slice(0, 4000)).optional(),
+      ambiente: z.string().transform((s) => s.slice(0, 200)).optional(),
+      sistema: z.string().transform((s) => s.slice(0, 100)).optional(),
     })
     .optional(),
 });

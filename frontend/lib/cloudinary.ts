@@ -85,19 +85,85 @@ export interface AssinaturaUpload {
   apiKey: string;
   timestamp: number;
   allowedFormats: string;
+  /** Transformação de entrada assinada (HEIC → JPG). */
+  transformacao?: string;
   assinatura: string;
 }
 
-export type PedirAssinatura = () => Promise<AssinaturaUpload>;
+export interface OpcoesAssinatura {
+  /** HEIC/HEIF: o Cloudinary grava como JPG (o PDF não exibe HEIC). */
+  converter?: "jpg";
+}
+
+export type PedirAssinatura = (opcoes?: OpcoesAssinatura) => Promise<AssinaturaUpload>;
+
+/** HEIC/HEIF — às vezes sem `type` no Windows, por isso a extensão também. */
+export function ehHeic(file: File): boolean {
+  return /hei[cf]/i.test(file.type) || /\.(heic|heif)$/i.test(file.name);
+}
 
 /**
- * Envio ASSINADO: o backend (só para usuário logado) autoriza cada envio.
- * Os campos assinados (allowed_formats, timestamp) têm de ir idênticos.
+ * O Cloudinary aceita a mesma assinatura por até 1 hora. Pedir uma por foto
+ * esbarrava no limite de 60 por minuto: num lote de 70 fotos, da 61ª em diante
+ * dava erro e o lote inteiro se perdia. Agora o lote reaproveita uma só
+ * (renovada a cada 30 min, com folga).
+ */
+const VALIDADE_ASSINATURA_MS = 30 * 60_000;
+
+export function assinadorComCache(pedirAoServidor: PedirAssinatura): PedirAssinatura {
+  const cache = new Map<string, { promessa: Promise<AssinaturaUpload>; ate: number }>();
+  return (opcoes) => {
+    const chave = opcoes?.converter ?? "original";
+    const atual = cache.get(chave);
+    if (atual && Date.now() < atual.ate) return atual.promessa;
+    const promessa = pedirAoServidor(opcoes);
+    cache.set(chave, { promessa, ate: Date.now() + VALIDADE_ASSINATURA_MS });
+    // Falhou: a próxima tentativa pede de novo.
+    promessa.catch(() => cache.delete(chave));
+    return promessa;
+  };
+}
+
+/**
+ * Executa `tarefa` para cada item com no máximo `simultaneas` ao mesmo tempo,
+ * sem que a falha de um derrube os outros. Devolve na ordem de entrada.
+ *
+ * Com 70 fotos de uma vez, reduzir todas ao mesmo tempo no celular estourava a
+ * memória do navegador, e um único erro descartava o lote inteiro.
+ */
+export async function emLote<T, R>(
+  itens: T[],
+  tarefa: (item: T) => Promise<R>,
+  simultaneas: number,
+  aoConcluir?: (feitas: number) => void,
+): Promise<({ ok: true; valor: R } | { ok: false; erro: unknown })[]> {
+  const resultados: ({ ok: true; valor: R } | { ok: false; erro: unknown })[] = new Array(itens.length);
+  let proximo = 0;
+  let feitas = 0;
+  const trabalhador = async () => {
+    while (proximo < itens.length) {
+      const i = proximo++;
+      try {
+        resultados[i] = { ok: true, valor: await tarefa(itens[i]) };
+      } catch (erro) {
+        resultados[i] = { ok: false, erro };
+      }
+      aoConcluir?.(++feitas);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(simultaneas, itens.length) }, trabalhador));
+  return resultados;
+}
+
+/**
+ * Envio ASSINADO: o backend (só para usuário logado) autoriza o envio.
+ * Os campos assinados (allowed_formats, timestamp, transformation) têm de ir
+ * idênticos.
  */
 export async function uploadFoto(file: File, pedirAssinatura: PedirAssinatura): Promise<string> {
   let a: AssinaturaUpload;
   try {
-    a = await pedirAssinatura();
+    a = await pedirAssinatura(ehHeic(file) ? { converter: "jpg" } : undefined);
   } catch (err) {
     const msg = err instanceof Error && /API 429/.test(err.message)
       ? "Muitos envios em pouco tempo. Aguarde um minuto e tente de novo."
@@ -110,6 +176,7 @@ export async function uploadFoto(file: File, pedirAssinatura: PedirAssinatura): 
   formData.append("api_key", a.apiKey);
   formData.append("timestamp", String(a.timestamp));
   formData.append("allowed_formats", a.allowedFormats);
+  if (a.transformacao) formData.append("transformation", a.transformacao);
   formData.append("signature", a.assinatura);
 
   const response = await fetch(

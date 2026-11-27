@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { chamarIA } from "./openrouter.js";
+import { semHeic } from "../lib/fotoPdf.js";
 import { cadeiaEnriquecimento } from "../lib/modelosIA.js";
 import { SISTEMAS, EXTENSOES } from "./enriquecimento.js";
 
@@ -147,7 +148,7 @@ export async function analisarImagem(
             type: "text",
             text: textoDoContexto(tipoLaudo, contexto),
           },
-          { type: "image_url", image_url: { url: imagemUrl } },
+          { type: "image_url", image_url: { url: semHeic(imagemUrl) } },
         ],
         modelo,
         temperatura: 0.3,

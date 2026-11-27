@@ -30,18 +30,37 @@ export function assinarParametros(params: Record<string, string | number>, segre
   return createHash("sha1").update(base + segredo).digest("hex");
 }
 
-// POST /api/uploads/assinatura
-uploadsRouter.post("/assinatura", (_req, res) => {
+/** Transformação de entrada: o Cloudinary grava o arquivo já como JPG. */
+export const CONVERTER_PARA_JPG = "f_jpg,q_90";
+
+/**
+ * Parâmetros assinados do envio. Arquivo HEIC/HEIF (iPhone, alguns Samsung)
+ * chega como está quando o navegador não consegue convertê-lo — e o Chrome do
+ * PDF não exibe HEIC. Para ele (`converter: "jpg"`), o Cloudinary grava JPG.
+ * Os demais ficam como vieram: JPG não é recomprimido e logo/carimbo em PNG
+ * mantêm a transparência. (O parâmetro `format` do upload NÃO converte HEIC —
+ * testado; a transformação de entrada sim.)
+ */
+export function parametrosUpload(converter: unknown, timestamp: number): Record<string, string | number> {
+  return converter === "jpg"
+    ? { allowed_formats: FORMATOS_UPLOAD, timestamp, transformation: CONVERTER_PARA_JPG }
+    : { allowed_formats: FORMATOS_UPLOAD, timestamp };
+}
+
+// POST /api/uploads/assinatura — uma assinatura vale para um lote inteiro de
+// fotos (o Cloudinary aceita por até 1 hora): um pedido por lote, não por foto.
+uploadsRouter.post("/assinatura", (req, res) => {
   const c = configCloudinary();
   if (!c) return res.status(503).json({ erro: "Envio de fotos indisponível no momento." });
 
   const timestamp = Math.floor(Date.now() / 1000);
-  const params = { allowed_formats: FORMATOS_UPLOAD, timestamp };
+  const params = parametrosUpload(req.body?.converter, timestamp);
   res.json({
     cloudName: c.cloud,
     apiKey: c.chave,
     timestamp,
     allowedFormats: FORMATOS_UPLOAD,
+    ...(params.transformation ? { transformacao: params.transformation } : {}),
     assinatura: assinarParametros(params, c.segredo),
   });
 });
