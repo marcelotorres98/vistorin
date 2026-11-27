@@ -77,8 +77,10 @@ import { normalizarCriticidade, ROTULO } from "./criticidade.js";
  * verificações complementares (percussão, caimento) na seção de testes.
  * v16: fotos do PDF pedidas ao Cloudinary com no máximo 1600 px no lado maior
  * (lib/fotoPdf.ts) — o Chrome do PDF estourava a memória do servidor.
+ * v17: texto dos itens com parágrafos e quebras de linha; fotos do PDF com no
+ * máximo 1200 px e qualidade 80 (PDF de 73 fotos: 28,7 MB → 18,2 MB).
  */
-export const LAYOUT_VERSION = 16;
+export const LAYOUT_VERSION = 17;
 
 /**
  * Versão da escala de grau de risco vigente na emissão.

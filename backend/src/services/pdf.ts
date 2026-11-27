@@ -267,6 +267,22 @@ export function rotuloCriticidade(
   return c && CRIT[c] ? CRIT[c].label : null;
 }
 
+/**
+ * v17: o texto dos itens mantém parágrafos e quebras de linha. Antes, um texto
+ * de vários parágrafos (ou um laudo inteiro colado no item) saía no PDF como um
+ * bloco corrido — "4. METODOLOGIA A elaboração...". Linhas em branco repetidas
+ * viram uma só.
+ */
+const VERSAO_QUEBRAS_TEXTO = 17;
+
+export function comQuebras(texto: string | null | undefined): string {
+  const limpo = String(texto ?? "")
+    .replace(/\r\n?/g, "\n")
+    .trim()
+    .replace(/\n[ \t]*\n(?:[ \t]*\n)+/g, "\n\n");
+  return esc(limpo).replace(/\n/g, "<br>");
+}
+
 function esc(v: unknown): string {
   return String(v ?? "")
     .replace(/&/g, "&amp;")
@@ -381,6 +397,8 @@ function obsHtml(
   // editor aceitava o diagnóstico no Gratuito e o PDF o descartava calado.
   // Emissões anteriores mantêm a regra com que foram assinadas.
   const tudo = versao >= 4;
+  // v17: parágrafos e quebras de linha do perito chegam ao PDF.
+  const textoDoPerito = (t: string | undefined) => (versao >= VERSAO_QUEBRAS_TEXTO ? comQuebras(t ?? "") : esc(t));
   // v6: na constatação a norma veda causa e solução (NBR 13752:2024, 6.4.1) —
   // diagnóstico, causa e recomendação não entram, mesmo se escritos antes.
   const causal = perfil.analiseCausal;
@@ -437,7 +455,7 @@ function obsHtml(
   const bloco = (label: string, texto: string) => `
     <div class="ficha-bloco">
       <div class="ficha-rotulo">${label}</div>
-      <div class="ficha-texto">${esc(texto)}</div>
+      <div class="ficha-texto">${textoDoPerito(texto)}</div>
     </div>`;
 
   // Chips de NBR removidos do documento: norma citada errada num laudo
@@ -457,7 +475,7 @@ function obsHtml(
       ${mostraCriticidade ? `<span class="ficha-badge criticidade-${nivel}">${crit!.label}</span>` : ""}
     </div>
     <div class="ficha-corpo">
-      <div class="ficha-constatacao">${esc(constatacao)}</div>
+      <div class="ficha-constatacao">${textoDoPerito(constatacao)}</div>
       ${prof && obs.diagnostico ? bloco("Diagnóstico", capV(obs.diagnostico)) : ""}
       ${perito && obs.causa ? bloco(perfil.escalaRisco === "prioridade" ? "Hipótese de causa" : "Causa provável", capV(obs.causa)) : ""}
       ${(() => {
