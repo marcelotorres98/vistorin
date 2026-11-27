@@ -15,6 +15,7 @@ export const NOME_LAUDO: Record<TipoLaudo, string> = {
   ENTREGA_OBRA: "Vistoria de Entrega e Recebimento de Obra",
   RELATORIO_FOTOGRAFICO: "Relatório Fotográfico",
   LAUDO_PATOLOGIAS: "Laudo de Patologias",
+  LAUDO_PERICIAL: "Laudo Pericial",
 };
 
 /**
@@ -75,6 +76,14 @@ export const textosFixos: Record<TipoLaudo, TextosLaudo> = {
     introducao: `O presente Laudo de Patologias foi elaborado pelo profissional habilitado identificado neste documento, com o objetivo de diagnosticar as manifestações patológicas identificadas na edificação ou elemento construtivo em referência, investigar suas causas e prescrever as medidas de recuperação adequadas.`,
     objetivo: `Este laudo tem por objetivo identificar, caracterizar e diagnosticar as manifestações patológicas presentes, determinar suas prováveis origens e causas, avaliar o grau de comprometimento estrutural e funcional, e prescrever as intervenções técnicas necessárias para a recuperação e preservação da edificação.`,
     metodologia: `O diagnóstico foi conduzido por meio de inspeção visual detalhada, ensaios não destrutivos aplicáveis e análise técnica das manifestações identificadas, em conformidade com as normas técnicas brasileiras pertinentes.`,
+  },
+
+  // Laudo pericial (v19): estes textos não vão para o documento — os
+  // capítulos são do perito. Ficam para a IA e para o DOCX.
+  LAUDO_PERICIAL: {
+    introducao: `O presente Laudo Pericial foi elaborado pelo profissional habilitado identificado neste documento, a pedido do solicitante, para o esclarecimento técnico do objeto da perícia.`,
+    objetivo: `Este laudo tem por objetivo constatar, caracterizar e analisar as ocorrências relacionadas ao objeto da perícia, com a apuração do nexo causal, conforme a ABNT NBR 13752:2024.`,
+    metodologia: `A perícia foi desenvolvida conforme a metodologia descrita no capítulo próprio deste laudo.`,
   },
 };
 
@@ -161,6 +170,8 @@ function textosV2(tipo: TipoLaudo, c: ContextoTextos): TextosLaudo {
         objetivo: textosFixos.LAUDO_PATOLOGIAS.objetivo,
         metodologia: `O diagnóstico foi conduzido por meio de inspeção visual detalhada das manifestações identificadas${fotografico(c, ", com registro fotográfico")}, e de sua análise técnica, observadas as normas técnicas brasileiras pertinentes.`,
       };
+    case "LAUDO_PERICIAL":
+      return textosFixos.LAUDO_PERICIAL;
   }
 }
 

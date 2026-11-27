@@ -7,6 +7,7 @@ import { relatorioFotografico } from "./relatorio-fotografico";
 import { laudoPatologias } from "./laudo-patologias";
 import { vistoriaLocacao } from "./vistoria-locacao";
 import { entregaObra } from "./entrega-obra";
+import { laudoPericial } from "./laudo-pericial";
 
 /** Todos os tipos, inclusive os ocultos — é daqui que os laudos existentes abrem. */
 export const todosTemplates: Template[] = [
@@ -18,6 +19,7 @@ export const todosTemplates: Template[] = [
   entregaImovel,
   relatorioFotografico,
   laudoPatologias,
+  laudoPericial,
 ];
 
 /** Tipos oferecidos para novos laudos. */
@@ -45,6 +47,7 @@ export const TIPO_PARA_ENUM: Record<TipoLaudo, string> = {
   "laudo-patologias": "LAUDO_PATOLOGIAS",
   "vistoria-locacao": "VISTORIA_LOCACAO",
   "entrega-obra": "ENTREGA_OBRA",
+  "laudo-pericial": "LAUDO_PERICIAL",
 };
 
 export const ENUM_PARA_TIPO: Record<string, TipoLaudo> = Object.fromEntries(

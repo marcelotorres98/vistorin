@@ -8,6 +8,7 @@ import { exigeRecurso } from "../middleware/plano.js";
 import { FotosIndisponiveis, gerarPDF, type LaudoCompleto } from "../services/pdf.js";
 import { gerarDOCX } from "../services/docx.js";
 import { validarParaExport, type LaudoValidavel } from "../lib/validacaoLaudo.js";
+import { ERRO_PERICIAL_PLANO, tipoNoPlano } from "../lib/pericial.js";
 import { dadosParaRender, emissaoDe, planoParaRender, registrarEmissao } from "../lib/emissao.js";
 import { RETENCAO_FOTOS_MESES, retencaoDe, type Retencao } from "../lib/retencao.js";
 import {
@@ -98,6 +99,12 @@ pdfRouter.post("/gerar", async (req, res) => {
     return res.status(409).json({
       erro: avisoFotosRemovidas(retencao, "Não é mais possível emitir revisão."),
     });
+  }
+
+  // Laudo Pericial é dos planos pagos: emitir (ou revisar) exige o plano. O
+  // download do que já foi emitido, acima, continua liberado.
+  if (!tipoNoPlano(laudo.tipo, usuario.plano)) {
+    return res.status(403).json({ erro: ERRO_PERICIAL_PLANO });
   }
 
   // Guard de consistência: nenhum PDF assinado sai internamente contraditório.

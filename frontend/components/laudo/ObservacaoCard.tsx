@@ -60,6 +60,11 @@ export interface ObservacaoCardProps {
   /** Redações automáticas já usadas neste laudo, e o teto do plano. */
   redacoesUsadas: number;
   cotaRedacao: number;
+  /**
+   * Laudo pericial: a ficha é um anexo fotográfico — título, descrição e
+   * fotos, sem redação técnica nem classificação. `rotulo` é o numeral (I, II…).
+   */
+  anexo?: { rotulo: string };
 }
 
 
@@ -77,6 +82,7 @@ export function ObservacaoCard({
   onAnalisarImagem,
   redacoesUsadas,
   cotaRedacao,
+  anexo,
 }: ObservacaoCardProps) {
   const [enriquecendo, setEnriquecendo] = useState(false);
   const [enviandoFoto, setEnviandoFoto] = useState(false);
@@ -179,7 +185,7 @@ export function ObservacaoCard({
           recolhida, para percorrer um laudo de 20 itens sem abrir cada um. */}
       <header className={cn("flex items-center gap-3 px-4 py-3 sm:px-5", aberto && "border-b border-fio")}>
         <span className="flex h-9 min-w-9 shrink-0 items-center justify-center bg-aco-900 px-1.5 font-display text-[15px] font-semibold tabular-nums text-papel">
-          {String(index + 1).padStart(2, "0")}
+          {anexo ? anexo.rotulo : String(index + 1).padStart(2, "0")}
         </span>
         <button
           type="button"
@@ -189,7 +195,7 @@ export function ObservacaoCard({
         >
           {/* Na inspeção e nas patologias, a falha sai como "Falha" no laudo. */}
           <span className="kicker block">
-            {perfil.rotuloItem === "Anomalia" && observacao.origem?.startsWith("falha_") ? "Falha" : perfil.rotuloItem}
+            {anexo ? "Anexo fotográfico" : perfil.rotuloItem === "Anomalia" && observacao.origem?.startsWith("falha_") ? "Falha" : perfil.rotuloItem}
           </span>
           <span className="mt-1 block truncate font-display text-[18px] font-semibold leading-tight text-tinta">
             {observacao.titulo?.trim() || <span className="font-normal text-cinza-600">Sem título</span>}
@@ -223,8 +229,8 @@ export function ObservacaoCard({
             size="icon"
             className="text-cinza-600 hover:bg-estado-erro/10 hover:text-estado-erro"
             onClick={() => onRemove(observacao.id)}
-            title={`Remover ${rotuloNumerado(perfil, index)}`}
-            aria-label={`Remover ${rotuloNumerado(perfil, index)}`}
+            title={`Remover ${anexo ? `Anexo ${anexo.rotulo}` : rotuloNumerado(perfil, index)}`}
+            aria-label={`Remover ${anexo ? `Anexo ${anexo.rotulo}` : rotuloNumerado(perfil, index)}`}
           >
             <Trash2 />
           </Button>
@@ -245,7 +251,7 @@ export function ObservacaoCard({
           {/* ---------------------------------------------------------------- */}
           <div className="space-y-5">
             {/* Ficha vazia: o caminho mais rápido é começar pela foto. */}
-            {(fichaVazia || (analisando && !temResultado)) && (
+            {!anexo && (fichaVazia || (analisando && !temResultado)) && (
               <div className="border border-aco/60 border-l-4 border-l-aco bg-aco-100/70 p-4 sm:p-5">
                 <p className="flex items-center gap-2 font-display text-[17px] font-semibold text-aco-900">
                   <ScanEye className="h-5 w-5 shrink-0" />
@@ -292,23 +298,27 @@ export function ObservacaoCard({
             {/* Título escrito pelo perito — vai para a ficha e para o
                 quadro-resumo do laudo. Nunca gerado por IA. */}
             <Campo
-              rotulo="Título"
+              rotulo={anexo ? "Título do anexo" : "Título"}
               htmlFor={idTitulo}
-              ajuda="Aparece no cabeçalho da ficha e no quadro-resumo do laudo."
+              ajuda={anexo ? "Sai como \"Anexo " + anexo.rotulo + " — título\" no laudo e na relação de anexos." : "Aparece no cabeçalho da ficha e no quadro-resumo do laudo."}
             >
               <Input
                 id={idTitulo}
                 value={observacao.titulo ?? ""}
-                placeholder="Ex.: Eflorescência no muro externo"
+                placeholder={anexo ? "Ex.: Ocorrência anterior — 2020" : "Ex.: Eflorescência no muro externo"}
                 onChange={(e) => onUpdate(observacao.id, { titulo: e.target.value || undefined })}
               />
             </Campo>
 
-            <Campo rotulo="O que foi observado?" htmlFor={`texto-${observacao.id}`}>
+            <Campo rotulo={anexo ? "Descrição (opcional)" : "O que foi observado?"} htmlFor={`texto-${observacao.id}`}>
               <AutoTextarea
                 id={`texto-${observacao.id}`}
                 value={observacao.texto}
-                placeholder="Anote como falaria em campo. Ex.: fissura vertical de uns 1 mm perto da porta da sala, no canto superior do batente."
+                placeholder={
+                  anexo
+                    ? "Ex.: Fotos cedidas pelo proprietário, tiradas em dezembro de 2020, antes dos eventos."
+                    : "Anote como falaria em campo. Ex.: fissura vertical de uns 1 mm perto da porta da sala, no canto superior do batente."
+                }
                 onChange={(e) => onUpdate(observacao.id, { texto: e.target.value })}
               />
             </Campo>
@@ -316,6 +326,7 @@ export function ObservacaoCard({
             {/* Contexto estruturado — é o que mais melhora o texto da IA: sem
                 ambiente e sistema ela não sabe se o "muro" é de divisa ou de
                 arrimo e acaba escrevendo a alternativa dentro do laudo. */}
+            {!anexo && (
             <div className="grid gap-x-4 gap-y-4 border border-fio bg-papel/60 p-4 sm:grid-cols-3">
               <Campo rotulo="Ambiente / local" htmlFor={`ambiente-${observacao.id}`}>
                 <Input
@@ -357,6 +368,7 @@ export function ObservacaoCard({
                 </select>
               </Campo>
             </div>
+            )}
           </div>
 
           {/* ---------------------------------------------------------------- */}
@@ -492,6 +504,7 @@ export function ObservacaoCard({
           </div>
 
           {/* ---------------------------------------------------------------- */}
+          {!anexo && (
           <div className="space-y-4">
             <p className="vt-bloco-titulo">Redação técnica</p>
 
@@ -705,7 +718,11 @@ export function ObservacaoCard({
             )}
           </div>
 
+          )}
+
           {/* ---------------------------------------------------------------- */}
+          {!anexo && (
+          <>
           {/*
             Classificação SEMPRE visível: a emissão depende dela (origem e
             natureza — IBAPE 2025, 5.4, e NBR 13752:2024, 7.3.3.4.5 — e o grau
@@ -854,6 +871,8 @@ export function ObservacaoCard({
 
           {/* Campo "NBR aplicável" removido: norma citada errada num laudo
               assinado custa mais do que a referência agrega. */}
+          </>
+          )}
         </div>
       )}
     </article>

@@ -82,8 +82,11 @@ import { normalizarCriticidade, ROTULO } from "./criticidade.js";
  * v18: texto do perito com subtítulos numerados, listas e tabelas (coladas do
  * Word, separadas por TAB) — lib/textoFormatado.ts. Texto com marcações para
  * completar ("[preencher]", "[data]"...) não é emitido.
+ * v19: tipo Laudo Pericial (lib/pericial.ts) — capítulos do perito, ocorrências
+ * classificadas, quesitos respondidos, anexos fotográficos numerados (Figura I.1),
+ * relação de anexos e encerramento. Os demais tipos não mudam.
  */
-export const LAYOUT_VERSION = 18;
+export const LAYOUT_VERSION = 19;
 
 /**
  * Versão da escala de grau de risco vigente na emissão.

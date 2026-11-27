@@ -219,6 +219,27 @@ export const GRUPOS: Record<TipoLaudo, GrupoCampos[]> = {
     { id: "medidores", titulo: "Chaves e medidores", campos: ["chavesEntregues", "leituraAgua", "leituraEnergia"] },
     DOCUMENTOS,
   ],
+  // Laudo pericial: os dados da identificação. Capítulos e quesitos vêm logo
+  // abaixo, no editor próprio (EtapaEspecifica, secoesExtras).
+  "laudo-pericial": [
+    {
+      id: "atuacao",
+      titulo: "Atuação e finalidade",
+      descricao: "Como você atua nesta perícia e para que ela serve.",
+      campos: ["papelPerito", "finalidade"],
+    },
+    {
+      id: "processo",
+      titulo: "Processo",
+      descricao: "Só quando houver processo judicial, arbitral ou administrativo.",
+      campos: ["processo", "juizo", "partes"],
+    },
+    {
+      id: "objeto",
+      titulo: "Objeto da perícia",
+      campos: ["objetoPericia", "datasEventos"],
+    },
+  ],
 };
 
 export interface SecaoResolvida extends Omit<GrupoCampos, "campos"> {

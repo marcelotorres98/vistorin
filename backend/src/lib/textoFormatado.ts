@@ -48,11 +48,26 @@ function tabela(linhas: string[]): string {
     : `<table class="tx-tabela"><tbody>${linhaHtml(cabecalho, "td")}</tbody></table>`;
 }
 
-export function textoFormatado(texto: string | null | undefined): string {
+export interface OpcoesTexto {
+  /**
+   * Capítulo importado que muda de número no laudo (o "5" do texto original
+   * é o capítulo 9 aqui): os subtítulos "5.2", "5.2.1"... passam a "9.2"...
+   */
+  renumerar?: { de: string; para: string };
+}
+
+function renumerada(linha: string, r: OpcoesTexto["renumerar"]): string {
+  if (!r || r.de === r.para) return linha;
+  const prefixo = new RegExp(`^(\\s*)${r.de.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=\\.\\d)`);
+  return linha.replace(prefixo, `$1${r.para}`);
+}
+
+export function textoFormatado(texto: string | null | undefined, opcoes: OpcoesTexto = {}): string {
   const linhas = String(texto ?? "")
     .replace(/\r\n?/g, "\n")
     .trim()
-    .split("\n");
+    .split("\n")
+    .map((l) => renumerada(l, opcoes.renumerar));
   const partes: string[] = [];
   let i = 0;
   while (i < linhas.length) {
@@ -101,4 +116,9 @@ export const CSS_TEXTO_FORMATADO = `
   .tx-tabela th, .tx-tabela td { border: 1px solid #C9CED8; padding: 4px 6px; text-align: left; vertical-align: top; }
   .tx-tabela th { background: #EEF1F6; font-weight: bold; }
   .tx-tabela tr { break-inside: avoid; page-break-inside: avoid; }
+  .quesito { margin: 0 0 12px; padding: 6px 0 6px 12px; border-left: 2px solid #C9CED8; break-inside: avoid; page-break-inside: avoid; }
+  .quesito-pergunta { margin: 0 0 4px; text-align: justify; }
+  .quesito-resposta { margin: 0; }
+  .quesito-resposta > strong { display: block; margin-bottom: 2px; }
+  .anexo-pericial { margin: 0 0 14px; }
 `;

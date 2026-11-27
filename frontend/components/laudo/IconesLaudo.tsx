@@ -84,6 +84,14 @@ const PATHS: Record<TipoLaudo, React.ReactNode> = {
       />
     </>
   ),
+  // Balança: perícia (laudo pericial).
+  "laudo-pericial": (
+    <>
+      <path d="M12 3.5v16M7.5 20.5h9M4.5 6.5h15" />
+      <path d="M6.5 6.5 3.5 13a3 3 0 0 0 6 0l-3-6.5ZM17.5 6.5l-3 6.5a3 3 0 0 0 6 0l-3-6.5Z" />
+      <path d="M12 3.5v3" stroke="#5980a6" strokeWidth={2} />
+    </>
+  ),
 };
 
 export function IconeLaudo({ tipo, className }: Props) {

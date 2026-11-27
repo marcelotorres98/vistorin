@@ -14,6 +14,12 @@ const FICHA: Record<TipoLaudo, { sigla: string; norma: string }> = {
   "entrega-obra": { sigla: "EO", norma: "NBR 13752" },
   "relatorio-fotografico": { sigla: "RF", norma: "—" },
   "laudo-patologias": { sigla: "LP", norma: "NBR 13752" },
+  "laudo-pericial": { sigla: "PE", norma: "NBR 13752 · CPC 473" },
+};
+
+/** Tipos dos planos pagos: o card avisa antes do clique. */
+const SO_PLANOS_PAGOS: Partial<Record<TipoLaudo, string>> = {
+  "laudo-pericial": "Profissional e Perito",
 };
 
 export function SeletorTipo() {
@@ -41,6 +47,11 @@ export function SeletorTipo() {
                 {t.nome}
               </h3>
               <p className="mt-2 flex-1 text-[14px] leading-[1.55] text-cinza-700">{t.descricao}</p>
+              {SO_PLANOS_PAGOS[t.tipo] && (
+                <p className="mt-3 font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-aco">
+                  Planos {SO_PLANOS_PAGOS[t.tipo]}
+                </p>
+              )}
             </div>
 
             <div className="flex items-center justify-between border-t border-fio px-6 py-3.5">

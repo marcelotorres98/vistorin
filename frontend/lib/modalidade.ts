@@ -71,6 +71,18 @@ export const PERFIL: Record<TipoLaudo, PerfilLaudo> = {
     rotuloItemPlural: "Registros",
     feminino: false,
   },
+  // Laudo pericial: causalidade (NBR 13752:2024, 7.3.3.4) com capítulos do
+  // perito; ocorrências classificadas por origem e natureza, grau opcional.
+  "laudo-pericial": {
+    ...INSPECAO,
+    modalidade: "causalidade",
+    rotuloItem: "Ocorrência",
+    rotuloItemPlural: "Ocorrências",
+    grauRisco: "opcional",
+    planoPrioridades: false,
+    classificaNatureza: true,
+    escalaRisco: "grau",
+  },
 };
 
 /** Perfil do tipo; tipo desconhecido cai na regra mais estrita. */

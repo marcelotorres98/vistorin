@@ -9,6 +9,9 @@ export interface CampoLabel {
 }
 
 export const CAMPOS_POR_TIPO: Record<TipoLaudo, CampoLabel[]> = {
+  // Os dados da perícia saem na identificação (pdf.ts, pericialIdent) e o
+  // resto vem dos capítulos do perito.
+  LAUDO_PERICIAL: [],
   LAUDO_CONSTATACAO: [
     { id: "tipoEdificacao", label: "Tipo de edificação" },
     { id: "numeroPavimentos", label: "Número de pavimentos" },

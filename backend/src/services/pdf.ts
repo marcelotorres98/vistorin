@@ -18,6 +18,7 @@ import { normalizarCriticidade } from "../lib/criticidade.js";
 import { requisicaoPdfPermitida } from "../lib/urlsImagem.js";
 import { fotoParaPdf } from "../lib/fotoPdf.js";
 import { CSS_TEXTO_FORMATADO, textoFormatado } from "../lib/textoFormatado.js";
+import { credencialPericial, ehAnexo, lerCapitulos, lerQuesitos, romano, TITULO_PADRAO, type Quesito } from "../lib/pericial.js";
 import { criarFilaUnica } from "../lib/filaUnica.js";
 import {
   ASPECTOS_MANUTENCAO,
@@ -534,6 +535,172 @@ function ip2025Ident(laudo: LaudoCompleto, versao: number): string {
   return linha("Responsável legal pela edificação", "responsavelLegal") + linha("Equipe da inspeção", "equipe");
 }
 
+/**
+ * Laudo pericial: atuação, finalidade, processo, partes e objeto na
+ * identificação (NBR 13752:2024, 7.3.3.4.8-a a c; IBAPE/SP 2002, 6.3.1:
+ * Tribunal ou Vara e número dos autos).
+ */
+function pericialIdent(laudo: LaudoCompleto): string {
+  if (laudo.tipo !== "LAUDO_PERICIAL") return "";
+  const r = (laudo.respostasTemplate as Record<string, unknown> | null) ?? null;
+  const v = (id: string) => esc(valorResposta(r, id)).split("\n").join("<br>");
+  const linha = (rotulo: string, id: string) =>
+    valorResposta(r, id) ? `<tr><td class="k">${rotulo}</td><td colspan="3">${v(id)}</td></tr>` : "";
+  const atuacao = valorResposta(r, "papelPerito");
+  const finalidade = valorResposta(r, "finalidade");
+  return (
+    linha("Descrição do objeto", "objetoPericia") +
+    (atuacao || finalidade
+      ? `<tr><td class="k">Atuação</td><td>${v("papelPerito") || "—"}</td><td class="k">Finalidade</td><td>${v("finalidade") || "—"}</td></tr>`
+      : "") +
+    linha("Processo", "processo") +
+    linha("Juízo / Tribunal", "juizo") +
+    linha("Partes", "partes") +
+    linha("Data(s) dos eventos", "datasEventos")
+  );
+}
+
+interface EntradaPericial {
+  respostas: Record<string, unknown> | null;
+  observacoes: ObservacaoPdf[];
+  anexosFoto: ObservacaoPdf[];
+  plano: Plano;
+  versao: number;
+  perfil: PerfilLaudo;
+  htmlClassificacao: string;
+  criterioGrau: string;
+  ressalvasPadrao: string;
+  artRrt?: string;
+  figurasOcorrencias: number;
+}
+
+/**
+ * Seções do laudo pericial: os capítulos na ordem do perito; as fichas das
+ * ocorrências e as respostas aos quesitos dentro dos capítulos próprios;
+ * depois os anexos fotográficos, a relação de anexos e o encerramento.
+ */
+function secoesPericial(e: EntradaPericial): { titulo: string; html: string }[] {
+  const capitulos = lerCapitulos(e.respostas);
+  const quesitos = lerQuesitos(e.respostas);
+  const secoes: { titulo: string; html: string }[] = [];
+  const temOcorrencias = e.observacoes.length > 0;
+  const chaves = new Set(capitulos.map((c) => c.chave));
+
+  // Figuras das fichas em sequência, só entre as ocorrências.
+  const figuraDe: number[] = [];
+  let fig = 0;
+  e.observacoes.forEach((o, i) => {
+    const qtd = (o.imagemUrl ? 1 : 0) + (o.imagens?.length ?? 0);
+    figuraDe[i] = qtd ? fig + 1 : 0;
+    fig += qtd;
+  });
+
+  const fichas = () =>
+    `${e.htmlClassificacao}${e.criterioGrau}${e.observacoes
+      .map((o, i) => obsHtml(o, i, e.plano, figuraDe[i], e.versao, e.perfil))
+      .join("")}`;
+
+  const htmlQuesitos = () => {
+    if (!quesitos.length) return "";
+    const grupos = new Map<string, Quesito[]>();
+    for (const q of quesitos) {
+      const parte = q.parte || "Quesitos";
+      grupos.set(parte, [...(grupos.get(parte) ?? []), q]);
+    }
+    return [...grupos.entries()]
+      .map(
+        ([parte, qs]) =>
+          `<p class="tx-subtitulo">${esc(parte === "Quesitos" ? "Quesitos" : `Quesitos — ${parte}`)}</p>${qs
+            .map(
+              (q, k) =>
+                `<div class="quesito"><p class="quesito-pergunta"><strong>Quesito ${k + 1}:</strong> ${esc(q.quesito)}</p><div class="quesito-resposta"><strong>Resposta:</strong> ${
+                  q.resposta ? textoFormatado(q.resposta) : "<em>Sem resposta.</em>"
+                }</div></div>`,
+            )
+            .join("")}`,
+      )
+      .join("");
+  };
+
+  for (const c of capitulos) {
+    const numero = String(secoes.length + 1);
+    const texto = c.texto.trim()
+      ? textoFormatado(c.texto, c.numeroOriginal ? { renumerar: { de: c.numeroOriginal, para: numero } } : {})
+      : "";
+    let html = texto;
+    if (c.chave === "ocorrencias") html += temOcorrencias ? fichas() : "";
+    if (c.chave === "quesitos") html += htmlQuesitos();
+    // Pressupostos e ressalvas são item mínimo (7.3.3.4.8-d): sem texto do
+    // perito, entram as ressalvas padrão do Vistorin.
+    if (c.chave === "pressupostos" && !texto) html = e.ressalvasPadrao;
+    if (!html.trim()) continue;
+    secoes.push({ titulo: c.titulo, html });
+  }
+  // Fichas ou quesitos sem capítulo (o perito apagou o capítulo): não somem.
+  if (temOcorrencias && !chaves.has("ocorrencias"))
+    secoes.push({ titulo: TITULO_PADRAO.ocorrencias, html: fichas() });
+  if (quesitos.length && !chaves.has("quesitos")) secoes.push({ titulo: TITULO_PADRAO.quesitos, html: htmlQuesitos() });
+
+  // Anexos fotográficos (CPC, art. 473, § 3º): figuras numeradas por anexo.
+  let figurasAnexos = 0;
+  if (e.anexosFoto.length) {
+    const html = e.anexosFoto
+      .map((a, i) => {
+        const r = romano(i + 1);
+        const fotos = [
+          ...(a.imagemUrl ? [{ url: a.imagemUrl, legenda: a.legenda, data: a.dataFoto }] : []),
+          ...(a.imagens ?? []),
+        ];
+        figurasAnexos += fotos.length;
+        const descricao = (a.textoEnriquecido || a.texto || "").trim();
+        return `<div class="anexo-pericial"><p class="tx-subtitulo">Anexo ${r} — ${esc(a.titulo?.trim() || "Registro fotográfico")}</p>${
+          descricao ? textoFormatado(descricao) : ""
+        }${
+          fotos.length
+            ? `<div class="fotos-grid${fotos.length > 1 ? " multi" : ""}">${fotos
+                .map(
+                  (f, k) =>
+                    `<figure class="obs-foto"><img src="${esc(fotoParaPdf(f.url, e.versao))}" /><figcaption class="foto-legenda">Figura ${r}.${k + 1} — ${esc(
+                      legendaLimpa(f.legenda) || "Registro fotográfico",
+                    )}${dataHoraFoto(f.data) ? ` <span class="foto-data">(foto de ${dataHoraFoto(f.data)})</span>` : ""}</figcaption></figure>`,
+                )
+                .join("")}</div>`
+            : ""
+        }</div>`;
+      })
+      .join("");
+    secoes.push({ titulo: "Anexos Fotográficos", html });
+  }
+
+  // Relação de anexos (7.3.3.4.8-o) e encerramento (IBAPE/SP 2002, 8.7).
+  const relacao = [
+    ...e.anexosFoto.map((a, i) => {
+      const n = (a.imagemUrl ? 1 : 0) + (a.imagens?.length ?? 0);
+      return `Anexo ${romano(i + 1)} — ${a.titulo?.trim() || "Registro fotográfico"}${n ? ` (${n} ${n === 1 ? "foto" : "fotos"})` : ""}.`;
+    }),
+    e.artRrt?.trim() ? `Anotação ou Registro de Responsabilidade Técnica nº ${e.artRrt.trim()}.` : "",
+  ].filter(Boolean);
+  if (relacao.length)
+    secoes.push({
+      titulo: "Relação de Anexos",
+      html: `<ul class="lista-limitacoes">${relacao.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>`,
+    });
+
+  const figuras = e.figurasOcorrencias + figurasAnexos;
+  const partes = [
+    `${secoes.length + 1} capítulos`,
+    figuras ? `${figuras} ${figuras === 1 ? "figura" : "figuras"}` : "",
+    e.anexosFoto.length ? `${e.anexosFoto.length} ${e.anexosFoto.length === 1 ? "anexo fotográfico" : "anexos fotográficos"}` : "",
+  ].filter(Boolean);
+  secoes.push({
+    titulo: "Encerramento",
+    html: `<p class="texto">Nada mais havendo a esclarecer, encerra-se o presente laudo, composto de ${
+      partes.length > 1 ? `${partes.slice(0, -1).join(", ")} e ${partes[partes.length - 1]}` : partes[0]
+    }, assinado pelo profissional responsável.</p>`,
+  });
+  return secoes;
+}
+
 /** Endereço da obra para o croqui: só na cautelar emitida a partir da v10. */
 function enderecoObraDoCroqui(laudo: LaudoCompleto): string | null {
   if (laudo.tipo !== "VISTORIA_CAUTELAR" || versaoDoLayout(laudo) < 10) return null;
@@ -574,9 +741,15 @@ function montarHTMLBase(laudo: LaudoCompleto, plano: Plano, mapa: string | null)
   const ip2025 = laudo.tipo === "INSPECAO_PREDIAL" && versao >= 11;
   const identidadeImovel = (laudo.tipo === "VISTORIA_LOCACAO" || laudo.tipo === "ENTREGA_OBRA") && versao >= 12;
   const nome = NOME_LAUDO[laudo.tipo];
-  const observacoes: ObservacaoPdf[] = Array.isArray(laudo.observacoes)
+  const todosItens: ObservacaoPdf[] = Array.isArray(laudo.observacoes)
     ? (laudo.observacoes as ObservacaoPdf[])
     : [];
+  // Laudo pericial: os itens da etapa 3 são ocorrências (fichas) ou anexos
+  // fotográficos. Tudo o que é derivado das fichas (classificação, figuras,
+  // quadro) considera só as ocorrências.
+  const pericial = laudo.tipo === "LAUDO_PERICIAL";
+  const observacoes = pericial ? todosItens.filter((o) => !ehAnexo(o)) : todosItens;
+  const anexosFoto = pericial ? todosItens.filter(ehAnexo) : [];
   const respostas = (laudo.respostasTemplate as Record<string, unknown> | null) ?? null;
   const marcaDagua = plano === "GRATUITO";
   const { empresa } = emitente(laudo.usuario, plano);
@@ -1226,12 +1399,31 @@ function montarHTMLBase(laudo: LaudoCompleto, plano: Plano, mapa: string | null)
       });
   }
 
-  const corpo = secoes.map((s, i) => `<h2>${i + 1}. ${s.titulo}</h2>${s.html}`).join("\n");
+  // Laudo pericial: os capítulos do perito no lugar das seções automáticas.
+  const secoesFinais = pericial
+    ? secoesPericial({
+        respostas,
+        observacoes,
+        anexosFoto,
+        plano,
+        versao,
+        perfil,
+        htmlClassificacao,
+        criterioGrau: criterioGrauResumido,
+        ressalvasPadrao: htmlLimitacoes,
+        artRrt: gerado?.artRrt,
+        figurasOcorrencias: figura,
+      })
+    : secoes;
+  const corpo = secoesFinais.map((s, i) => `<h2>${i + 1}. ${esc(s.titulo)}</h2>${s.html}`).join("\n");
 
   // Sumário automático (laudos com 5+ observações)
   const constatNum = secoes.findIndex((s) => s.titulo === tituloItens) + 1;
-  const sumario =
-    observacoes.length >= 5
+  const sumario = pericial
+    ? `<h2>Sumário</h2><table class="tabela-sumario">${secoesFinais
+        .map((s, i) => `<tr><td>${i + 1}. ${esc(s.titulo)}</td></tr>`)
+        .join("")}</table>`
+    : observacoes.length >= 5
       ? // Sem coluna de página: o Puppeteer não resolve a paginação em tempo de
         // render, e afirmar um número (ou prometer que ele existe "na versão
         // impressa") seria falso dentro de um documento técnico assinado.
@@ -1465,14 +1657,14 @@ transform='rotate(-32 210 150)'>VISTORIN</text></svg>");
         `<h2>Identificação</h2>
   <table class="dados">
     <tr><td class="k">Solicitante</td><td>${esc(laudo.cliente)}</td><td class="k">CPF/CNPJ</td><td>${esc(laudo.cpfCnpj || "—")}</td></tr>
-    <tr><td class="k">${laudo.tipo === "INSPECAO_PREDIAL" ? "Edificação inspecionada" : "Objeto da vistoria"}</td><td colspan="3">${esc(laudo.endereco)}</td></tr>${
+    <tr><td class="k">${laudo.tipo === "INSPECAO_PREDIAL" ? "Edificação inspecionada" : laudo.tipo === "LAUDO_PERICIAL" ? "Local do objeto" : "Objeto da vistoria"}</td><td colspan="3">${esc(laudo.endereco)}</td></tr>${
       // Complemento (bloco, apto, lote) fica nas respostas — e no registro da
       // emissão. Emissões anteriores não o têm: a linha só aparece se existir.
       valorResposta(respostas, "complemento")
         ? `<tr><td class="k">Complemento</td><td colspan="3">${esc(valorResposta(respostas, "complemento"))}</td></tr>`
         : ""
     }${partesLocacao}
-${ip2025Ident(laudo, versao)}
+${ip2025Ident(laudo, versao)}${pericialIdent(laudo)}
     <tr><td class="k">Data da vistoria</td><td>${dataBR(laudo.dataVistoria)}</td><td class="k">ART/RRT</td><td>${esc(gerado?.artRrt || "—")}</td></tr>
     <tr><td class="k">Responsável técnico</td><td>${esc(
       [laudo.usuario.nome, laudo.usuario.formacao?.trim()].filter(Boolean).join(", ") || "—",
@@ -1548,7 +1740,7 @@ ${ip2025Ident(laudo, versao)}
     <div class="linha"></div>
     <div class="nome">${esc(laudo.usuario.nome || "Responsável Técnico")}</div>
     ${versao >= 7 && laudo.usuario.formacao?.trim() ? `<div class="credencial">${esc(laudo.usuario.formacao.trim())}</div>` : ""}
-    <div class="credencial">${esc(NOME_LAUDO[laudo.tipo] === "Inspeção Predial" ? "Responsável Técnico pela Inspeção Predial" : "Responsável Técnico")}</div>
+    <div class="credencial">${esc(laudo.tipo === "LAUDO_PERICIAL" ? credencialPericial(valorResposta(respostas, "papelPerito")) : NOME_LAUDO[laudo.tipo] === "Inspeção Predial" ? "Responsável Técnico pela Inspeção Predial" : "Responsável Técnico")}</div>
     <div class="credencial">${esc(comSigla(laudo.usuario.crea || "—", SIGLA_CREA, "CREA/CAU nº", versao))}${
       gerado?.artRrt ? ` &nbsp;·&nbsp; ${esc(comSigla(gerado.artRrt, SIGLA_ART, "ART/RRT nº", versao))}` : ""
     }</div>

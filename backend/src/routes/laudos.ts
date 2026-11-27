@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { Prisma, TipoLaudo } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
+import { ERRO_PERICIAL_PLANO, tipoNoPlano } from "../lib/pericial.js";
 import { comUsuario } from "../middleware/auth.js";
 import { temCotaDeLaudos } from "../middleware/plano.js";
 import { CRITICIDADES, prazoRecomendado } from "../lib/criticidade.js";
@@ -67,6 +68,7 @@ const PREFIXO: Record<TipoLaudo, string> = {
   ENTREGA_OBRA: "EO",
   RELATORIO_FOTOGRAFICO: "RF",
   LAUDO_PATOLOGIAS: "LP",
+  LAUDO_PERICIAL: "PE",
 };
 
 async function gerarNumeroLaudo(usuarioId: string, tipo: TipoLaudo): Promise<string> {
@@ -130,6 +132,8 @@ const observacaoSchema = z
     // referenciaNBR: mantido no schema para não invalidar laudos gravados
     // antes da remoção; não é mais coletado nem impresso.
     referenciaNBR: z.string().optional(),
+    /** Laudo pericial: item que é anexo fotográfico, não ocorrência. */
+    papel: z.enum(["anexo"]).optional(),
     imagemUrl: z.string().optional(),
     /** Data e hora da foto principal (EXIF ou informada). */
     dataFoto: z.string().max(25).optional(),
@@ -190,6 +194,9 @@ laudosRouter.post("/", async (req, res) => {
   const usuario = req.usuario!;
   if (!temCotaDeLaudos(usuario)) {
     return res.status(403).json({ erro: "Limite de laudos do mês atingido", plano: usuario.plano });
+  }
+  if (!tipoNoPlano(parse.data.tipo, usuario.plano)) {
+    return res.status(403).json({ erro: ERRO_PERICIAL_PLANO, plano: usuario.plano });
   }
 
   const { tipo, crea, nomeEngenheiro, respostasTemplate, ...dados } = parse.data;

@@ -4,6 +4,7 @@ import { normalizarCriticidade } from "./criticidade.js";
 import { PERFIL, rotuloNumerado } from "./modalidade.js";
 import { ehNatureza, ORIGENS_POR_TIPO } from "./classificacao.js";
 import { marcacoesEm } from "./textoProvisorio.js";
+import { ehAnexo, lerQuesitos, romano } from "./pericial.js";
 
 /**
  * Guard de consistência do export.
@@ -20,7 +21,8 @@ export type CodigoProblema =
   | "DETERIORACAO_INCOERENTE"
   | "ORIGEM_AUSENTE"
   | "NATUREZA_AUSENTE"
-  | "TEXTO_PROVISORIO";
+  | "TEXTO_PROVISORIO"
+  | "QUESITO_SEM_RESPOSTA";
 
 export interface ProblemaValidacao {
   codigo: CodigoProblema;
@@ -52,10 +54,16 @@ function textosDoItem(o: ObservacaoValidavel): unknown[] {
   return [o?.titulo, o?.texto, o?.textoEnriquecido, o?.diagnostico, o?.causa, o?.recomendacao, o?.legenda, ...legendas];
 }
 
-/** Valores de texto dos campos do modelo (inclusive listas). */
-function textosDasRespostas(r: unknown): unknown[] {
-  if (!r || typeof r !== "object") return [];
-  return Object.values(r as Record<string, unknown>).flatMap((v) => (Array.isArray(v) ? v : [v]));
+/**
+ * Todos os textos dos campos do modelo, em qualquer profundidade: listas e,
+ * no laudo pericial, capítulos e quesitos (objetos dentro de listas).
+ */
+function textosDasRespostas(r: unknown, profundidade = 0): string[] {
+  if (profundidade > 4 || r == null) return [];
+  if (typeof r === "string") return [r];
+  if (Array.isArray(r)) return r.flatMap((v) => textosDasRespostas(v, profundidade + 1));
+  if (typeof r === "object") return Object.values(r as Record<string, unknown>).flatMap((v) => textosDasRespostas(v, profundidade + 1));
+  return [];
 }
 
 const mensagemMarcacoes = (onde: string, achados: string[]) =>
@@ -158,8 +166,11 @@ export function validarParaExport(
   const perfil = laudo.tipo && laudo.tipo in PERFIL ? PERFIL[laudo.tipo as TipoLaudo] : null;
   const grauObrigatorio = !perfil || perfil.grauRisco === "obrigatorio";
   const rotulo = (i: number) => (perfil ? rotuloNumerado(perfil, i) : `Anomalia ${i + 1}`);
+  // Laudo pericial: anexos fotográficos não são ocorrências — sem
+  // classificação, e fora da numeração das fichas.
+  const ocorrencias = observacoes.filter((o) => !ehAnexo(o));
 
-  observacoes.forEach((o, i) => {
+  ocorrencias.forEach((o, i) => {
     const numero = i + 1;
     const temTexto = Boolean(
       (typeof o?.texto === "string" && o.texto.trim()) ||
@@ -229,10 +240,16 @@ export function validarParaExport(
 
   // 6) Marcações para completar ("[preencher]", "[data]"...) não saem no
   // documento assinado. Vale para todos os itens, inclusive os sem texto.
-  observacoes.forEach((o, i) => {
+  ocorrencias.forEach((o, i) => {
     const achados = marcacoesEm(textosDoItem(o));
     if (achados.length) {
       problemas.push({ codigo: "TEXTO_PROVISORIO", anomalia: i + 1, mensagem: mensagemMarcacoes(rotulo(i), achados) });
+    }
+  });
+  observacoes.filter(ehAnexo).forEach((o, i) => {
+    const achados = marcacoesEm(textosDoItem(o));
+    if (achados.length) {
+      problemas.push({ codigo: "TEXTO_PROVISORIO", mensagem: mensagemMarcacoes(`Anexo ${romano(i + 1)}`, achados) });
     }
   });
   const naConclusao = marcacoesEm([conclusao]);
@@ -242,6 +259,21 @@ export function validarParaExport(
   const nosDados = marcacoesEm(textosDasRespostas(laudo.respostasTemplate));
   if (nosDados.length) {
     problemas.push({ codigo: "TEXTO_PROVISORIO", mensagem: mensagemMarcacoes("Dados do laudo", nosDados) });
+  }
+
+  // 7) Laudo pericial: todo quesito transcrito precisa de resposta (CPC, art.
+  // 473, IV; NBR 13752:2024, 5-g). "Ver o corpo do laudo" não basta — se não
+  // for possível responder, o perito diz por quê (IBAPE/SP 2002, 8.6).
+  if (laudo.tipo === "LAUDO_PERICIAL") {
+    const respostas = (laudo.respostasTemplate as Record<string, unknown> | null) ?? null;
+    lerQuesitos(respostas).forEach((q, i) => {
+      if (!q.resposta) {
+        problemas.push({
+          codigo: "QUESITO_SEM_RESPOSTA",
+          mensagem: `Quesito ${i + 1}${q.parte ? ` (${q.parte})` : ""} sem resposta. O laudo pericial responde a cada quesito; se não for possível responder, explique o motivo na resposta.`,
+        });
+      }
+    });
   }
 
   return problemas;

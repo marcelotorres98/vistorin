@@ -134,6 +134,19 @@ export const PERFIL: Record<TipoLaudo, PerfilLaudo> = {
     tituloItens: "Ocorrências Constatadas",
   },
   RELATORIO_FOTOGRAFICO: REGISTRO,
+  // Laudo pericial: análise de causalidade (NBR 13752:2024, 6.4.3 e 7.3.3.4)
+  // com capítulos do perito. Ocorrências classificadas por origem e natureza
+  // (7.3.3.4.5); grau de risco opcional; sem plano de prioridades — reparos e
+  // custos, quando houver, vão em capítulo próprio (7.3.3.4.7-c).
+  LAUDO_PERICIAL: {
+    ...CAUSALIDADE,
+    rotuloItem: "Ocorrência",
+    rotuloItemPlural: "Ocorrências",
+    grauRisco: "opcional",
+    planoPrioridades: false,
+    tituloItens: "Descrição das Ocorrências",
+    tituloCaracterizacao: "Caracterização do Objeto",
+  },
 };
 
 /** Layout a partir do qual o documento segue o perfil do tipo. */

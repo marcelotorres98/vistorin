@@ -6,7 +6,8 @@ export type TipoLaudo =
   | "relatorio-fotografico"
   | "laudo-patologias"
   | "vistoria-locacao"
-  | "entrega-obra";
+  | "entrega-obra"
+  | "laudo-pericial";
 
 /** Grau de risco — Norma IBAPE (2012), itens 4.4 e 12. */
 export type Criticidade = "critico" | "medio" | "minimo";
@@ -34,6 +35,8 @@ export interface ObservacaoItem {
   origem?: import("@/lib/classificacao").Origem;
   natureza?: import("@/lib/classificacao").Natureza;
   referenciaNBR?: string; // Só no plano Perito
+  /** Laudo pericial: item que é anexo fotográfico (não ocorrência). */
+  papel?: "anexo";
   /** Foto principal. Campo antigo, mantido para laudos já gravados. */
   imagemUrl?: string;
   legenda?: string;
@@ -125,7 +128,10 @@ export type TipoLaudoEnum =
   | "INSPECAO_PREDIAL"
   | "ENTREGA_IMOVEL"
   | "RELATORIO_FOTOGRAFICO"
-  | "LAUDO_PATOLOGIAS";
+  | "LAUDO_PATOLOGIAS"
+  | "VISTORIA_LOCACAO"
+  | "ENTREGA_OBRA"
+  | "LAUDO_PERICIAL";
 
 export type StatusLaudo = "RASCUNHO" | "GERADO" | "FINALIZADO";
 

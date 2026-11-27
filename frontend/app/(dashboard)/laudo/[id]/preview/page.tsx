@@ -36,6 +36,7 @@ import { concordar, itemMinusculo, perfilDe, rotuloNumerado } from "@/lib/modali
 import { origensDoTipo } from "@/lib/classificacao";
 import { lerCroqui } from "@/lib/croqui";
 import { avisoGeracaoPdf, contarFotos } from "@/lib/pdfProgresso";
+import { ehAnexo, lerCapitulos, lerQuesitos, romano, verificarNorma } from "@/lib/pericial";
 import {
   marcacoesProvisorias,
   TEXTO_LONGO_CARACTERES,
@@ -143,7 +144,16 @@ export default function PreviewPage() {
   if (!laudo) return <p className="text-muted-foreground">Carregando…</p>;
 
   const template = getTemplate(ENUM_PARA_TIPO[laudo.tipo]);
-  const observacoes = laudo.observacoes ?? [];
+  const todosItens = laudo.observacoes ?? [];
+  // Laudo pericial: anexos fotográficos não são fichas (sem classificação nem
+  // redação) — as verificações de item valem só para as ocorrências.
+  const pericial = laudo.tipo === "LAUDO_PERICIAL";
+  const observacoes = pericial ? todosItens.filter((o) => !ehAnexo(o)) : todosItens;
+  const anexosFoto = pericial ? todosItens.filter(ehAnexo) : [];
+  const capitulosPericial = pericial ? lerCapitulos(laudo.respostasTemplate) : [];
+  const quesitosSemResposta = pericial
+    ? lerQuesitos(laudo.respostasTemplate).filter((q) => q.quesito.trim() && !q.resposta.trim()).length
+    : 0;
   const comMarcaDagua = plano === "GRATUITO";
   // Grau de risco só bloqueia onde a modalidade o exige (lib/modalidade.ts).
   const perfilTipo = perfilDe(ENUM_PARA_TIPO[laudo.tipo]);
@@ -174,6 +184,7 @@ export default function PreviewPage() {
     ? []
     : [
         ...observacoes.map((o, i) => ({ onde: rotuloNumerado(perfilTipo, i), achados: marcacoesProvisorias(textosDoItem(o)) })),
+        ...anexosFoto.map((o, i) => ({ onde: `Anexo ${romano(i + 1)}`, achados: marcacoesProvisorias(textosDoItem(o)) })),
         { onde: "Conclusão", achados: marcacoesProvisorias([laudo.conteudoGerado?.conclusao]) },
         { onde: "Dados do laudo", achados: marcacoesProvisorias(textosDasRespostas(laudo.respostasTemplate)) },
       ].filter((m) => m.achados.length);
@@ -181,7 +192,8 @@ export default function PreviewPage() {
     faltandoCriticidade.length > 0 ||
     aConfirmar.length > 0 ||
     semClassificacao.length > 0 ||
-    marcacoes.length > 0;
+    marcacoes.length > 0 ||
+    (!laudo.emitido && quesitosSemResposta > 0);
 
   // Inspeção predial (IBAPE 2025): etapas obrigatórias da norma que ficaram em
   // branco. Não bloqueia — o inspetor pode não ter tido acesso —, mas avisa.
@@ -208,7 +220,9 @@ export default function PreviewPage() {
       (d): d is string => Boolean(d) && d!.slice(0, 10) !== diaVistoria,
     ),
   ).length;
-  const semConclusao = !laudo.conteudoGerado?.conclusao?.trim();
+  const semConclusao = pericial
+    ? !capitulosPericial.some((c) => c.chave === "conclusao" && c.texto.trim())
+    : !laudo.conteudoGerado?.conclusao?.trim();
   const textoCru = observacoes.filter((o) => o.texto?.trim() && !o.textoEnriquecido?.trim());
   // Itens sem nenhuma foto: o registro fotográfico é a prova do estado
   // constatado (e item mínimo na cautelar e na inspeção predial).
@@ -479,7 +493,7 @@ export default function PreviewPage() {
             <p className="text-cinza-700">
               • O laudo será emitido <strong>sem conclusão</strong>. A conclusão é a parte mais lida
               pelo solicitante — você pode escrevê-la na etapa de{" "}
-              {itemMinusculo(perfilTipo, true)}.
+              {pericial ? "perícia e capítulos" : itemMinusculo(perfilTipo, true)}.
             </p>
           )}
           {textoCru.length > 0 && (
@@ -508,6 +522,14 @@ export default function PreviewPage() {
             Informar em Configurações
           </Link>
         </div>
+      )}
+
+      {pericial && !laudo.emitido && (
+        <VerificacaoNorma
+          itens={verificarNorma({ respostas: laudo.respostasTemplate, observacoes: todosItens })}
+          quesitosSemResposta={quesitosSemResposta}
+          editar={`/laudo/${id}/editar?etapa=2`}
+        />
       )}
 
       {marcacoes.length > 0 && (
@@ -665,6 +687,57 @@ export default function PreviewPage() {
             <Link href="/dashboard">Voltar ao dashboard</Link>
           </Button>
         </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Laudo pericial: itens mínimos da NBR 13752:2024 (7.3.3.4.8) e do CPC (art.
+ * 473). Só o quesito sem resposta bloqueia; o resto orienta.
+ */
+function VerificacaoNorma({
+  itens,
+  quesitosSemResposta,
+  editar,
+}: {
+  itens: ReturnType<typeof verificarNorma>;
+  quesitosSemResposta: number;
+  editar: string;
+}) {
+  const faltam = itens.filter((i) => !i.ok).length;
+  return (
+    <div className="rounded-md border border-fio bg-white p-4 text-sm text-tinta">
+      <p className="font-medium">
+        Itens mínimos do laudo pericial (NBR 13752:2024, 7.3.3.4.8; CPC, art. 473)
+        {faltam ? ` — ${faltam} ${faltam === 1 ? "pendente" : "pendentes"}` : " — completo"}
+      </p>
+      <ul className="mt-2 space-y-1">
+        {itens.map((i) => (
+          <li key={i.rotulo} className="flex items-start gap-2">
+            {i.ok ? (
+              <Check className="mt-0.5 h-4 w-4 shrink-0 text-estado-gerado" strokeWidth={3} />
+            ) : (
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+            )}
+            <span className={cn(!i.ok && "font-medium")}>
+              {i.rotulo} <span className="text-cinza-600">({i.fonte})</span>
+              {i.automatico && <span className="text-cinza-600"> · preenchido pelo Vistorin</span>}
+              {i.dica && <span className="block text-[13px] font-normal text-cinza-600">{i.dica}</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {quesitosSemResposta > 0 && (
+        <p className="mt-2 font-medium text-estado-erro">
+          {quesitosSemResposta === 1 ? "1 quesito está" : `${quesitosSemResposta} quesitos estão`} sem resposta: o laudo
+          não é emitido assim.
+        </p>
+      )}
+      {faltam > 0 && (
+        <Link href={editar} className="mt-2 inline-block font-medium underline">
+          Completar os capítulos
+        </Link>
       )}
     </div>
   );

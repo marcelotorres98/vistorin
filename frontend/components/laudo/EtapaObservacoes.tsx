@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, Camera, Loader2, Plus, RefreshCw, Sparkles } from "lucide-react";
 import { fotosDoItem, FOTOS_POR_ITEM_SUGERIDO } from "@/lib/pdfProgresso";
+import { ehAnexo, romano } from "@/lib/pericial";
 import { toast } from "sonner";
 import type { ObservacaoItem, Plano, Template } from "@/types/laudo";
 import { useApi } from "@/lib/useApi";
@@ -96,6 +97,11 @@ export function EtapaObservacoes({
   const { uploadFotoVistoria } = useUpload();
   // Rótulo dos itens e o que eles contêm, conforme o tipo de laudo.
   const perfil = perfilDe(template.tipo);
+  // Laudo pericial: as fichas são as ocorrências; os anexos fotográficos são
+  // itens à parte (sem redação nem classificação), numerados I, II, III…
+  const pericial = template.tipo === "laudo-pericial";
+  const itensFicha = pericial ? observacoes.filter((o) => !ehAnexo(o)) : observacoes;
+  const anexosFoto = pericial ? observacoes.filter(ehAnexo) : [];
   const item = itemMinusculo(perfil);
   const itens = itemMinusculo(perfil, true);
   const [conclusao, setConclusao] = useState(conclusaoInicial ?? "");
@@ -130,17 +136,17 @@ export function EtapaObservacoes({
 
   // Pendentes = ainda não passaram pela IA e têm de onde partir: texto do
   // perito ou, no Perito, só a foto (o gesto de "jogar as fotos e pedir o laudo").
-  const pendentes = observacoes.filter(
+  const pendentes = itensFicha.filter(
     (o) => !o.textoEnriquecido?.trim() && (o.texto.trim() || (leFotos && fotosDe(o).length > 0)),
   );
   // Fora do Perito, anomalia só com foto não tem entrada para a redação.
   const soFotoSemLeitura = leFotos
     ? []
-    : observacoes.filter((o) => !o.texto.trim() && !o.textoEnriquecido?.trim() && fotosDe(o).length);
+    : itensFicha.filter((o) => !o.texto.trim() && !o.textoEnriquecido?.trim() && fotosDe(o).length);
   const pendentesComFoto = pendentes.filter((o) => fotosDe(o).length > 0).length;
 
   // Perguntas que a redação levantou, reunidas num lugar só.
-  const comPerguntas = observacoes
+  const comPerguntas = itensFicha
     .map((o, i) => ({ o, i }))
     .filter(({ o }) => (o.informacoesFaltantes?.length ?? 0) > 0);
   const totalPerguntas = comPerguntas.reduce((n, { o }) => n + (o.informacoesFaltantes?.length ?? 0), 0);
@@ -221,6 +227,10 @@ export function EtapaObservacoes({
 
   function adicionar() {
     aplicar((lista) => [...lista, { id: novoId(), texto: "" }]);
+  }
+
+  function adicionarAnexo() {
+    aplicar((lista) => [...lista, { id: novoId(), texto: "", papel: "anexo" }]);
   }
 
   /**
@@ -599,7 +609,7 @@ export function EtapaObservacoes({
   // Índice lateral: cada item com o que falta para o laudo sair.
   const origensValidas = origensDoTipo(template.tipo) as string[];
   const indice: ItemIndice[] = [
-    ...observacoes.map((o, i): ItemIndice => {
+    ...itensFicha.map((o, i): ItemIndice => {
       const falta = !(o.texto?.trim() || o.textoEnriquecido?.trim())
         ? "sem texto"
         : perfil.grauRisco === "obrigatorio" && !o.criticidade
@@ -618,13 +628,17 @@ export function EtapaObservacoes({
         detalhe: falta ?? undefined,
       };
     }),
-    {
-      id: "secao-conclusao",
-      titulo: "Conclusão",
-      numero: "—",
-      estado: conclusao.trim() && !conclusaoDesatualizada ? "completo" : "pendente",
-      detalhe: !conclusao.trim() ? "em branco" : conclusaoDesatualizada ? "desatualizada" : undefined,
-    },
+    ...(pericial
+      ? [{ id: "secao-anexos", titulo: "Anexos fotográficos", numero: "—", detalhe: anexosFoto.length ? `${anexosFoto.length} anexos` : undefined }]
+      : [
+          {
+            id: "secao-conclusao",
+            titulo: "Conclusão",
+            numero: "—",
+            estado: (conclusao.trim() && !conclusaoDesatualizada ? "completo" : "pendente") as ItemIndice["estado"],
+            detalhe: !conclusao.trim() ? "em branco" : conclusaoDesatualizada ? "desatualizada" : undefined,
+          },
+        ]),
     { id: "secao-encerramento", titulo: "ART e ressalvas", numero: "—" },
   ];
 
@@ -745,7 +759,7 @@ export function EtapaObservacoes({
 
       {/* Muitas fotos num só item: laudo difícil de ler e PDF demorado. */}
       {(() => {
-        const cheios = observacoes
+        const cheios = itensFicha
           .map((o, i) => ({ i, n: fotosDoItem(o) }))
           .filter((x) => x.n > FOTOS_POR_ITEM_SUGERIDO);
         if (!cheios.length) return null;
@@ -761,7 +775,12 @@ export function EtapaObservacoes({
               {itens} por ambiente ou elemento, {concordar(perfil, "cada uma", "cada um")} com sua
               descrição.
             </p>
-            {template.tipo !== "relatorio-fotografico" && (
+            {pericial ? (
+              <p className="mt-1">
+                Fotos de contexto, documentos e históricos ficam melhor nos anexos fotográficos, logo abaixo das
+                ocorrências: cada anexo tem título e numeração própria (Figura I.1, I.2…).
+              </p>
+            ) : template.tipo !== "relatorio-fotografico" && (
               <p className="mt-1">
                 Se o objetivo é registrar fotos, o{" "}
                 <Link href="/novo-laudo/relatorio-fotografico" className="font-medium text-aco-800 underline underline-offset-2">
@@ -774,7 +793,7 @@ export function EtapaObservacoes({
         );
       })()}
 
-      {observacoes.map((obs, i) => (
+      {itensFicha.map((obs, i) => (
         <ObservacaoCard
           key={obs.id}
           observacao={obs}
@@ -803,6 +822,45 @@ export function EtapaObservacoes({
         Adicionar {item}
       </button>
 
+      {pericial && (
+        <Secao
+          id="secao-anexos"
+          titulo="Anexos fotográficos"
+          descricao="Fotos que não são ocorrências: estado anterior, histórico, documentos, intervenções de terceiros. Cada anexo tem título e numeração própria no PDF (Anexo I — Figura I.1, I.2…) e entra na relação de anexos."
+        >
+          <div className="space-y-5">
+            {anexosFoto.map((obs, k) => (
+              <ObservacaoCard
+                key={obs.id}
+                observacao={obs}
+                index={k}
+                anexo={{ rotulo: romano(k + 1) }}
+                plano={plano}
+                tipoLaudo={template.tipo}
+                onUpdate={atualizar}
+                onRemove={remover}
+                onEnriquecer={enriquecer}
+                onUploadFoto={enviarFoto}
+                onGerarLegenda={gerarLegenda}
+                onRemoverFoto={removerFoto}
+                onAnalisarImagem={analisarImagem}
+                redacoesUsadas={redacoesUsadas}
+                cotaRedacao={cotaRedacao}
+              />
+            ))}
+            <Button variant="outline" onClick={adicionarAnexo} disabled={Boolean(lote)}>
+              <Plus />
+              Adicionar anexo fotográfico
+            </Button>
+          </div>
+        </Secao>
+      )}
+
+      {pericial ? (
+        <p className="vt-ajuda">
+          A conclusão do laudo pericial é um dos capítulos, na etapa 2 (Perícia e capítulos).
+        </p>
+      ) : (
       <Secao
         id="secao-conclusao"
         titulo="Conclusão do laudo"
@@ -869,6 +927,7 @@ export function EtapaObservacoes({
           </Button>
         )}
       </Secao>
+      )}
 
       {/* ART/RRT, constatações documentais e limitações — seções que já iam ao
           PDF a partir de padrões e não tinham onde ser ajustadas. */}

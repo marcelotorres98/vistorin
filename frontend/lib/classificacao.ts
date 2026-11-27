@@ -70,7 +70,7 @@ const ORIGENS_IBAPE: Origem[] = [
 /** Origens oferecidas em cada tipo (o IBAPE não prevê caso fortuito e força maior). */
 export function origensDoTipo(tipo: TipoLaudo): Origem[] {
   if (tipo === "inspecao-predial") return ORIGENS_IBAPE;
-  if (tipo === "laudo-patologias") {
+  if (tipo === "laudo-patologias" || tipo === "laudo-pericial") {
     return [...ORIGENS_IBAPE.slice(0, 6), "caso_fortuito", "forca_maior", "nao_classificavel"];
   }
   return [];

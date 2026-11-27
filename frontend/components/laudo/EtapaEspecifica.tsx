@@ -14,6 +14,18 @@ interface Props {
   onChange: (id: string, valor: ValorCampo) => void;
   /** Bloco extra, em linha inteira, logo depois de um campo (ex.: o croqui). */
   depoisDoCampo?: (id: string) => ReactNode;
+  /** Seções a mais depois dos campos (ex.: capítulos do laudo pericial). */
+  secoesExtras?: SecaoExtra[];
+}
+
+export interface SecaoExtra {
+  id: string;
+  titulo: string;
+  descricao?: string;
+  /** Linha sob o título no índice ("12 capítulos", "2 sem resposta"). */
+  detalhe?: string;
+  pendente?: boolean;
+  conteudo: ReactNode;
 }
 
 type Bloco = { tipo: "campo"; campo: CampoTemplate } | { tipo: "matriz"; campos: CampoTemplate[] };
@@ -54,7 +66,7 @@ function rotulosCurtos(opcoes: string[]): Record<string, string> | undefined {
   );
 }
 
-export function EtapaEspecifica({ tipo, campos, respostas, onChange, depoisDoCampo }: Props) {
+export function EtapaEspecifica({ tipo, campos, respostas, onChange, depoisDoCampo, secoesExtras = [] }: Props) {
   const secoes = secoesDoTemplate(tipo, campos);
 
   const progresso = (cs: CampoTemplate[]) => {
@@ -72,6 +84,10 @@ export function EtapaEspecifica({ tipo, campos, respostas, onChange, depoisDoCam
       detalhe: faltam > 0 ? (faltam === 1 ? "falta 1 obrigatório" : `faltam ${faltam} obrigatórios`) : undefined,
     };
   });
+
+  for (const x of secoesExtras) {
+    indice.push({ id: `secao-${x.id}`, titulo: x.titulo, detalhe: x.detalhe, estado: x.pendente ? "pendente" : undefined });
+  }
 
   return (
     <LayoutEtapa indice={indice}>
@@ -125,6 +141,17 @@ export function EtapaEspecifica({ tipo, campos, respostas, onChange, depoisDoCam
               );
             })}
           </div>
+        </Secao>
+      ))}
+      {secoesExtras.map((x, n) => (
+        <Secao
+          key={x.id}
+          id={`secao-${x.id}`}
+          numero={String(secoes.length + n + 1).padStart(2, "0")}
+          titulo={x.titulo}
+          descricao={x.descricao}
+        >
+          {x.conteudo}
         </Secao>
       ))}
     </LayoutEtapa>

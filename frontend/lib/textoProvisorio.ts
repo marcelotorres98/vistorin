@@ -26,9 +26,13 @@ export function textosDoItem(o: ObservacaoItem): unknown[] {
   ];
 }
 
-export function textosDasRespostas(r: unknown): unknown[] {
-  if (!r || typeof r !== "object") return [];
-  return Object.values(r as Record<string, unknown>).flatMap((v) => (Array.isArray(v) ? v : [v]));
+/** Todos os textos dos campos, em qualquer profundidade (capítulos e quesitos do laudo pericial). */
+export function textosDasRespostas(r: unknown, profundidade = 0): string[] {
+  if (profundidade > 4 || r == null) return [];
+  if (typeof r === "string") return [r];
+  if (Array.isArray(r)) return r.flatMap((v) => textosDasRespostas(v, profundidade + 1));
+  if (typeof r === "object") return Object.values(r as Record<string, unknown>).flatMap((v) => textosDasRespostas(v, profundidade + 1));
+  return [];
 }
 
 /** Acima disso, um item vira um "documento dentro do item" — melhor dividir. */

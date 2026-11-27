@@ -12,7 +12,9 @@ import { usePerfil } from "@/lib/usePerfil";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { EtapaDados, type DadosGeraisForm, type MapaForm } from "./EtapaDados";
-import { EtapaEspecifica } from "./EtapaEspecifica";
+import { EtapaEspecifica, type SecaoExtra } from "./EtapaEspecifica";
+import { EditorCapitulos, EditorQuesitos } from "./EditorCapitulos";
+import { capitulosPadrao, lerCapitulos, lerQuesitos } from "@/lib/pericial";
 import { EditorCroqui } from "./EditorCroqui";
 import { EtapaObservacoes } from "./EtapaObservacoes";
 import { IconeLaudo } from "./IconesLaudo";
@@ -21,8 +23,10 @@ import type { ValorCampo } from "./CampoDinamico";
 const N_PASSOS = 3;
 
 /** A terceira etapa leva o nome dos itens do tipo: "Anomalias", "Ambientes"… */
-function rotulosPassos(perfilTipo: PerfilLaudo): string[] {
-  return ["Dados gerais", "Campos específicos", perfilTipo.rotuloItemPlural];
+function rotulosPassos(perfilTipo: PerfilLaudo, pericial: boolean): string[] {
+  return pericial
+    ? ["Dados gerais", "Perícia e capítulos", "Ocorrências e anexos"]
+    : ["Dados gerais", "Campos específicos", perfilTipo.rotuloItemPlural];
 }
 
 function novoId() {
@@ -61,7 +65,8 @@ export function FormularioEtapas({
   const router = useRouter();
   const editando = Boolean(laudoInicial);
   // `perfil` (abaixo) é o perfil do usuário; este é o do tipo de laudo.
-  const passos = rotulosPassos(perfilDe(template.tipo));
+  const pericial = template.tipo === "laudo-pericial";
+  const passos = rotulosPassos(perfilDe(template.tipo), pericial);
 
   const [passo, setPasso] = useState(0);
   const [dados, setDados] = useState<DadosGeraisForm>(() =>
@@ -76,9 +81,14 @@ export function FormularioEtapas({
         }
       : dadosVazios,
   );
-  const [respostas, setRespostas] = useState<Record<string, ValorCampo>>(
-    () => (laudoInicial?.respostasTemplate as Record<string, ValorCampo>) ?? {},
-  );
+  const [respostas, setRespostas] = useState<Record<string, ValorCampo>>(() => {
+    const r = (laudoInicial?.respostasTemplate as Record<string, ValorCampo>) ?? {};
+    // Laudo pericial: os capítulos já nascem na ordem da norma (lib/pericial.ts).
+    if (template.tipo === "laudo-pericial" && !Array.isArray(r.capitulos)) {
+      return { ...r, capitulos: capitulosPadrao() as unknown as ValorCampo };
+    }
+    return r;
+  });
   const [laudoId, setLaudoId] = useState<string | null>(laudoInicial?.id ?? null);
   const [salvando, setSalvando] = useState(false);
   const [plano, setPlano] = useState<Plano>("GRATUITO");
@@ -230,6 +240,38 @@ export function FormularioEtapas({
       respostasTemplate: respostas,
       observacoes,
     };
+  }
+
+  /** Capítulos e quesitos do laudo pericial, na etapa 2. */
+  function secoesPericial(): SecaoExtra[] {
+    const capitulos = lerCapitulos(respostas as Record<string, unknown>);
+    const quesitos = lerQuesitos(respostas as Record<string, unknown>);
+    const semResposta = quesitos.filter((q) => q.quesito.trim() && !q.resposta.trim()).length;
+    return [
+      {
+        id: "capitulos",
+        titulo: "Capítulos do laudo",
+        descricao:
+          "Na ordem da NBR 13752:2024 (7.3.3.4.8), com a orientação de cada um. Renomeie, reordene, exclua ou acrescente. Capítulo em branco não sai no PDF.",
+        detalhe: `${capitulos.filter((c) => c.texto.trim()).length} de ${capitulos.length} com texto`,
+        conteudo: (
+          <EditorCapitulos
+            capitulos={capitulos}
+            onChange={(c) => atualizarResposta("capitulos", c as unknown as ValorCampo)}
+          />
+        ),
+      },
+      {
+        id: "quesitos",
+        titulo: "Quesitos",
+        descricao: "Transcreva cada quesito e responda. O laudo não é emitido com quesito sem resposta (CPC, art. 473, IV).",
+        detalhe: quesitos.length ? (semResposta ? `${semResposta} sem resposta` : `${quesitos.length} respondidos`) : undefined,
+        pendente: semResposta > 0,
+        conteudo: (
+          <EditorQuesitos quesitos={quesitos} onChange={(q) => atualizarResposta("quesitos", q as unknown as ValorCampo)} />
+        ),
+      },
+    ];
   }
 
   function atualizarDado(campo: keyof DadosGeraisForm, valor: string) {
@@ -413,6 +455,14 @@ export function FormularioEtapas({
             : "Carregando o seu plano… Os recursos dele aparecem em instantes."}
         </p>
       )}
+      {pericial && !laudoInicial && perfil && plano === "GRATUITO" && (
+        <div className="border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          O Laudo Pericial está disponível nos planos Profissional e Perito.{" "}
+          <a href="/planos" className="font-medium underline">
+            Conhecer os planos
+          </a>
+        </div>
+      )}
       <Passos
         passos={passos}
         passoAtual={passo}
@@ -441,6 +491,7 @@ export function FormularioEtapas({
             campos={template.campos}
             respostas={respostas}
             onChange={atualizarResposta}
+            secoesExtras={pericial ? secoesPericial() : undefined}
             // Cautelar: o croqui (V e O) logo depois do endereço da obra.
             depoisDoCampo={(id) =>
               template.tipo === "vistoria-cautelar" && id === "enderecoObra" ? (

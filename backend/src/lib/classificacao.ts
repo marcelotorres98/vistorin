@@ -97,6 +97,8 @@ export const DEFINICAO_NATUREZA: Partial<Record<Natureza, string>> = {
 /** Origens admitidas em cada tipo (o IBAPE não prevê caso fortuito e força maior). */
 export const ORIGENS_POR_TIPO: Partial<Record<TipoLaudo, readonly Origem[]>> = {
   LAUDO_PATOLOGIAS: ORIGENS,
+  // Pericial: a mesma classificação da causalidade (NBR 13752:2024, 7.3.3.4.5.1).
+  LAUDO_PERICIAL: ORIGENS,
   INSPECAO_PREDIAL: [
     "anomalia_endogena",
     "anomalia_exogena",

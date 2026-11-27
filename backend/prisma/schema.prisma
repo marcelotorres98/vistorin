@@ -117,6 +117,9 @@ enum TipoLaudo {
   LAUDO_PATOLOGIAS
   VISTORIA_LOCACAO
   ENTREGA_OBRA
+  // Perícia de engenharia com capítulos, ocorrências, quesitos e anexos
+  // (ABNT NBR 13752:2024, 7.3.3.4; CPC, art. 473). Planos Profissional e Perito.
+  LAUDO_PERICIAL
 }
 
 enum Status {
