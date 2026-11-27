@@ -75,8 +75,10 @@ import { normalizarCriticidade, ROTULO } from "./criticidade.js";
  * v15: identidade do PDF no plano Profissional+ (cor da marca, nome e contatos
  * no cabeçalho e no rodapé — lib/identidade.ts); entrega de obra com
  * verificações complementares (percussão, caimento) na seção de testes.
+ * v16: fotos do PDF pedidas ao Cloudinary com no máximo 1600 px no lado maior
+ * (lib/fotoPdf.ts) — o Chrome do PDF estourava a memória do servidor.
  */
-export const LAYOUT_VERSION = 15;
+export const LAYOUT_VERSION = 16;
 
 /**
  * Versão da escala de grau de risco vigente na emissão.

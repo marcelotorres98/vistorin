@@ -16,6 +16,8 @@ import { perfilParaRender, rotuloNumerado, type PerfilLaudo } from "../lib/modal
 import { GRAU_RISCO_CRITERIO } from "../lib/contextoNormativo.js";
 import { normalizarCriticidade } from "../lib/criticidade.js";
 import { requisicaoPdfPermitida } from "../lib/urlsImagem.js";
+import { fotoParaPdf } from "../lib/fotoPdf.js";
+import { criarFilaUnica } from "../lib/filaUnica.js";
 import {
   ASPECTOS_MANUTENCAO,
   FONTE_IBAPE_2025,
@@ -471,7 +473,7 @@ function obsHtml(
           ? `<div class="fotos-grid${fotos.length > 1 ? " multi" : ""}">${fotos
               .map(
                 (f, k) =>
-                  `<figure class="obs-foto"><img src="${esc(f.url)}" /><figcaption class="foto-legenda">Figura ${numeroFigura + k} — ${esc(tudo ? legendaLimpa(f.legenda) : f.legenda || "Registro fotográfico")}${versao >= 9 && dataHoraFoto(f.data) ? ` <span class="foto-data">(foto de ${dataHoraFoto(f.data)})</span>` : ""}</figcaption></figure>`,
+                  `<figure class="obs-foto"><img src="${esc(fotoParaPdf(f.url, versao))}" /><figcaption class="foto-legenda">Figura ${numeroFigura + k} — ${esc(tudo ? legendaLimpa(f.legenda) : f.legenda || "Registro fotográfico")}${versao >= 9 && dataHoraFoto(f.data) ? ` <span class="foto-data">(foto de ${dataHoraFoto(f.data)})</span>` : ""}</figcaption></figure>`,
               )
               .join("")}</div>`
           : ""
@@ -1605,7 +1607,19 @@ export async function gerarPDF(laudo: LaudoCompleto, plano: Plano): Promise<Buff
       : null;
 
   const html = montarHTML(laudo, plano, mapa);
+  return filaChrome.executar(() => renderizarPdf(laudo, plano, html));
+}
 
+/** Um Chrome por vez no servidor (ver lib/filaUnica.ts). */
+const filaChrome = criarFilaUnica();
+
+/**
+ * Teto de uma renderização. Passou disso, o Chrome é encerrado à força: a fila
+ * não pode ficar presa num navegador travado.
+ */
+const TEMPO_MAX_RENDER_MS = 90_000;
+
+async function renderizarPdf(laudo: LaudoCompleto, plano: Plano, html: string): Promise<Buffer> {
   const browser = await puppeteer.launch({
     headless: true,
     args: [
@@ -1613,6 +1627,13 @@ export async function gerarPDF(laudo: LaudoCompleto, plano: Plano): Promise<Buff
       "--disable-setuid-sandbox",
       "--disable-dev-shm-usage",
       "--disable-gpu",
+      // Memória (o Render tem 512 MB para tudo): um único processo de página
+      // e sem isolamento por site — o HTML é nosso, sem script e sem iframe.
+      "--renderer-process-limit=1",
+      "--disable-site-isolation-trials",
+      "--disable-features=site-per-process,BackForwardCache,PaintHolding",
+      "--disable-extensions",
+      "--mute-audio",
     ],
     // Em produção, defina PUPPETEER_EXECUTABLE_PATH se o Chrome não for
     // resolvido automaticamente; localmente o puppeteer encontra sozinho.
@@ -1620,6 +1641,10 @@ export async function gerarPDF(laudo: LaudoCompleto, plano: Plano): Promise<Buff
       ? { executablePath: process.env.PUPPETEER_EXECUTABLE_PATH }
       : {}),
   });
+  const trava = setTimeout(() => {
+    console.error(`[pdf] renderização passou de ${TEMPO_MAX_RENDER_MS / 1000}s — encerrando o Chrome`);
+    browser.process()?.kill("SIGKILL");
+  }, TEMPO_MAX_RENDER_MS);
   try {
     const page = await browser.newPage();
     // O HTML do laudo não tem script: sem JavaScript na página, e o Chrome só
@@ -1676,6 +1701,7 @@ export async function gerarPDF(laudo: LaudoCompleto, plano: Plano): Promise<Buff
     });
     return Buffer.from(pdf);
   } finally {
-    await browser.close();
+    clearTimeout(trava);
+    await browser.close().catch(() => undefined);
   }
 }
