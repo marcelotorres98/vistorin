@@ -13,6 +13,7 @@ import { IconeLaudo } from "@/components/laudo/IconesLaudo";
 import { Button } from "@/components/ui/button";
 import { Blueprint } from "@/components/ui/blueprint";
 import { formatarDataVistoria } from "@/lib/datas";
+import { contarFotos, FOTOS_PDF_DEMORADO } from "@/lib/pdfProgresso";
 
 /** Padrão de status: quadrado 6×6 na cor cheia + rótulo na mesma cor. */
 const STATUS: Record<StatusLaudo, { label: string; dot: string; texto: string }> = {
@@ -39,7 +40,11 @@ export function CardLaudo({
       toast.error("Adicione pelo menos uma observação antes de gerar o PDF.");
       return;
     }
+    if (baixando) return;
     setBaixando(true);
+    // Muitas fotos: se o PDF ainda não estiver guardado, a geração demora.
+    const fotos = contarFotos(laudo.observacoes);
+    const aviso = fotos >= FOTOS_PDF_DEMORADO ? toast.loading(`Preparando o PDF com ${fotos} fotos…`) : undefined;
     try {
       const blob = await api.postBlob("/api/pdf/gerar", { laudoId: laudo.id });
       const url = URL.createObjectURL(blob);
@@ -51,6 +56,7 @@ export function CardLaudo({
     } catch (err) {
       toast.error(mensagemDoErro(err) ?? "Falha ao gerar o PDF.");
     } finally {
+      if (aviso !== undefined) toast.dismiss(aviso);
       setBaixando(false);
     }
   }

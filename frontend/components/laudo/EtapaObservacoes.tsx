@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, Loader2, Plus, RefreshCw, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, Camera, Loader2, Plus, RefreshCw, Sparkles } from "lucide-react";
+import { fotosDoItem, FOTOS_POR_ITEM_SUGERIDO } from "@/lib/pdfProgresso";
 import { toast } from "sonner";
 import type { ObservacaoItem, Plano, Template } from "@/types/laudo";
 import { useApi } from "@/lib/useApi";
@@ -715,6 +717,37 @@ export function EtapaObservacoes({
           </ul>
         </div>
       )}
+
+      {/* Muitas fotos num só item: laudo difícil de ler e PDF demorado. */}
+      {(() => {
+        const cheios = observacoes
+          .map((o, i) => ({ i, n: fotosDoItem(o) }))
+          .filter((x) => x.n > FOTOS_POR_ITEM_SUGERIDO);
+        if (!cheios.length) return null;
+        const quais = cheios.map((x) => `${rotuloNumerado(perfil, x.i)} (${x.n} fotos)`).join(", ");
+        return (
+          <div className="border border-fio bg-white p-4 text-[14px] text-cinza-800">
+            <p className="flex items-center gap-1.5 font-medium text-tinta">
+              <Camera className="h-4 w-4 shrink-0 text-aco-800" />
+              Muitas fotos {concordar(perfil, "numa só", "num só")} {item}: {quais}
+            </p>
+            <p className="mt-1">
+              O laudo fica difícil de ler e o PDF demora mais a gerar. Separe as fotos em{" "}
+              {itens} por ambiente ou elemento, {concordar(perfil, "cada uma", "cada um")} com sua
+              descrição.
+            </p>
+            {template.tipo !== "relatorio-fotografico" && (
+              <p className="mt-1">
+                Se o objetivo é registrar fotos, o{" "}
+                <Link href="/novo-laudo/relatorio-fotografico" className="font-medium text-aco-800 underline underline-offset-2">
+                  Relatório Fotográfico
+                </Link>{" "}
+                foi feito para isso: registros com fotos e legendas, sem diagnóstico.
+              </p>
+            )}
+          </div>
+        );
+      })()}
 
       {observacoes.map((obs, i) => (
         <ObservacaoCard

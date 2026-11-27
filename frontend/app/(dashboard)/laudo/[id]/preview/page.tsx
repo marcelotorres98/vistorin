@@ -35,6 +35,7 @@ import { dataCurta, RETENCAO_FOTOS_MESES } from "@/lib/retencao";
 import { concordar, itemMinusculo, perfilDe, rotuloNumerado } from "@/lib/modalidade";
 import { origensDoTipo } from "@/lib/classificacao";
 import { lerCroqui } from "@/lib/croqui";
+import { avisoGeracaoPdf, contarFotos } from "@/lib/pdfProgresso";
 
 /**
  * Cautelar: condição pré-existente marcada "Sim" precisa estar descrita em
@@ -56,6 +57,8 @@ export default function PreviewPage() {
   const { perfil } = usePerfil<{ plano: Plano; formacao?: string | null }>();
   const plano = perfil?.plano ?? null;
   const [gerando, setGerando] = useState(false);
+  /** Aviso de geração demorada (muitas fotos), visível enquanto gera. */
+  const [aviso, setAviso] = useState<string | null>(null);
   const [confirmando, setConfirmando] = useState(false);
   const [problemas, setProblemas] = useState<string[]>([]);
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
@@ -91,8 +94,11 @@ export default function PreviewPage() {
       toast.error("Adicione pelo menos uma observação antes de gerar o PDF.");
       return;
     }
+    if (gerando) return;
     setGerando(true);
     setProblemas([]);
+    // Laudo já emitido sem revisão: o PDF guardado volta na hora.
+    setAviso(!laudo.emitido || revisar ? avisoGeracaoPdf(contarFotos(laudo.observacoes)) : null);
     try {
       const blob = await api.postBlob("/api/pdf/gerar", { laudoId: id, revisar });
       const url = URL.createObjectURL(blob);
@@ -117,6 +123,7 @@ export default function PreviewPage() {
       }
     } finally {
       setGerando(false);
+      setAviso(null);
     }
   }
 
@@ -568,12 +575,19 @@ export default function PreviewPage() {
           )}
         </Button>
         {pdfUrl && (
-          <Button variant="outline" size="lg" onClick={() => baixar(pdfUrl)}>
+          <Button variant="outline" size="lg" onClick={() => baixar(pdfUrl)} disabled={gerando}>
             <Download className="h-5 w-5" />
             Baixar novamente
           </Button>
         )}
       </div>
+
+      {gerando && aviso && (
+        <p role="status" className="flex items-start gap-2 border border-fio bg-white px-4 py-3 text-sm text-cinza-800">
+          <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-aco-800" />
+          {aviso}
+        </p>
+      )}
 
       {/* Antes da primeira emissão: o que acontece com o documento e as fotos. */}
       {!laudo.emitido && (
