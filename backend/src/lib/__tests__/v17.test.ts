@@ -37,8 +37,8 @@ test("quebras: linhas e parágrafos preservados, escapado, sem linhas em branco 
   );
 });
 
-test("v17: o texto do item sai com as quebras de linha", () => {
-  const html = montarHTML(laudo, "PROFISSIONAL", null);
+test("emissão v17: o texto do item sai com as quebras de linha", () => {
+  const html = montarHTML(emitidoEm(17), "PROFISSIONAL", null);
   assert.ok(html.includes("4. METODOLOGIA<br>A elaboração do laudo.<br><br>Segundo parágrafo"));
 });
 

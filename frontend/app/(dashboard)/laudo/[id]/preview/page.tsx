@@ -36,6 +36,12 @@ import { concordar, itemMinusculo, perfilDe, rotuloNumerado } from "@/lib/modali
 import { origensDoTipo } from "@/lib/classificacao";
 import { lerCroqui } from "@/lib/croqui";
 import { avisoGeracaoPdf, contarFotos } from "@/lib/pdfProgresso";
+import {
+  marcacoesProvisorias,
+  TEXTO_LONGO_CARACTERES,
+  textosDasRespostas,
+  textosDoItem,
+} from "@/lib/textoProvisorio";
 
 /**
  * Cautelar: condição pré-existente marcada "Sim" precisa estar descrita em
@@ -162,8 +168,20 @@ export default function PreviewPage() {
           ((perfilTipo.classificaOrigem && !origensValidas.includes(o.origem ?? "")) ||
             (perfilTipo.classificaNatureza && !o.natureza)),
       );
+  // Marcações para completar ("[preencher]", "[data]"): o servidor não emite
+  // com elas; aqui o perito vê onde estão antes de clicar.
+  const marcacoes = laudo.emitido
+    ? []
+    : [
+        ...observacoes.map((o, i) => ({ onde: rotuloNumerado(perfilTipo, i), achados: marcacoesProvisorias(textosDoItem(o)) })),
+        { onde: "Conclusão", achados: marcacoesProvisorias([laudo.conteudoGerado?.conclusao]) },
+        { onde: "Dados do laudo", achados: marcacoesProvisorias(textosDasRespostas(laudo.respostasTemplate)) },
+      ].filter((m) => m.achados.length);
   const bloqueado =
-    faltandoCriticidade.length > 0 || aConfirmar.length > 0 || semClassificacao.length > 0;
+    faltandoCriticidade.length > 0 ||
+    aConfirmar.length > 0 ||
+    semClassificacao.length > 0 ||
+    marcacoes.length > 0;
 
   // Inspeção predial (IBAPE 2025): etapas obrigatórias da norma que ficaram em
   // branco. Não bloqueia — o inspetor pode não ter tido acesso —, mas avisa.
@@ -213,6 +231,13 @@ export default function PreviewPage() {
   const semArt = !laudo.emitido && !laudo.conteudoGerado?.artRrt?.trim();
   const fotosRemovidasEm = laudo.emitido?.fotosRemovidasEm ?? null;
   const fotosGuardadasAte = laudo.emitido?.fotosGuardadasAte ?? null;
+
+  // Item que virou "documento inteiro": não bloqueia, mas fica difícil de ler.
+  const textosLongos = laudo.emitido
+    ? []
+    : observacoes
+        .map((o, i) => ({ i, n: (o.textoEnriquecido || o.texto || "").length }))
+        .filter((x) => x.n > TEXTO_LONGO_CARACTERES);
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -485,6 +510,42 @@ export default function PreviewPage() {
         </div>
       )}
 
+      {marcacoes.length > 0 && (
+        <div className="rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          <p className="flex items-center gap-1.5 font-medium">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            Há marcações para completar no laudo
+          </p>
+          <ul className="mt-1.5 space-y-0.5">
+            {marcacoes.map((m) => (
+              <li key={m.onde}>
+                • {m.onde}: {m.achados.slice(0, 4).join(", ")}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1.5">
+            Complete ou apague antes de emitir: elas sairiam no documento assinado.{" "}
+            <Link href={`/laudo/${id}/editar`} className="font-medium underline">
+              Editar o laudo
+            </Link>
+          </p>
+        </div>
+      )}
+
+      {textosLongos.length > 0 && (
+        <div className="rounded-md border border-fio bg-superficie p-4 text-sm text-tinta">
+          <p className="font-medium">Texto muito longo num só {itemMinusculo(perfilTipo)}</p>
+          <p className="mt-1 text-cinza-700">
+            {textosLongos
+              .map((x) => `${rotuloNumerado(perfilTipo, x.i)} (${Math.round(x.n / 1000)} mil caracteres)`)
+              .join(", ")}
+            . Um texto com capítulos próprios fica mais legível dividido em{" "}
+            {itemMinusculo(perfilTipo, true)}, um por assunto, cada um com as suas fotos. Títulos
+            numerados, listas e tabelas coladas do Word saem formatados no PDF.
+          </p>
+        </div>
+      )}
+
       {etapasIbapeEmBranco.length > 0 && (
         <div className="rounded-md border border-fio bg-superficie p-4 text-sm text-tinta">
           <p className="font-medium">Itens da Norma de Inspeção Predial do IBAPE (2025) em branco</p>
@@ -559,7 +620,7 @@ export default function PreviewPage() {
           size="lg"
           onClick={() => gerar(false)}
           disabled={gerando || bloqueado}
-          title={bloqueado ? "Resolva as pendências de classificação acima" : undefined}
+          title={bloqueado ? "Resolva as pendências indicadas acima" : undefined}
           className="flex-1"
         >
           {gerando ? (

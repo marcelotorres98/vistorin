@@ -17,6 +17,7 @@ import { GRAU_RISCO_CRITERIO } from "../lib/contextoNormativo.js";
 import { normalizarCriticidade } from "../lib/criticidade.js";
 import { requisicaoPdfPermitida } from "../lib/urlsImagem.js";
 import { fotoParaPdf } from "../lib/fotoPdf.js";
+import { CSS_TEXTO_FORMATADO, textoFormatado } from "../lib/textoFormatado.js";
 import { criarFilaUnica } from "../lib/filaUnica.js";
 import {
   ASPECTOS_MANUTENCAO,
@@ -274,6 +275,8 @@ export function rotuloCriticidade(
  * viram uma só.
  */
 const VERSAO_QUEBRAS_TEXTO = 17;
+/** v18: subtítulos, listas e tabelas no texto do perito (lib/textoFormatado.ts). */
+const VERSAO_TEXTO_FORMATADO = 18;
 
 export function comQuebras(texto: string | null | undefined): string {
   const limpo = String(texto ?? "")
@@ -398,7 +401,13 @@ function obsHtml(
   // Emissões anteriores mantêm a regra com que foram assinadas.
   const tudo = versao >= 4;
   // v17: parágrafos e quebras de linha do perito chegam ao PDF.
-  const textoDoPerito = (t: string | undefined) => (versao >= VERSAO_QUEBRAS_TEXTO ? comQuebras(t ?? "") : esc(t));
+  // v18: subtítulos, listas e tabelas coladas do Word (lib/textoFormatado.ts).
+  const textoDoPerito = (t: string | undefined) =>
+    versao >= VERSAO_TEXTO_FORMATADO
+      ? textoFormatado(t)
+      : versao >= VERSAO_QUEBRAS_TEXTO
+        ? comQuebras(t ?? "")
+        : esc(t);
   // v6: na constatação a norma veda causa e solução (NBR 13752:2024, 6.4.1) —
   // diagnóstico, causa e recomendação não entram, mesmo se escritos antes.
   const causal = perfil.analiseCausal;
@@ -1182,7 +1191,13 @@ function montarHTMLBase(laudo: LaudoCompleto, plano: Plano, mapa: string | null)
   if (conclusao || htmlPeriodicidade)
     secoes.push({
       titulo: "Conclusão",
-      html: `${conclusao ? `<p class="texto">${esc(conclusao).replace(/\n/g, "<br>")}</p>` : ""}${htmlPeriodicidade}`,
+      html: `${
+        !conclusao
+          ? ""
+          : versao >= VERSAO_TEXTO_FORMATADO
+            ? textoFormatado(conclusao)
+            : `<p class="texto">${esc(conclusao).replace(/\n/g, "<br>")}</p>`
+      }${htmlPeriodicidade}`,
     });
   // v7: o nome do item na NBR 13752:2024 ("pressupostos, ressalvas e
   // condições limitantes").
@@ -1250,6 +1265,7 @@ function montarHTMLBase(laudo: LaudoCompleto, plano: Plano, mapa: string | null)
 <head>
 <meta charset="utf-8" />
 <style>
+  ${CSS_TEXTO_FORMATADO}
   * { box-sizing: border-box; }
   body { font-family: Georgia, "Times New Roman", serif; color: #1a202c; font-size: 11pt; line-height: 1.5; margin: 0; }
   /*

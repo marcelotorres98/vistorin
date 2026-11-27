@@ -79,8 +79,11 @@ import { normalizarCriticidade, ROTULO } from "./criticidade.js";
  * (lib/fotoPdf.ts) — o Chrome do PDF estourava a memória do servidor.
  * v17: texto dos itens com parágrafos e quebras de linha; fotos do PDF com no
  * máximo 1200 px e qualidade 80 (PDF de 73 fotos: 28,7 MB → 18,2 MB).
+ * v18: texto do perito com subtítulos numerados, listas e tabelas (coladas do
+ * Word, separadas por TAB) — lib/textoFormatado.ts. Texto com marcações para
+ * completar ("[preencher]", "[data]"...) não é emitido.
  */
-export const LAYOUT_VERSION = 17;
+export const LAYOUT_VERSION = 18;
 
 /**
  * Versão da escala de grau de risco vigente na emissão.

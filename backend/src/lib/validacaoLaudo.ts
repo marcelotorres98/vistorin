@@ -3,6 +3,7 @@ import type { TipoLaudo } from "@prisma/client";
 import { normalizarCriticidade } from "./criticidade.js";
 import { PERFIL, rotuloNumerado } from "./modalidade.js";
 import { ehNatureza, ORIGENS_POR_TIPO } from "./classificacao.js";
+import { marcacoesEm } from "./textoProvisorio.js";
 
 /**
  * Guard de consistência do export.
@@ -18,7 +19,8 @@ export type CodigoProblema =
   | "CONCLUSAO_CLASSIFICA_RISCO"
   | "DETERIORACAO_INCOERENTE"
   | "ORIGEM_AUSENTE"
-  | "NATUREZA_AUSENTE";
+  | "NATUREZA_AUSENTE"
+  | "TEXTO_PROVISORIO";
 
 export interface ProblemaValidacao {
   codigo: CodigoProblema;
@@ -36,7 +38,28 @@ export interface ObservacaoValidavel {
   sistema?: unknown;
   origem?: unknown;
   natureza?: unknown;
+  titulo?: unknown;
+  diagnostico?: unknown;
+  causa?: unknown;
+  recomendacao?: unknown;
+  legenda?: unknown;
+  imagens?: unknown;
 }
+
+/** Textos de um item que vão para o documento (para a busca de marcações). */
+function textosDoItem(o: ObservacaoValidavel): unknown[] {
+  const legendas = Array.isArray(o?.imagens) ? o.imagens.map((im) => (im as { legenda?: unknown })?.legenda) : [];
+  return [o?.titulo, o?.texto, o?.textoEnriquecido, o?.diagnostico, o?.causa, o?.recomendacao, o?.legenda, ...legendas];
+}
+
+/** Valores de texto dos campos do modelo (inclusive listas). */
+function textosDasRespostas(r: unknown): unknown[] {
+  if (!r || typeof r !== "object") return [];
+  return Object.values(r as Record<string, unknown>).flatMap((v) => (Array.isArray(v) ? v : [v]));
+}
+
+const mensagemMarcacoes = (onde: string, achados: string[]) =>
+  `${onde}: há marcações para completar (${achados.slice(0, 3).join(", ")}). Complete ou apague antes de emitir — elas sairiam no documento assinado.`;
 
 export interface LaudoValidavel {
   status: string;
@@ -202,6 +225,23 @@ export function validarParaExport(
           .join(", ")}). A classificação deve constar apenas nas fichas de anomalia. Gere a conclusão novamente.`,
       });
     }
+  }
+
+  // 6) Marcações para completar ("[preencher]", "[data]"...) não saem no
+  // documento assinado. Vale para todos os itens, inclusive os sem texto.
+  observacoes.forEach((o, i) => {
+    const achados = marcacoesEm(textosDoItem(o));
+    if (achados.length) {
+      problemas.push({ codigo: "TEXTO_PROVISORIO", anomalia: i + 1, mensagem: mensagemMarcacoes(rotulo(i), achados) });
+    }
+  });
+  const naConclusao = marcacoesEm([conclusao]);
+  if (naConclusao.length) {
+    problemas.push({ codigo: "TEXTO_PROVISORIO", mensagem: mensagemMarcacoes("Conclusão", naConclusao) });
+  }
+  const nosDados = marcacoesEm(textosDasRespostas(laudo.respostasTemplate));
+  if (nosDados.length) {
+    problemas.push({ codigo: "TEXTO_PROVISORIO", mensagem: mensagemMarcacoes("Dados do laudo", nosDados) });
   }
 
   return problemas;
