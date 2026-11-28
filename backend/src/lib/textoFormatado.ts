@@ -56,7 +56,7 @@ export interface OpcoesTexto {
   renumerar?: { de: string; para: string };
 }
 
-function renumerada(linha: string, r: OpcoesTexto["renumerar"]): string {
+export function renumerada(linha: string, r: OpcoesTexto["renumerar"]): string {
   if (!r || r.de === r.para) return linha;
   const prefixo = new RegExp(`^(\\s*)${r.de.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=\\.\\d)`);
   return linha.replace(prefixo, `$1${r.para}`);

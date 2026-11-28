@@ -522,7 +522,7 @@ export function ObservacaoCard({
                     <p className="truncate text-[14px] font-medium text-tinta">{observacao.documento.nome}</p>
                     <p className="text-[12px] text-cinza-700">
                       {observacao.documento.paginas} {observacao.documento.paginas === 1 ? "página" : "páginas"} ·{" "}
-                      {(observacao.documento.bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB · juntado ao fim do
+                      {tamanhoArquivo(observacao.documento.bytes)} · juntado ao fim do
                       laudo emitido, depois da assinatura
                     </p>
                   </div>
@@ -935,6 +935,12 @@ export function ObservacaoCard({
       )}
     </article>
   );
+}
+
+/** "820 KB", "2,4 MB" — um PDF pequeno não aparece como "0,0 MB". */
+function tamanhoArquivo(bytes: number): string {
+  if (bytes < 100 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`;
 }
 
 /** Cor do marcador de cada grau — cor de ESTADO, nunca de marca. */

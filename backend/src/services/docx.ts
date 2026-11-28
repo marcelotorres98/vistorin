@@ -23,8 +23,20 @@ import { montarLimitacoes } from "../lib/limitacoes.js";
 import { valorResposta } from "./camposTemplate.js";
 import { urlImagemPermitida } from "../lib/urlsImagem.js";
 import { semHeic } from "../lib/fotoPdf.js";
-import { ehAnexo, lerCapitulos, lerQuesitos, romano } from "../lib/pericial.js";
-import { ehSubtitulo } from "../lib/textoFormatado.js";
+import {
+  capitulosDoLaudo,
+  credencialPericial,
+  ehAnexo,
+  identificacaoPericial,
+  lerQuesitos,
+  linhaRelacaoAnexo,
+  quesitosPorParte,
+  romano,
+  textoEncerramento,
+  tituloAnexos,
+} from "../lib/pericial.js";
+import { documentosDoLaudo } from "../lib/anexosPdf.js";
+import { ehSubtitulo, renumerada } from "../lib/textoFormatado.js";
 
 interface ObservacaoDocx {
   titulo?: string;
@@ -104,11 +116,11 @@ function linhaRotulada(rotulo: string, valor: string): Paragraph {
 }
 
 /** Texto do perito no Word: subtítulos em negrito, listas e parágrafos. */
-function textoDocx(texto: string): Paragraph[] {
+function textoDocx(texto: string, renumerar?: { de: string; para: string }): Paragraph[] {
   return String(texto ?? "")
     .replace(/\r\n?/g, "\n")
     .split("\n")
-    .map((l) => l.trim())
+    .map((l) => renumerada(l, renumerar).trim())
     .filter(Boolean)
     .map((l) => {
       const semTab = l.replace(/\t+/g, " — ");
@@ -192,9 +204,16 @@ export async function gerarDOCX(laudo: LaudoCompleto, _plano: Plano): Promise<Bu
         // v7: rótulos da NBR 13752:2024 (solicitante e objeto distintos).
         new TableRow({ children: [celula(versao >= 7 ? "Solicitante" : "Cliente", true), celula(laudo.cliente)] }),
         new TableRow({ children: [celula("CPF/CNPJ", true), celula(laudo.cpfCnpj ?? "—")] }),
-        new TableRow({ children: [celula(versao >= 7 ? "Objeto da vistoria" : "Endereço", true), celula(laudo.endereco)] }),
+        new TableRow({
+          children: [celula(pericial ? "Local do objeto" : versao >= 7 ? "Objeto da vistoria" : "Endereço", true), celula(laudo.endereco)],
+        }),
         ...(valorResposta(respostas, "complemento")
           ? [new TableRow({ children: [celula("Complemento", true), celula(valorResposta(respostas, "complemento"))] })]
+          : []),
+        ...(pericial
+          ? identificacaoPericial((id) => valorResposta(respostas, id)).map(
+              ([rotulo, valor]) => new TableRow({ children: [celula(rotulo, true), celula(valor)] }),
+            )
           : []),
         new TableRow({ children: [celula("Data da vistoria", true), celula(dataBR(laudo.dataVistoria))] }),
         new TableRow({
@@ -281,33 +300,76 @@ export async function gerarDOCX(laudo: LaudoCompleto, _plano: Plano): Promise<Bu
     }
   };
 
+  // Ressalvas: as mesmas do PDF (no pericial, quando o perito não escreve as suas).
+  const { itens: ressalvas } = montarLimitacoes({
+    textoDoPerito: gerado?.limitacoes,
+    areasNaoAcessadas: valorResposta(respostas, "areasNaoAcessadas") || null,
+    tipo: laudo.tipo,
+    respostas,
+    versao,
+  });
+  const lista = (linhas: string[]) =>
+    linhas.map((r) => new Paragraph({ bullet: { level: 0 }, spacing: { after: 80 }, children: [new TextRun({ text: r, size: 22 })] }));
+
   if (pericial) {
-    // Laudo pericial: os capítulos do perito, como no PDF (lib/pericial.ts).
+    // Laudo pericial: a mesma estrutura do PDF (lib/pericial.ts) — capítulos,
+    // numeração, relação de anexos e encerramento.
     const quesitos = lerQuesitos(respostas);
+    const documentos = new Map(
+      documentosDoLaudo(laudo.observacoes, String((laudo as { id?: unknown }).id ?? "")).map((d) => [d.rotulo, d.documento]),
+    );
     let n = 0;
-    for (const c of lerCapitulos(respostas)) {
+    let figuras = 0;
+    const contaFotos = (o: ObservacaoDocx) => (o.imagemUrl ? 1 : 0) + (o.imagens ?? []).filter((f) => f?.url).length;
+    for (const c of capitulosDoLaudo(respostas, { temOcorrencias: itens.length > 0, temQuesitos: quesitos.length > 0 })) {
       const temFichas = c.chave === "ocorrencias" && itens.length > 0;
       const temQuesitos = c.chave === "quesitos" && quesitos.length > 0;
-      if (!c.texto.trim() && !temFichas && !temQuesitos) continue;
-      children.push(titulo(`${++n}. ${c.titulo}`), ...textoDocx(c.texto));
+      const ressalvasPadrao = c.chave === "pressupostos" && !c.texto.trim() && ressalvas.length > 0;
+      if (!c.texto.trim() && !temFichas && !temQuesitos && !ressalvasPadrao) continue;
+      const numero = String(++n);
+      children.push(
+        titulo(`${numero}. ${c.titulo}`),
+        ...textoDocx(c.texto, c.numeroOriginal ? { de: c.numeroOriginal, para: numero } : undefined),
+      );
+      if (ressalvasPadrao) children.push(...lista(ressalvas));
       if (temFichas)
-        for (let i = 0; i < itens.length; i++) await itemDocx(itens[i], rotuloDoItem(perfil, i, itens[i].origem, versao));
+        for (let i = 0; i < itens.length; i++) {
+          figuras += contaFotos(itens[i]);
+          await itemDocx(itens[i], rotuloDoItem(perfil, i, itens[i].origem, versao));
+        }
       if (temQuesitos)
-        quesitos.forEach((q, i) => {
-          children.push(linhaRotulada(`Quesito ${i + 1}${q.parte ? ` (${q.parte})` : ""}`, q.quesito));
-          children.push(linhaRotulada("Resposta", q.resposta || "Sem resposta."));
-        });
+        for (const g of quesitosPorParte(quesitos)) {
+          children.push(
+            new Paragraph({ spacing: { before: 160, after: 60 }, children: [new TextRun({ text: g.titulo, bold: true, size: 22, color: "1B2A4A" })] }),
+          );
+          g.quesitos.forEach((q, k) => {
+            children.push(linhaRotulada(`Quesito ${k + 1}`, q.quesito));
+            children.push(linhaRotulada("Resposta", q.resposta || "Sem resposta."));
+          });
+        }
     }
     if (anexos.length) {
-      children.push(titulo(`${++n}. Anexos Fotográficos`));
-      for (let i = 0; i < anexos.length; i++)
-{
+      children.push(titulo(`${++n}. ${tituloAnexos(documentos.size > 0)}`));
+      for (let i = 0; i < anexos.length; i++) {
+        figuras += contaFotos(anexos[i]);
         await itemDocx(anexos[i], `Anexo ${romano(i + 1)} — ${anexos[i].titulo?.trim() || "Registro fotográfico"}`);
-        const doc = (anexos[i] as { documento?: { nome?: string; paginas?: number } }).documento;
-        if (doc?.nome)
-          children.push(paragrafo(`Documento em PDF juntado ao laudo emitido (PDF): ${doc.nome}${doc.paginas ? `, ${doc.paginas} página(s)` : ""}.`));
+        const doc = documentos.get(romano(i + 1));
+        if (doc)
+          children.push(
+            paragrafo(`Documento em PDF juntado ao final do laudo emitido em PDF: ${doc.nome} (${doc.paginas} ${doc.paginas === 1 ? "página" : "páginas"}).`),
+          );
       }
     }
+    const artRrt = (laudo.conteudoGerado as { artRrt?: string } | null)?.artRrt?.trim();
+    const relacao = [
+      ...anexos.map((a, i) => linhaRelacaoAnexo(a, i, documentos.get(romano(i + 1))?.paginas)),
+      artRrt ? `Anotação ou Registro de Responsabilidade Técnica nº ${artRrt}.` : "",
+    ].filter(Boolean);
+    if (relacao.length) children.push(titulo(`${++n}. Relação de Anexos`), ...lista(relacao));
+    children.push(
+      titulo(`${++n}. Encerramento`),
+      paragrafo(textoEncerramento({ capitulos: n, figuras, anexos: anexos.length, temDocumento: documentos.size > 0 })),
+    );
   } else {
   // Seções fixas
   children.push(titulo("1. Introdução"), paragrafo(textos.introducao));
@@ -330,16 +392,9 @@ export async function gerarDOCX(laudo: LaudoCompleto, _plano: Plano): Promise<Bu
     children.push(titulo(`${secao++}. Conclusão`));
     for (const p of conclusao.split(/\n+/).filter((l) => l.trim())) children.push(paragrafo(p.trim()));
   }
-  const { itens: ressalvas } = montarLimitacoes({
-    textoDoPerito: gerado?.limitacoes,
-    areasNaoAcessadas: valorResposta(respostas, "areasNaoAcessadas") || null,
-    tipo: laudo.tipo,
-    respostas,
-    versao,
-  });
   if (ressalvas.length) {
     children.push(titulo(`${secao++}. ${versao >= 7 ? "Ressalvas e Condições Limitantes" : "Limitações e Ressalvas"}`));
-    for (const r of ressalvas) children.push(new Paragraph({ bullet: { level: 0 }, spacing: { after: 80 }, children: [new TextRun({ text: r, size: 22 })] }));
+    children.push(...lista(ressalvas));
   }
 
   }
@@ -366,6 +421,9 @@ export async function gerarDOCX(laudo: LaudoCompleto, _plano: Plano): Promise<Bu
     new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: laudo.usuario.nome ?? "Responsável Técnico", bold: true, size: 22 })] }),
     ...(versao >= 7 && laudo.usuario.formacao?.trim()
       ? [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: laudo.usuario.formacao.trim(), size: 20 })] })]
+      : []),
+    ...(pericial
+      ? [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: credencialPericial(valorResposta(respostas, "papelPerito")), size: 20 })] })]
       : []),
     new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: comSigla(laudo.usuario.crea ?? "—", SIGLA_CREA, "CREA/CAU nº", versao), size: 20 })] }),
     new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `Emitido em ${dataBR(dataDaEmissao(laudo.conteudoGerado))}`, size: 18, color: "475569" })] }),

@@ -20,7 +20,17 @@ import { fotoParaPdf } from "../lib/fotoPdf.js";
 import { CSS_TEXTO_FORMATADO, textoFormatado } from "../lib/textoFormatado.js";
 import { documentosDoLaudo, juntarDocumentos, type DocumentoAnexo } from "../lib/anexosPdf.js";
 import { lerPdf } from "../lib/armazenamentoPdf.js";
-import { credencialPericial, ehAnexo, lerCapitulos, lerQuesitos, romano, TITULO_PADRAO, type ChaveCapitulo, type Quesito } from "../lib/pericial.js";
+import {
+  capitulosDoLaudo,
+  credencialPericial,
+  ehAnexo,
+  lerQuesitos,
+  linhaRelacaoAnexo,
+  quesitosPorParte,
+  romano,
+  textoEncerramento,
+  tituloAnexos,
+} from "../lib/pericial.js";
 import { criarFilaUnica } from "../lib/filaUnica.js";
 import {
   ASPECTOS_MANUTENCAO,
@@ -584,11 +594,9 @@ interface EntradaPericial {
  * depois os anexos fotográficos, a relação de anexos e o encerramento.
  */
 function secoesPericial(e: EntradaPericial): { titulo: string; html: string }[] {
-  const capitulos = lerCapitulos(e.respostas);
   const quesitos = lerQuesitos(e.respostas);
   const secoes: { titulo: string; html: string }[] = [];
   const temOcorrencias = e.observacoes.length > 0;
-  const chaves = new Set(capitulos.map((c) => c.chave));
 
   // Figuras das fichas em sequência, só entre as ocorrências.
   const figuraDe: number[] = [];
@@ -604,17 +612,11 @@ function secoesPericial(e: EntradaPericial): { titulo: string; html: string }[] 
       .map((o, i) => obsHtml(o, i, e.plano, figuraDe[i], e.versao, e.perfil))
       .join("")}`;
 
-  const htmlQuesitos = () => {
-    if (!quesitos.length) return "";
-    const grupos = new Map<string, Quesito[]>();
-    for (const q of quesitos) {
-      const parte = q.parte || "Quesitos";
-      grupos.set(parte, [...(grupos.get(parte) ?? []), q]);
-    }
-    return [...grupos.entries()]
+  const htmlQuesitos = () =>
+    quesitosPorParte(quesitos)
       .map(
-        ([parte, qs]) =>
-          `<p class="tx-subtitulo">${esc(parte === "Quesitos" ? "Quesitos" : `Quesitos — ${parte}`)}</p>${qs
+        (g) =>
+          `<p class="tx-subtitulo">${esc(g.titulo)}</p>${g.quesitos
             .map(
               (q, k) =>
                 `<div class="quesito"><p class="quesito-pergunta"><strong>Quesito ${k + 1}:</strong> ${esc(q.quesito)}</p><div class="quesito-resposta"><strong>Resposta:</strong> ${
@@ -624,24 +626,8 @@ function secoesPericial(e: EntradaPericial): { titulo: string; html: string }[] 
             .join("")}`,
       )
       .join("");
-  };
 
-  // Capítulos que não podem faltar, mesmo que o perito os tenha apagado: as
-  // ressalvas (item mínimo, 7.3.3.4.8-d) logo depois do objeto; as fichas e os
-  // quesitos antes da conclusão. Entram ANTES da numeração, para a
-  // renumeração dos subtítulos importados continuar certa.
-  const lista = [...capitulos];
-  const virtual = (chave: Exclude<ChaveCapitulo, "livre">) => ({ id: `auto-${chave}`, chave, titulo: TITULO_PADRAO[chave], texto: "" });
-  const antesDaConclusao = (c: ReturnType<typeof virtual>) => {
-    const i = lista.findIndex((x) => x.chave === "conclusao");
-    lista.splice(i >= 0 ? i : lista.length, 0, c);
-  };
-  if (!chaves.has("pressupostos")) {
-    const i = lista.findIndex((x) => x.chave === "objeto");
-    lista.splice(i >= 0 ? i + 1 : 0, 0, virtual("pressupostos"));
-  }
-  if (temOcorrencias && !chaves.has("ocorrencias")) antesDaConclusao(virtual("ocorrencias"));
-  if (quesitos.length && !chaves.has("quesitos")) antesDaConclusao(virtual("quesitos"));
+  const lista = capitulosDoLaudo(e.respostas, { temOcorrencias, temQuesitos: quesitos.length > 0 });
 
   for (const c of lista) {
     const numero = String(secoes.length + 1);
@@ -691,20 +677,12 @@ function secoesPericial(e: EntradaPericial): { titulo: string; html: string }[] 
         }</div>`;
       })
       .join("");
-    secoes.push({ titulo: e.documentos.size ? "Anexos" : "Anexos Fotográficos", html });
+    secoes.push({ titulo: tituloAnexos(e.documentos.size > 0), html });
   }
 
   // Relação de anexos (7.3.3.4.8-o) e encerramento (IBAPE/SP 2002, 8.7).
   const relacao = [
-    ...e.anexosFoto.map((a, i) => {
-      const n = (a.imagemUrl ? 1 : 0) + (a.imagens?.length ?? 0);
-      const doc = e.documentos.get(romano(i + 1));
-      const partes = [
-        n ? `${n} ${n === 1 ? "foto" : "fotos"}` : "",
-        doc ? `documento em PDF, ${doc.paginas} ${doc.paginas === 1 ? "página" : "páginas"}` : "",
-      ].filter(Boolean);
-      return `Anexo ${romano(i + 1)} — ${a.titulo?.trim() || (doc ? "Documento" : "Registro fotográfico")}${partes.length ? ` (${partes.join("; ")})` : ""}.`;
-    }),
+    ...e.anexosFoto.map((a, i) => linhaRelacaoAnexo(a, i, e.documentos.get(romano(i + 1))?.paginas)),
     e.artRrt?.trim() ? `Anotação ou Registro de Responsabilidade Técnica nº ${e.artRrt.trim()}.` : "",
   ].filter(Boolean);
   if (relacao.length)
@@ -713,17 +691,16 @@ function secoesPericial(e: EntradaPericial): { titulo: string; html: string }[] 
       html: `<ul class="lista-limitacoes">${relacao.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>`,
     });
 
-  const figuras = e.figurasOcorrencias + figurasAnexos;
-  const partes = [
-    `${secoes.length + 1} capítulos`,
-    figuras ? `${figuras} ${figuras === 1 ? "figura" : "figuras"}` : "",
-    e.anexosFoto.length ? `${e.anexosFoto.length} ${e.anexosFoto.length === 1 ? "anexo fotográfico" : "anexos fotográficos"}` : "",
-  ].filter(Boolean);
   secoes.push({
     titulo: "Encerramento",
-    html: `<p class="texto">Nada mais havendo a esclarecer, encerra-se o presente laudo, composto de ${
-      partes.length > 1 ? `${partes.slice(0, -1).join(", ")} e ${partes[partes.length - 1]}` : partes[0]
-    }, assinado pelo profissional responsável.</p>`,
+    html: `<p class="texto">${esc(
+      textoEncerramento({
+        capitulos: secoes.length + 1,
+        figuras: e.figurasOcorrencias + figurasAnexos,
+        anexos: e.anexosFoto.length,
+        temDocumento: e.documentos.size > 0,
+      }),
+    )}</p>`,
   });
   return secoes;
 }

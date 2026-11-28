@@ -4,7 +4,7 @@ import { normalizarCriticidade } from "./criticidade.js";
 import { PERFIL, rotuloNumerado } from "./modalidade.js";
 import { ehNatureza, ORIGENS_POR_TIPO } from "./classificacao.js";
 import { marcacoesEm } from "./textoProvisorio.js";
-import { ehAnexo, lerQuesitos, romano } from "./pericial.js";
+import { ehAnexo, lerCapitulos, lerQuesitos, numerosNaParte, romano, rotuloQuesito } from "./pericial.js";
 
 /**
  * Guard de consistência do export.
@@ -256,7 +256,23 @@ export function validarParaExport(
   if (naConclusao.length) {
     problemas.push({ codigo: "TEXTO_PROVISORIO", mensagem: mensagemMarcacoes("Conclusão", naConclusao) });
   }
-  const nosDados = marcacoesEm(textosDasRespostas(laudo.respostasTemplate));
+  // Laudo pericial: aponta o capítulo ou o quesito, não "Dados do laudo".
+  let dados: unknown = laudo.respostasTemplate;
+  if (laudo.tipo === "LAUDO_PERICIAL" && dados && typeof dados === "object" && !Array.isArray(dados)) {
+    const { capitulos: _c, quesitos: _q, ...resto } = dados as Record<string, unknown>;
+    dados = resto;
+    for (const c of lerCapitulos(laudo.respostasTemplate as Record<string, unknown>)) {
+      const achados = marcacoesEm([c.titulo, c.texto]);
+      if (achados.length) problemas.push({ codigo: "TEXTO_PROVISORIO", mensagem: mensagemMarcacoes(`Capítulo “${c.titulo}”`, achados) });
+    }
+    const quesitos = lerQuesitos(laudo.respostasTemplate as Record<string, unknown>);
+    const numeros = numerosNaParte(quesitos);
+    quesitos.forEach((q, i) => {
+      const achados = marcacoesEm([q.parte, q.quesito, q.resposta]);
+      if (achados.length) problemas.push({ codigo: "TEXTO_PROVISORIO", mensagem: mensagemMarcacoes(rotuloQuesito(q, numeros[i]), achados) });
+    });
+  }
+  const nosDados = marcacoesEm(textosDasRespostas(dados));
   if (nosDados.length) {
     problemas.push({ codigo: "TEXTO_PROVISORIO", mensagem: mensagemMarcacoes("Dados do laudo", nosDados) });
   }
@@ -268,16 +284,14 @@ export function validarParaExport(
     const respostas = (laudo.respostasTemplate as Record<string, unknown> | null) ?? null;
     // Numeração por parte, como no PDF ("Quesitos — Autor: Quesito 1, 2…"),
     // e o começo do texto, para achar o quesito sem contar.
-    const porParte = new Map<string, number>();
-    lerQuesitos(respostas).forEach((q) => {
-      const parte = q.parte || "Quesitos";
-      const n = (porParte.get(parte) ?? 0) + 1;
-      porParte.set(parte, n);
+    const quesitos = lerQuesitos(respostas);
+    const numeros = numerosNaParte(quesitos);
+    quesitos.forEach((q, i) => {
       if (!q.resposta) {
         const trecho = q.quesito.length > 70 ? `${q.quesito.slice(0, 70).trimEnd()}…` : q.quesito;
         problemas.push({
           codigo: "QUESITO_SEM_RESPOSTA",
-          mensagem: `Quesito ${n}${q.parte ? ` (${q.parte})` : ""} sem resposta: "${trecho}". O laudo pericial responde a cada quesito; se não for possível responder, explique o motivo na resposta.`,
+          mensagem: `${rotuloQuesito(q, numeros[i])} sem resposta: "${trecho}". O laudo pericial responde a cada quesito; se não for possível responder, explique o motivo na resposta.`,
         });
       }
     });

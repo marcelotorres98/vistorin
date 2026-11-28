@@ -177,9 +177,11 @@ function PainelImportacao({ temTexto, onAplicar }: { temTexto: boolean; onAplica
   const [lendo, setLendo] = useState(false);
   const [erroArquivo, setErroArquivo] = useState<string | null>(null);
   const entradaArquivo = useRef<HTMLInputElement>(null);
+  // Só o que vai entrar no laudo: capítulos marcados "Não importar" (como o
+  // encerramento com "[NOME DO RESPONSÁVEL]") não contam.
   const marcacoes = useMemo(
-    () => (imp ? marcacoesProvisorias([arquivo ? imp.capitulos.map((c) => c.texto).join("\n") : texto]) : []),
-    [imp, texto, arquivo],
+    () => (imp ? marcacoesProvisorias(imp.capitulos.filter((c) => c.destino !== "ignorar").map((c) => c.texto)) : []),
+    [imp],
   );
 
   function aplicar() {

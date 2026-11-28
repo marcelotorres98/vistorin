@@ -576,7 +576,7 @@ export function FormularioEtapas({
             </Button>
             {passo < 2 && (
               <Button variant="accent" onClick={avancar} disabled={salvando}>
-                {passo === 0 ? "Próximo: campos específicos" : `Próximo: ${passos[2].toLowerCase()}`}
+                {`Próximo: ${passos[passo + 1].toLowerCase()}`}
                 <ChevronRight />
               </Button>
             )}

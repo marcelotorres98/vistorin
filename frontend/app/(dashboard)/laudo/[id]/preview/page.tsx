@@ -179,14 +179,33 @@ export default function PreviewPage() {
             (perfilTipo.classificaNatureza && !o.natureza)),
       );
   // Marcações para completar ("[preencher]", "[data]"): o servidor não emite
-  // com elas; aqui o perito vê onde estão antes de clicar.
+  // com elas; aqui o perito vê onde estão antes de clicar. No pericial, o
+  // aviso aponta o capítulo ou o quesito (mesmos rótulos do servidor).
+  const respostasPericial = (laudo.respostasTemplate ?? {}) as Record<string, unknown>;
+  const { capitulos: _capitulos, quesitos: _quesitos, ...dadosSemCapitulos } = respostasPericial;
+  const porParte = new Map<string, number>();
+  const marcacoesPericial = pericial
+    ? [
+        ...lerCapitulos(respostasPericial).map((c) => ({ onde: `Capítulo “${c.titulo}”`, achados: marcacoesProvisorias([c.titulo, c.texto]) })),
+        // Numeração por parte, como no PDF: só quesitos com texto contam.
+        ...lerQuesitos(respostasPericial)
+          .filter((q) => q.quesito.trim())
+          .map((q) => {
+            const parte = q.parte.trim();
+            const n = (porParte.get(parte) ?? 0) + 1;
+            porParte.set(parte, n);
+            return { onde: `Quesito ${n}${parte ? ` (${parte})` : ""}`, achados: marcacoesProvisorias([q.parte, q.quesito, q.resposta]) };
+          }),
+      ]
+    : [];
   const marcacoes = laudo.emitido
     ? []
     : [
         ...observacoes.map((o, i) => ({ onde: rotuloNumerado(perfilTipo, i), achados: marcacoesProvisorias(textosDoItem(o)) })),
         ...anexosFoto.map((o, i) => ({ onde: `Anexo ${romano(i + 1)}`, achados: marcacoesProvisorias(textosDoItem(o)) })),
         { onde: "Conclusão", achados: marcacoesProvisorias([laudo.conteudoGerado?.conclusao]) },
-        { onde: "Dados do laudo", achados: marcacoesProvisorias(textosDasRespostas(laudo.respostasTemplate)) },
+        ...marcacoesPericial,
+        { onde: "Dados do laudo", achados: marcacoesProvisorias(textosDasRespostas(pericial ? dadosSemCapitulos : laudo.respostasTemplate)) },
       ].filter((m) => m.achados.length);
   const bloqueado =
     faltandoCriticidade.length > 0 ||
