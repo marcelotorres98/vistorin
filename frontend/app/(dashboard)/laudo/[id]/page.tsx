@@ -27,6 +27,7 @@ import { usePerfil } from "@/lib/usePerfil";
 import { mensagemDoErro } from "@/lib/api";
 import { dataCurta, RETENCAO_FOTOS_MESES } from "@/lib/retencao";
 import { concordar, itemMinusculo, perfilDe, rotuloNumerado } from "@/lib/modalidade";
+import { ehAnexo, lerCapitulos, lerQuesitos, romano } from "@/lib/pericial";
 
 export default function LaudoViewPage() {
   const { id } = useParams<{ id: string }>();
@@ -90,6 +91,10 @@ export default function LaudoViewPage() {
   const perfilTipo = perfilDe(ENUM_PARA_TIPO[laudo.tipo]);
   const pendencias =
     perfilTipo.grauRisco === "obrigatorio" ? semCriticidade(laudo.observacoes ?? []) : [];
+  // Laudo pericial: as fichas são as ocorrências; anexos, capítulos e quesitos
+  // têm resumo próprio (ResumoPericial).
+  const pericial = laudo.tipo === "LAUDO_PERICIAL";
+  const itens = (laudo.observacoes ?? []).filter((o) => !pericial || !ehAnexo(o));
   const respostas = (laudo.respostasTemplate ?? {}) as Record<string, unknown>;
   // Inspeção predial (IBAPE 2025): o mesmo valor sai como "Prioridade 1/2/3".
   const porPrioridade = perfilTipo.escalaRisco === "prioridade";
@@ -259,15 +264,17 @@ export default function LaudoViewPage() {
         </Card>
       )}
 
-      {laudo.observacoes && laudo.observacoes.length > 0 && (
+      {pericial && <ResumoPericial laudo={laudo} />}
+
+      {itens.length > 0 && (
         <Card>
           <CardHeader>
             <CardTitle>
-              {perfilTipo.rotuloItemPlural} ({laudo.observacoes.length})
+              {perfilTipo.rotuloItemPlural} ({itens.length})
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {laudo.observacoes.map((obs, i) => (
+            {itens.map((obs, i) => (
               <div key={obs.id} className="space-y-2 rounded-md border border-fio p-4">
                 <p className="text-sm font-medium text-aco-900">{rotuloNumerado(perfilTipo, i)}</p>
                 <Info label="Registro" valor={obs.textoEnriquecido || obs.texto} />
@@ -301,6 +308,90 @@ export default function LaudoViewPage() {
       )}
 
     </div>
+  );
+}
+
+/** Capítulos, quesitos e anexos do laudo pericial (o conteúdo está na etapa 2 e 3). */
+function ResumoPericial({ laudo }: { laudo: LaudoDB }) {
+  const capitulos = lerCapitulos(laudo.respostasTemplate);
+  const quesitos = lerQuesitos(laudo.respostasTemplate).filter((q) => q.quesito.trim());
+  const semResposta = quesitos.filter((q) => !q.resposta.trim()).length;
+  const anexos = (laudo.observacoes ?? []).filter(ehAnexo);
+  return (
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            Capítulos ({capitulos.filter((c) => c.texto.trim()).length} de {capitulos.length} com texto)
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ol className="space-y-1.5 text-sm">
+            {capitulos.map((c, i) => (
+              <li key={c.id} className="flex gap-2">
+                <span className="w-6 shrink-0 tabular-nums text-muted-foreground">{i + 1}.</span>
+                <span className="min-w-0">
+                  <span className="font-medium text-foreground">{c.titulo || "Sem título"}</span>
+                  <span className="block truncate text-muted-foreground">
+                    {c.texto.trim() ? c.texto.trim().replace(/s+/g, " ").slice(0, 140) : "em branco"}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </CardContent>
+      </Card>
+      {quesitos.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              Quesitos ({quesitos.length}
+              {semResposta ? `, ${semResposta} sem resposta` : ""})
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            {quesitos.map((q) => (
+              <div key={q.id}>
+                <p className="font-medium text-foreground">
+                  {q.parte ? `${q.parte}: ` : ""}
+                  {q.quesito}
+                </p>
+                <p className={q.resposta.trim() ? "text-muted-foreground" : "font-medium text-danger"}>
+                  {q.resposta.trim() || "Sem resposta"}
+                </p>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+      {anexos.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Anexos ({anexos.length})</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="space-y-1.5 text-sm">
+              {anexos.map((a, i) => {
+                const fotos = (a.imagemUrl ? 1 : 0) + (a.imagens?.length ?? 0);
+                return (
+                  <li key={a.id}>
+                    <span className="font-medium text-foreground">
+                      Anexo {romano(i + 1)} — {a.titulo?.trim() || "Sem título"}
+                    </span>
+                    <span className="text-muted-foreground">
+                      {[
+                        fotos ? ` · ${fotos} ${fotos === 1 ? "foto" : "fotos"}` : "",
+                        a.documento ? ` · PDF ${a.documento.nome} (${a.documento.paginas} p.)` : "",
+                      ].join("")}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+    </>
   );
 }
 

@@ -109,9 +109,13 @@ pdfRouter.post("/gerar", async (req, res) => {
   }
 
   // Guard de consistência: nenhum PDF assinado sai internamente contraditório.
-  const problemas = validarParaExport(laudo as unknown as LaudoValidavel, {
-    plano: usuario.plano,
-  });
+  // A revisão é uma NOVA emissão: valida como rascunho. ("Laudo emitido não é
+  // revalidado" vale para o download do documento que já circulou — antes, a
+  // revisão escapava da verificação inteira.)
+  const problemas = validarParaExport(
+    { ...(laudo as unknown as LaudoValidavel), status: jaEmitido ? "RASCUNHO" : laudo.status },
+    { plano: usuario.plano },
+  );
   if (problemas.length) {
     return res.status(422).json({
       erro: "O laudo precisa de ajustes antes de ser exportado.",

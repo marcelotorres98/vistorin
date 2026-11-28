@@ -20,7 +20,7 @@ import { fotoParaPdf } from "../lib/fotoPdf.js";
 import { CSS_TEXTO_FORMATADO, textoFormatado } from "../lib/textoFormatado.js";
 import { documentosDoLaudo, juntarDocumentos, type DocumentoAnexo } from "../lib/anexosPdf.js";
 import { lerPdf } from "../lib/armazenamentoPdf.js";
-import { credencialPericial, ehAnexo, lerCapitulos, lerQuesitos, romano, TITULO_PADRAO, type Quesito } from "../lib/pericial.js";
+import { credencialPericial, ehAnexo, lerCapitulos, lerQuesitos, romano, TITULO_PADRAO, type ChaveCapitulo, type Quesito } from "../lib/pericial.js";
 import { criarFilaUnica } from "../lib/filaUnica.js";
 import {
   ASPECTOS_MANUTENCAO,
@@ -626,7 +626,24 @@ function secoesPericial(e: EntradaPericial): { titulo: string; html: string }[] 
       .join("");
   };
 
-  for (const c of capitulos) {
+  // Capítulos que não podem faltar, mesmo que o perito os tenha apagado: as
+  // ressalvas (item mínimo, 7.3.3.4.8-d) logo depois do objeto; as fichas e os
+  // quesitos antes da conclusão. Entram ANTES da numeração, para a
+  // renumeração dos subtítulos importados continuar certa.
+  const lista = [...capitulos];
+  const virtual = (chave: Exclude<ChaveCapitulo, "livre">) => ({ id: `auto-${chave}`, chave, titulo: TITULO_PADRAO[chave], texto: "" });
+  const antesDaConclusao = (c: ReturnType<typeof virtual>) => {
+    const i = lista.findIndex((x) => x.chave === "conclusao");
+    lista.splice(i >= 0 ? i : lista.length, 0, c);
+  };
+  if (!chaves.has("pressupostos")) {
+    const i = lista.findIndex((x) => x.chave === "objeto");
+    lista.splice(i >= 0 ? i + 1 : 0, 0, virtual("pressupostos"));
+  }
+  if (temOcorrencias && !chaves.has("ocorrencias")) antesDaConclusao(virtual("ocorrencias"));
+  if (quesitos.length && !chaves.has("quesitos")) antesDaConclusao(virtual("quesitos"));
+
+  for (const c of lista) {
     const numero = String(secoes.length + 1);
     const texto = c.texto.trim()
       ? textoFormatado(c.texto, c.numeroOriginal ? { renumerar: { de: c.numeroOriginal, para: numero } } : {})
@@ -640,10 +657,6 @@ function secoesPericial(e: EntradaPericial): { titulo: string; html: string }[] 
     if (!html.trim()) continue;
     secoes.push({ titulo: c.titulo, html });
   }
-  // Fichas ou quesitos sem capítulo (o perito apagou o capítulo): não somem.
-  if (temOcorrencias && !chaves.has("ocorrencias"))
-    secoes.push({ titulo: TITULO_PADRAO.ocorrencias, html: fichas() });
-  if (quesitos.length && !chaves.has("quesitos")) secoes.push({ titulo: TITULO_PADRAO.quesitos, html: htmlQuesitos() });
 
   // Anexos fotográficos (CPC, art. 473, § 3º): figuras numeradas por anexo.
   let figurasAnexos = 0;

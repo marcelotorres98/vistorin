@@ -117,7 +117,36 @@ test("validação: anexo não precisa de classificação; quesito sem resposta b
   const p = validarParaExport(validavel({ respostasTemplate: semResposta }));
   assert.equal(p.length, 1);
   assert.equal(p[0].codigo, "QUESITO_SEM_RESPOSTA");
-  assert.match(p[0].mensagem, /^Quesito 1 \(Juízo\) sem resposta/);
+  assert.match(p[0].mensagem, /^Quesito 1 \(Juízo\) sem resposta: "Qual a causa\?"/);
+});
+
+test("validação: quesitos numerados por parte, como no PDF", () => {
+  const qs = [
+    { id: "1", parte: "Autor", quesito: "A?", resposta: "Sim." },
+    { id: "2", parte: "Réu", quesito: "B?", resposta: "Não." },
+    { id: "3", parte: "Réu", quesito: "C?", resposta: "" },
+  ];
+  const p = validarParaExport(validavel({ respostasTemplate: { ...respostas, quesitos: qs } }));
+  assert.match(p[0].mensagem, /^Quesito 2 \(Réu\) sem resposta: "C\?"/);
+});
+
+test("PDF: capítulos apagados não somem — ressalvas após o objeto; fichas e quesitos antes da conclusão", () => {
+  const caps = [
+    { id: "a", chave: "objeto", titulo: "Objeto", texto: "Apurar a causa." },
+    { id: "h", chave: "historico", titulo: "Histórico", texto: "7.1. Eventos\nQueda do muro.", numeroOriginal: "7" },
+    { id: "z", chave: "conclusao", titulo: "Conclusão", texto: "Há nexo." },
+  ];
+  const html = montarHTML(laudo({ respostasTemplate: { ...respostas, capitulos: caps } }), "PERITO", null);
+  const titulos = [...html.matchAll(/<h2>(\d+)\. ([^<]+)<\/h2>/g)].map((m) => `${m[1]}. ${m[2]}`);
+  assert.deepEqual(titulos.slice(0, 6), [
+    "1. Objeto",
+    "2. Pressupostos, Ressalvas e Condições Limitantes",
+    "3. Histórico",
+    "4. Descrição das Ocorrências",
+    "5. Respostas aos Quesitos",
+    "6. Conclusão",
+  ]);
+  assert.ok(html.includes('<p class="tx-subtitulo">3.1. Eventos</p>'), "renumeração certa depois da inserção");
 });
 
 test("validação: marcação para completar dentro de capítulo bloqueia", () => {

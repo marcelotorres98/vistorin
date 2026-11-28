@@ -266,11 +266,18 @@ export function validarParaExport(
   // for possível responder, o perito diz por quê (IBAPE/SP 2002, 8.6).
   if (laudo.tipo === "LAUDO_PERICIAL") {
     const respostas = (laudo.respostasTemplate as Record<string, unknown> | null) ?? null;
-    lerQuesitos(respostas).forEach((q, i) => {
+    // Numeração por parte, como no PDF ("Quesitos — Autor: Quesito 1, 2…"),
+    // e o começo do texto, para achar o quesito sem contar.
+    const porParte = new Map<string, number>();
+    lerQuesitos(respostas).forEach((q) => {
+      const parte = q.parte || "Quesitos";
+      const n = (porParte.get(parte) ?? 0) + 1;
+      porParte.set(parte, n);
       if (!q.resposta) {
+        const trecho = q.quesito.length > 70 ? `${q.quesito.slice(0, 70).trimEnd()}…` : q.quesito;
         problemas.push({
           codigo: "QUESITO_SEM_RESPOSTA",
-          mensagem: `Quesito ${i + 1}${q.parte ? ` (${q.parte})` : ""} sem resposta. O laudo pericial responde a cada quesito; se não for possível responder, explique o motivo na resposta.`,
+          mensagem: `Quesito ${n}${q.parte ? ` (${q.parte})` : ""} sem resposta: "${trecho}". O laudo pericial responde a cada quesito; se não for possível responder, explique o motivo na resposta.`,
         });
       }
     });

@@ -290,9 +290,15 @@ export function EtapaObservacoes({
     persistirArray(arr);
     const temConteudo =
       Boolean(removida.texto?.trim() || removida.textoEnriquecido?.trim()) ||
-      Boolean(removida.imagemUrl || removida.imagens?.length);
+      Boolean(removida.imagemUrl || removida.imagens?.length || removida.documento);
     if (!temConteudo) return;
-    toast(`${rotuloNumerado(perfil, posicao)} ${concordar(perfil, "removida", "removido")}.`, {
+    // Rótulo pela posição dentro do grupo (ocorrência ou anexo), não na lista inteira.
+    const grupo = atual.current.filter((o) => ehAnexo(o) === ehAnexo(removida));
+    const indice = grupo.findIndex((o) => o.id === id);
+    const rotulo = ehAnexo(removida)
+      ? `Anexo ${romano(indice + 1)} removido`
+      : `${rotuloNumerado(perfil, indice)} ${concordar(perfil, "removida", "removido")}`;
+    toast(`${rotulo}.`, {
       duration: 8000,
       action: {
         label: "Desfazer",
