@@ -14,6 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const estaticas: MetadataRoute.Sitemap = [
     { url: BASE, lastModified: agora, changeFrequency: "weekly", priority: 1 },
     { url: `${BASE}/exemplo`, lastModified: agora, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${BASE}/exemplo/laudo-pericial`, lastModified: agora, changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE}/blog`, lastModified: agora, changeFrequency: "daily", priority: 0.9 },
     // Modelos de laudo: a porta de entrada de quem produz laudos.
     { url: `${BASE}/modelo-de-laudo`, lastModified: agora, changeFrequency: "monthly", priority: 0.9 },

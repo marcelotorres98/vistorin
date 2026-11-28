@@ -74,6 +74,10 @@ export default function ExemploPage() {
           sua própria estrutura; veja todos em{" "}
           <Link href="/modelo-de-laudo" className="text-accent underline">
             modelos de laudo
+          </Link>{" "}
+          e o{" "}
+          <Link href="/exemplo/laudo-pericial" className="text-accent underline">
+            exemplo de laudo pericial
           </Link>
           .
         </p>

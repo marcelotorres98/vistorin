@@ -22,9 +22,9 @@ export default function ModelosPage() {
             Modelos de laudo técnico
           </h1>
           <p className="mt-4 text-[16px] leading-relaxed text-ink">
-            A estrutura completa de cada um dos sete tipos de laudo — constatação, vistoria
+            A estrutura completa de cada um dos oito tipos de laudo — constatação, vistoria
             cautelar, inspeção predial, vistoria de locação, entrega e recebimento de obra,
-            relatório fotográfico e patologias —, seção por seção, com um exemplo real de ficha e
+            relatório fotográfico, patologias e laudo pericial —, seção por seção, com um exemplo real de ficha e
             os erros que mais enfraquecem o documento. É a mesma estrutura que o Vistorin monta a
             partir das suas anotações e fotos de campo.
           </p>

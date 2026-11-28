@@ -54,7 +54,17 @@ function Titulo({ children, id }: { children: React.ReactNode; id?: string }) {
   );
 }
 
-function Cta({ tipoApp, nome, perfil }: { tipoApp: string; nome: string; perfil: PerfilLaudo }) {
+function Cta({
+  tipoApp,
+  nome,
+  perfil,
+  exemplo = "/exemplo",
+}: {
+  tipoApp: string;
+  nome: string;
+  perfil: PerfilLaudo;
+  exemplo?: string;
+}) {
   // "Laudo de Constatação" e "Relatório Fotográfico" já trazem o substantivo;
   // os demais nomes curtos ("Inspeção Predial") pedem "laudo de".
   const documento = /^(laudo|relatório)\s/i.test(nome)
@@ -68,9 +78,11 @@ function Cta({ tipoApp, nome, perfil }: { tipoApp: string; nome: string; perfil:
       <p className="mx-auto mt-2 max-w-[52ch] text-[15px] text-cinza-700">
         Anote em campo do seu jeito e envie as fotos. O Vistorin redige cada ficha com linguagem
         técnica,{" "}
-        {perfil.planoPrioridades
-          ? "monta o quadro-resumo e o plano de prioridades e exporta o PDF. A classificação é sempre sua."
-          : "monta o quadro-resumo e as ressalvas e exporta o PDF."}
+        {tipoApp === "laudo-pericial"
+          ? "monta os capítulos na ordem da NBR 13752, os quesitos e os anexos e exporta o PDF. Já tem o laudo no Word? Importe o arquivo. Nos planos Profissional e Perito."
+          : perfil.planoPrioridades
+            ? "monta o quadro-resumo e o plano de prioridades e exporta o PDF. A classificação é sempre sua."
+            : "monta o quadro-resumo e as ressalvas e exporta o PDF."}
       </p>
       <div className="mt-5 flex flex-wrap justify-center gap-3">
         <Link
@@ -82,7 +94,7 @@ function Cta({ tipoApp, nome, perfil }: { tipoApp: string; nome: string; perfil:
           <ArrowRight className="h-4 w-4" />
         </Link>
         <Link
-          href="/exemplo"
+          href={exemplo}
           className="inline-flex items-center gap-2 rounded-sm border border-fio bg-white px-6 py-3 font-medium text-tinta hover:bg-superficie"
         >
           <FileText className="h-4 w-4" />
@@ -222,7 +234,9 @@ export default async function ModeloPage({
                 ? `É assim que uma ficha bem redigida fica no documento final: constatação objetiva, diagnóstico que explica o mecanismo, recomendação direta e ${
                     porPrioridade
                       ? "a prioridade definida pelo responsável técnico."
-                      : "o grau de risco atribuído pelo responsável técnico."
+                      : perfil.grauRisco === "opcional"
+                        ? "a classificação quanto à origem e à natureza, feita pelo responsável técnico."
+                        : "o grau de risco atribuído pelo responsável técnico."
                   }`
                 : "É assim que uma ficha bem redigida fica no documento final: o fato descrito com localização e características, sem causa e sem reparo, como pede a vistoria de constatação."}
             </p>
@@ -297,7 +311,7 @@ export default async function ModeloPage({
           </article>
 
           <div className="mt-8">
-            <Cta tipoApp={m.tipoApp} nome={m.nomeCurto} perfil={perfil} />
+            <Cta tipoApp={m.tipoApp} nome={m.nomeCurto} perfil={perfil} exemplo={m.exemplo} />
           </div>
 
           <section className="mt-12">

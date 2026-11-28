@@ -128,7 +128,7 @@ const FAQ = [
   },
   {
     q: "Os modelos seguem normas técnicas?",
-    a: "Sim. Cada tipo de laudo segue a estrutura e as normas aplicáveis ao seu escopo — a inspeção predial, por exemplo, segue a ABNT NBR 16747:2020 e a Norma de Inspeção Predial do IBAPE (2025), com classificação de origem, patamares de prioridade e avaliação da manutenção e do uso; as perícias seguem a ABNT NBR 13752:2024.",
+    a: "Sim. Cada tipo de laudo segue a estrutura e as normas aplicáveis ao seu escopo — a inspeção predial, por exemplo, segue a ABNT NBR 16747:2020 e a Norma de Inspeção Predial do IBAPE (2025), com classificação de origem, patamares de prioridade e avaliação da manutenção e do uso; as perícias seguem a ABNT NBR 13752:2024 — o Laudo Pericial, com capítulos na ordem da norma, quesitos respondidos e anexos, também atende ao art. 473 do CPC.",
   },
   {
     q: "Funciona no celular, em campo?",
@@ -324,7 +324,7 @@ export default function LandingPage() {
       <section id="tipos" className="mx-auto max-w-[1280px] px-6 pb-16 lg:px-gutter-landing lg:pb-[84px]">
         <div className="fio-secao mb-8 flex flex-wrap items-end justify-between gap-4 pb-[18px]">
           <h2 className="font-display text-[36px] font-semibold tracking-[-0.02em] text-tinta lg:text-[48px]">
-            Sete tipos de laudo
+            Oito tipos de laudo
           </h2>
           <p className="max-w-[36ch] text-[15px] text-cinza-700 lg:text-right">
             Cada modelo segue a estrutura técnica e as normas aplicáveis ao seu escopo.
@@ -634,6 +634,7 @@ const SIGLA: Record<string, string> = {
   "entrega-obra": "EO",
   "relatorio-fotografico": "RF",
   "laudo-patologias": "LP",
+  "laudo-pericial": "PE",
 };
 
 /**

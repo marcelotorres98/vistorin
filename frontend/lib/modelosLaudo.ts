@@ -10,7 +10,9 @@
  * (NBR 16747:2020 e Norma de Inspeção Predial do IBAPE 2025 — níveis de
  * inspeção da versão 2012 —, Norma de Vistoria Cautelar de Vizinhança do
  * IBAPE/SP 2025, NBR 13752:2024, NBR 5674, NBR 5419, NBR 17170, NBR 14037,
- * NBR 15575 e Lei 8.245/1991). Nada de exigência normativa inventada: na
+ * NBR 15575, Lei 8.245/1991, CPC arts. 466, 473 e 477, Norma Básica para
+ * Perícias de Engenharia do IBAPE/SP 2015, Res. CONFEA 1.137/2023 e Res.
+ * CAU/BR 91/2014). Nada de exigência normativa inventada: na
  * dúvida, o texto fala em boa prática.
  */
 
@@ -36,6 +38,8 @@ export interface ModeloLaudo {
   slug: string;
   /** Rota do formulário no app (/novo-laudo/<tipo>). */
   tipoApp: string;
+  /** Página do laudo de exemplo deste tipo; sem ela, o exemplo geral (/exemplo). */
+  exemplo?: string;
   nomeCurto: string;
   h1: string;
   tituloSeo: string;
@@ -872,6 +876,158 @@ export const MODELOS: ModeloLaudo[] = [
       {
         p: "O Vistorin legenda as fotos automaticamente?",
         r: "Nos planos Profissional e Perito, a assistência sugere a legenda técnica de cada foto. Você revisa e ajusta antes de emitir.",
+      },
+    ],
+  },
+  {
+    slug: "laudo-pericial",
+    tipoApp: "laudo-pericial",
+    nomeCurto: "Laudo Pericial",
+    exemplo: "/exemplo/laudo-pericial",
+    h1: "Modelo de laudo pericial de engenharia",
+    tituloSeo: "Modelo de Laudo Pericial de Engenharia — NBR 13752 e CPC, art. 473",
+    descricao:
+      "Estrutura de um laudo pericial de engenharia conforme a ABNT NBR 13752:2024 e o art. 473 do CPC: capítulos, nexo causal, quesitos respondidos e anexos, com exemplo de ficha e um laudo de exemplo. Para engenheiros e arquitetos peritos.",
+    intro: [
+      "O laudo pericial é o documento em que o perito apresenta o desenvolvimento, a análise e a conclusão de uma perícia: o que foi examinado, com que método, quais ocorrências foram constatadas, qual a relação de causa e efeito entre elas e as respostas a cada quesito formulado.",
+      "Serve à perícia judicial, à arbitral e à extrajudicial — a contratada para instruir uma negociação, uma notificação ou uma futura ação. Abaixo está a estrutura completa, um exemplo de ficha de ocorrência, os erros que mais enfraquecem o laudo e um laudo de exemplo com dados fictícios.",
+    ],
+    quandoUsar: [
+      "Perícia judicial, quando o profissional é nomeado perito do juízo.",
+      "Perícia em arbitragem, para a câmara e as partes.",
+      "Perícia extrajudicial: danos de vizinhança, infiltrações entre unidades, vícios construtivos, sinistros — para instruir acordo, notificação ou ação.",
+      "Laudo já escrito no Word que precisa sair com identificação, fotos numeradas, quesitos e anexos organizados: o texto é importado e separado em capítulos.",
+    ],
+    baseNormativa: [
+      "A ABNT NBR 13752:2024 (Perícias de engenharia na construção civil) define o conteúdo mínimo do laudo de vistoria de análise de causalidade (item 7.3.3.4.8): identificação do solicitante e do objeto, objetivo e finalidade, pressupostos e ressalvas, datas e procedimentos das vistorias, documentos considerados, descrição das ocorrências, análise do nexo causal, classificação das ocorrências quanto à origem e à natureza, relatório fotográfico, conclusão, local e data, assinatura e relação de anexos. Quando houver quesitos, eles são transcritos e respondidos no laudo (item 5-g); havendo mais de uma hipótese, todas são apresentadas com a sua fundamentação (5-f).",
+      "O Código de Processo Civil (Lei 13.105/2015, art. 473) exige a exposição do objeto, a análise técnica, a indicação do método — com a demonstração de que é aceito na área — e a resposta conclusiva a cada quesito, e permite instruir o laudo com planilhas, mapas, plantas e fotografias (§ 3º).",
+      "A Norma Básica para Perícias de Engenharia do IBAPE/SP (2015) recomenda a estrutura solicitante, objetivo, objeto, histórico, constatações, análises e fundamentações, respostas aos quesitos, conclusões e encerramento.",
+      "A perícia é atribuição de profissional habilitado e registrado no CREA ou no CAU (NBR 13752:2024, item 4), com ART (Resolução CONFEA 1.137/2023) ou RRT (Resolução CAU/BR 91/2014).",
+    ],
+    estrutura: [
+      {
+        secao: "Identificação",
+        conteudo:
+          "Solicitante, local e descrição do objeto, atuação (perito do juízo, em arbitragem ou contratado), finalidade, número do processo, juízo e partes, datas dos eventos e da vistoria, responsável técnico com formação, registro no CREA/CAU e ART/RRT. Seguida do sumário.",
+      },
+      {
+        secao: "Objeto, objetivo e finalidade",
+        conteudo: "O que foi periciado, o que se quer esclarecer e para que serve o laudo.",
+      },
+      {
+        secao: "Pressupostos, ressalvas e condições limitantes",
+        conteudo:
+          "Premissas adotadas e limites do trabalho: o que não pôde ser verificado, informações recebidas de terceiros, elementos já removidos ou reparados.",
+      },
+      {
+        secao: "Vistorias e diligências",
+        conteudo:
+          "Data de cada vistoria, quem esteve presente e o que foi feito. Na perícia judicial, a comunicação prévia aos assistentes técnicos (CPC, art. 466, § 2º).",
+      },
+      {
+        secao: "Documentos considerados e histórico",
+        conteudo:
+          "Projetos, contratos, notas fiscais, registros e fotos analisados, com a fonte; e a anamnese — a cronologia dos fatos, com as datas.",
+      },
+      {
+        secao: "Metodologia investigativa",
+        conteudo:
+          "Inspeção, medições, prospecções, ensaios e análise documental, com a justificativa do método (CPC, art. 473, III).",
+      },
+      {
+        secao: "Descrição das ocorrências",
+        conteudo:
+          "Uma ficha por ocorrência: constatação, diagnóstico, causa provável, classificação quanto à origem e à natureza (NBR 13752:2024, 7.3.3.4.5) e fotos numeradas.",
+      },
+      {
+        secao: "Análise do nexo causal",
+        conteudo:
+          "Os mecanismos que explicam as ocorrências, suas origens e agentes causadores, com todas as hipóteses consideradas e por que cada uma foi aceita ou descartada.",
+      },
+      {
+        secao: "Consequências, responsabilidades técnicas e reparos (opcionais)",
+        conteudo:
+          "A critério do perito (NBR 13752:2024, 7.3.3.4.7): consequências, responsabilidades técnicas pela origem e natureza das ocorrências e reparos com estimativa de custos, separados pela natureza.",
+      },
+      {
+        secao: "Respostas aos quesitos",
+        conteudo:
+          "Cada quesito transcrito, agrupado por quem o formulou, com resposta fundamentada — nunca só \"vide laudo\".",
+      },
+      {
+        secao: "Conclusão",
+        conteudo: "Considerações finais, objetivas, que respondem ao objetivo da perícia.",
+      },
+      {
+        secao: "Anexos, relação de anexos e encerramento",
+        conteudo:
+          "Anexos fotográficos numerados (Anexo I — Figura I.1…) e documentos em PDF — ART, notas fiscais, orçamentos — juntados ao fim do laudo; a relação de anexos; o encerramento com o número de capítulos, figuras e anexos; local, data e assinatura.",
+      },
+    ],
+    ficha: {
+      titulo: "Manchas de umidade no teto do banheiro",
+      contexto: "Impermeabilização · Apartamento 51, banheiro social",
+      constatacao:
+        "No teto do banheiro social do apartamento 51, na projeção do box do apartamento 61, observaram-se manchas de umidade com cerca de 0,8 m², eflorescências e desagregação pontual da pintura. O medidor de umidade indicou teor elevado na região das manchas e normal no restante do forro.",
+      diagnostico:
+        "Percolação de água através da laje, a partir do pavimento superior, concentrada na projeção da área do box do apartamento 61.",
+      causa:
+        "Falha da impermeabilização da área do box do apartamento 61, compatível com o teste de estanqueidade positivo realizado na diligência.",
+      recomendacao:
+        "Refazer a impermeabilização da área do box do apartamento 61, com teste de estanqueidade antes do revestimento; após a secagem da laje, recompor a pintura do teto do apartamento 51.",
+      nota: "Exemplo com dados fictícios. No laudo pericial, a ficha traz também a classificação da ocorrência quanto à origem (aqui, anomalia endógena) e à natureza (vício oculto), como exige a NBR 13752:2024 (7.3.3.4.5). A redação pode partir da sua anotação de campo; você revisa e decide o texto final.",
+    },
+    errosComuns: [
+      {
+        erro: "Quesito respondido com \"vide laudo\"",
+        porque:
+          "O CPC (art. 473, IV) pede resposta conclusiva a cada quesito. Responda de forma objetiva e fundamentada; se um capítulo já trata do tema, resuma a resposta e indique o capítulo. Se não for possível responder, diga por quê.",
+      },
+      {
+        erro: "Uma só hipótese quando havia outras",
+        porque:
+          "Quando a análise comporta duas ou mais hipóteses, a NBR 13752:2024 (5-f) pede que todas sejam apresentadas, cada uma com a sua fundamentação, para que o julgador decida.",
+      },
+      {
+        erro: "Opinião sobre o direito das partes",
+        porque:
+          "O perito se atém à matéria técnica: não julga quem tem razão nem aplica a lei ao caso (NBR 13752:2024, 5-f; CPC, art. 473, § 2º). Responsabilidade técnica pela origem de uma ocorrência é técnica; dever de indenizar é jurídico.",
+      },
+      {
+        erro: "Método sem justificativa",
+        porque:
+          "\"Foi feita vistoria\" não é método. Diga o que foi examinado, com que instrumentos e ensaios, e por que esse procedimento é o adequado (CPC, art. 473, III).",
+      },
+      {
+        erro: "Rascunho que sai com campos a completar",
+        porque:
+          "\"[data]\", \"ART nº [preencher]\", \"[nome do responsável]\" num laudo assinado comprometem o documento inteiro. O Vistorin não emite o laudo enquanto houver marcações assim.",
+      },
+    ],
+    faq: [
+      {
+        p: "Qual a diferença entre laudo pericial e parecer técnico?",
+        r: "O laudo é o documento do perito. O parecer técnico é a manifestação do assistente técnico de uma das partes sobre o laudo do perito (NBR 13752:2024, 3.20; CPC, art. 477, § 1º). O Vistorin gera o laudo pericial — de perito do juízo, em arbitragem ou contratado em perícia extrajudicial.",
+      },
+      {
+        p: "Posso importar um laudo que já escrevi no Word?",
+        r: "Sim. Escolha o arquivo .docx ou cole o texto: o Vistorin separa os capítulos pelos títulos, mantém tabelas e listas e mostra onde cada capítulo entra antes de aplicar. As fotos vão para os anexos fotográficos.",
+      },
+      {
+        p: "Como ficam as fotos e os documentos anexos?",
+        r: "As ocorrências têm fotos numeradas na própria ficha. Os anexos fotográficos recebem numeração própria (Anexo I — Figura I.1, I.2…), e documentos em PDF — ART, notas fiscais, orçamentos — entram inteiros no fim do laudo, cada um com folha de rosto, num PDF único.",
+      },
+      {
+        p: "O Vistorin confere se o laudo atende à norma?",
+        r: "Antes de emitir, ele mostra os itens mínimos da NBR 13752:2024 (7.3.3.4.8) e do art. 473 do CPC que ainda faltam, e não emite com quesito sem resposta ou com marcação a completar no texto.",
+      },
+      {
+        p: "Em quais planos o Laudo Pericial está disponível?",
+        r: "Nos planos Profissional e Perito.",
+      },
+      {
+        p: "O laudo pericial precisa de ART ou RRT?",
+        r: "Sim. A perícia é atribuição de profissional habilitado, com a responsabilidade registrada em ART (CREA) ou RRT (CAU).",
       },
     ],
   },

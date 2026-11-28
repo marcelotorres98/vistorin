@@ -33,8 +33,13 @@ export const COMPARATIVO: LinhaComparativo[] = [
   { feature: "Laudos por mês", valores: ["2", "Ilimitados", "Ilimitados"] },
   {
     feature: "Tipos de laudo",
-    d: "Inspeção predial, vistoria cautelar, constatação, vistoria de locação, entrega e recebimento de obra, patologias e relatório fotográfico.",
-    valores: ["7", "7", "7"],
+    d: "Inspeção predial, vistoria cautelar, constatação, vistoria de locação, entrega e recebimento de obra, patologias e relatório fotográfico — e, nos planos Profissional e Perito, o laudo pericial.",
+    valores: ["7", "8", "8"],
+  },
+  {
+    feature: "Laudo Pericial",
+    d: "Perícia judicial, arbitral ou extrajudicial conforme a NBR 13752 e o art. 473 do CPC: capítulos na ordem da norma, quesitos respondidos, anexos fotográficos e documentos em PDF juntados ao laudo. Já tem o laudo no Word? Importe o arquivo.",
+    valores: ["nao", "sim", "sim"],
   },
   {
     feature: "Redação técnica assistida",
@@ -116,6 +121,7 @@ export const RECURSOS_PLANO: [string[], string[], string[]] = [
   ],
   [
     "Laudos ilimitados",
+    "Laudo Pericial: capítulos, quesitos e anexos em PDF",
     "PDF com a identidade do escritório: cor, logo e contatos",
     "Redação assistida sem limite",
     "Diagnóstico e recomendação assistidos (inspeção predial e patologias)",
