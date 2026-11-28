@@ -219,19 +219,41 @@ function destinoDoTitulo(titulo: string): { destino: DestinoImportado; motivo?: 
   return { destino: "livre" };
 }
 
+interface CapituloBruto {
+  numeroOriginal: string;
+  tituloOriginal: string;
+  texto: string;
+}
+
+/**
+ * Destino sugerido para cada capítulo, na ordem. Um destino já usado vira
+ * capítulo livre, com o título original — nada se perde nem se funde em
+ * silêncio. Usado na colagem e na importação do Word.
+ */
+export function sugerirDestinos(capitulos: CapituloBruto[]): CapituloImportado[] {
+  const usados = new Set<DestinoImportado>();
+  return capitulos.map((c) => {
+    const sugerido = destinoDoTitulo(c.tituloOriginal);
+    const destino =
+      sugerido.destino !== "ignorar" && sugerido.destino !== "livre" && usados.has(sugerido.destino)
+        ? "livre"
+        : sugerido.destino;
+    if (destino !== "ignorar" && destino !== "livre") usados.add(destino);
+    return { ...c, texto: c.texto.trim(), destino, motivo: destino === "ignorar" ? sugerido.motivo : undefined };
+  });
+}
+
 /**
  * Separa um laudo colado em capítulos pelos títulos numerados de primeiro
  * nível (1, 2, 3...) e sugere onde cada um entra. Subitens ("5.2") ficam
- * dentro do capítulo. Um destino já usado vira capítulo livre, com o título
- * original — nada se perde nem se funde em silêncio.
+ * dentro do capítulo.
  */
 export function importarTexto(texto: string): Importacao {
   const linhas = texto.replace(/\r\n?/g, "\n").split("\n");
-  const capitulos: CapituloImportado[] = [];
+  const capitulos: CapituloBruto[] = [];
   const preambulo: string[] = [];
-  let atual: CapituloImportado | null = null;
+  let atual: CapituloBruto | null = null;
   let ultimoNumero = 0;
-  const usados = new Set<DestinoImportado>();
 
   for (const linha of linhas) {
     const m = linha.match(TITULO_CAPITULO);
@@ -239,14 +261,7 @@ export function importarTexto(texto: string): Importacao {
     // Capítulo: título curto, numeração crescente (sem saltos grandes) —
     // evita tomar "1. Verificar o muro." de uma lista como capítulo.
     if (m && pareceTitulo(m[2]) && numero > ultimoNumero && numero <= ultimoNumero + 3) {
-      const titulo = m[2].replace(/\t+/g, " ").trim();
-      const sugerido = destinoDoTitulo(titulo);
-      const destino =
-        sugerido.destino !== "ignorar" && sugerido.destino !== "livre" && usados.has(sugerido.destino)
-          ? "livre"
-          : sugerido.destino;
-      if (destino !== "ignorar" && destino !== "livre") usados.add(destino);
-      atual = { numeroOriginal: String(numero), tituloOriginal: titulo, texto: "", destino, motivo: destino === "ignorar" ? sugerido.motivo : undefined };
+      atual = { numeroOriginal: String(numero), tituloOriginal: m[2].replace(/\t+/g, " ").trim(), texto: "" };
       capitulos.push(atual);
       ultimoNumero = numero;
       continue;
@@ -254,8 +269,7 @@ export function importarTexto(texto: string): Importacao {
     if (atual) atual.texto += `${linha}\n`;
     else preambulo.push(linha);
   }
-  for (const c of capitulos) c.texto = c.texto.trim();
-  return { preambulo: preambulo.join("\n").trim(), capitulos };
+  return { preambulo: preambulo.join("\n").trim(), capitulos: sugerirDestinos(capitulos) };
 }
 
 /** Título com a primeira letra maiúscula e o resto como veio, sem CAIXA ALTA. */

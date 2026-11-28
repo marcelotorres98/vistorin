@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, FileInput, Plus, Trash2, TriangleAlert } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { ArrowDown, ArrowUp, FileInput, FileText, Loader2, Plus, Trash2, TriangleAlert } from "lucide-react";
+import { importarDocx } from "@/lib/importarDocx";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AutoTextarea } from "@/components/ui/auto-textarea";
@@ -166,10 +167,20 @@ const DESTINOS: { valor: DestinoImportado; rotulo: string }[] = [
   { valor: "ignorar", rotulo: "Não importar" },
 ];
 
+/** Limite do arquivo do Word lido no navegador (o texto de um laudo cabe folgado). */
+const MAX_DOCX_MB = 20;
+
 function PainelImportacao({ temTexto, onAplicar }: { temTexto: boolean; onAplicar: (c: Capitulo[]) => void }) {
   const [texto, setTexto] = useState("");
   const [imp, setImp] = useState<Importacao | null>(null);
-  const marcacoes = useMemo(() => (imp ? marcacoesProvisorias([texto]) : []), [imp, texto]);
+  const [arquivo, setArquivo] = useState<{ nome: string; imagens: number; modo: "estilos" | "numeracao" } | null>(null);
+  const [lendo, setLendo] = useState(false);
+  const [erroArquivo, setErroArquivo] = useState<string | null>(null);
+  const entradaArquivo = useRef<HTMLInputElement>(null);
+  const marcacoes = useMemo(
+    () => (imp ? marcacoesProvisorias([arquivo ? imp.capitulos.map((c) => c.texto).join("\n") : texto]) : []),
+    [imp, texto, arquivo],
+  );
 
   function aplicar() {
     if (!imp) return;
@@ -177,10 +188,68 @@ function PainelImportacao({ temTexto, onAplicar }: { temTexto: boolean; onAplica
     onAplicar(capitulosDaImportacao(imp));
   }
 
+  async function lerArquivo(f: File) {
+    setErroArquivo(null);
+    if (/\.doc$/i.test(f.name)) {
+      setErroArquivo("Arquivo .doc (Word antigo) não é lido. No Word, use Salvar como → Documento do Word (.docx).");
+      return;
+    }
+    if (!/\.docx$/i.test(f.name)) {
+      setErroArquivo("Envie um arquivo do Word (.docx).");
+      return;
+    }
+    if (f.size > MAX_DOCX_MB * 1024 * 1024) {
+      setErroArquivo(`O arquivo passa de ${MAX_DOCX_MB} MB. As fotos do documento não são importadas: salve uma cópia sem as imagens e tente de novo.`);
+      return;
+    }
+    setLendo(true);
+    try {
+      const r = await importarDocx(f);
+      setImp(r);
+      setArquivo({ nome: f.name, imagens: r.imagens, modo: r.modo });
+      setTexto("");
+    } catch {
+      setErroArquivo("Não foi possível ler este arquivo. Confira se ele abre no Word ou cole o texto abaixo.");
+    } finally {
+      setLendo(false);
+    }
+  }
+
   return (
     <div className="space-y-4 border border-aco/50 bg-aco-100/40 p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          ref={entradaArquivo}
+          type="file"
+          accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (f) void lerArquivo(f);
+          }}
+        />
+        <Button variant="accent" size="sm" disabled={lendo} onClick={() => entradaArquivo.current?.click()}>
+          {lendo ? <Loader2 className="animate-spin" /> : <FileText />}
+          {lendo ? "Lendo o arquivo…" : "Escolher arquivo do Word (.docx)"}
+        </Button>
+        <span className="text-[13px] text-cinza-700">
+          O arquivo é lido aqui no seu navegador. Títulos, tabelas e listas do Word vêm com a estrutura.
+        </span>
+      </div>
+      {erroArquivo && <p className="text-[14px] font-medium text-estado-erro">{erroArquivo}</p>}
+      {arquivo && imp && (
+        <p className="text-[13px] text-cinza-700">
+          <strong className="text-tinta">{arquivo.nome}</strong>:{" "}
+          {arquivo.modo === "estilos"
+            ? "capítulos separados pelos títulos do Word."
+            : "o documento não usa os estilos de título do Word; os capítulos foram separados pela numeração do texto."}
+          {arquivo.imagens > 0 &&
+            ` ${arquivo.imagens} ${arquivo.imagens === 1 ? "imagem do documento não foi importada" : "imagens do documento não foram importadas"}: envie as fotos nos anexos fotográficos (etapa 3).`}
+        </p>
+      )}
       <p className="text-[14px] text-cinza-800">
-        Cole o laudo inteiro. Os capítulos são reconhecidos pelos títulos numerados de primeiro nível (1, 2, 3…); os
+        Ou cole o laudo inteiro. Os capítulos são reconhecidos pelos títulos numerados de primeiro nível (1, 2, 3…); os
         subitens (5.1, 5.2…) ficam dentro do capítulo. Você confere antes de aplicar.
       </p>
       <AutoTextarea
@@ -190,6 +259,7 @@ function PainelImportacao({ temTexto, onAplicar }: { temTexto: boolean; onAplica
         onChange={(e) => {
           setTexto(e.target.value);
           setImp(null);
+          setArquivo(null);
         }}
         className="min-h-[160px] bg-white"
       />
