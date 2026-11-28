@@ -14,6 +14,7 @@ import { blogRouter } from "./routes/blog.js";
 import { manutencaoRouter } from "./routes/manutencao.js";
 import { suporteRouter } from "./routes/suporte.js";
 import { uploadsRouter } from "./routes/uploads.js";
+import { anexosRouter } from "./routes/anexos.js";
 import { prisma } from "./lib/prisma.js";
 
 protegerProcesso();
@@ -65,6 +66,7 @@ app.use("/api/blog", blogRouter);
 app.use("/api/manutencao", manutencaoRouter);
 app.use("/api/suporte", suporteRouter);
 app.use("/api/uploads", uploadsRouter);
+app.use("/api/anexos", anexosRouter);
 
 // 404
 app.use((_req, res) => res.status(404).json({ erro: "Rota não encontrada" }));

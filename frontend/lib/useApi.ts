@@ -20,6 +20,8 @@ export function useApi() {
         api.postRepetivel<T>(path, body, await token()),
       put: async <T>(path: string, body: unknown) => api.put<T>(path, body, await token()),
       del: async <T>(path: string) => api.delete<T>(path, await token()),
+      postArquivo: async <T>(path: string, arquivo: Blob, nome: string) =>
+        api.postArquivo<T>(path, arquivo, nome, await token()),
       getBlob: async (path: string) => api.getBlob(path, await token()),
       postBlob: async (path: string, body: unknown) => api.postBlob(path, body, await token()),
     }),

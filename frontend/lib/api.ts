@@ -151,6 +151,14 @@ export const api = {
     request<T>(path, { method: "PUT", body: JSON.stringify(body), token }),
   delete: <T>(path: string, token?: string) =>
     request<T>(path, { method: "DELETE", token }),
+  /** Envia um arquivo como corpo (ex.: PDF dos anexos), com o nome no cabeçalho. */
+  postArquivo: <T>(path: string, arquivo: Blob, nome: string, token?: string) =>
+    request<T>(path, {
+      method: "POST",
+      body: arquivo,
+      token,
+      headers: { "Content-Type": arquivo.type || "application/octet-stream", "X-Nome-Arquivo": encodeURIComponent(nome) },
+    }),
   getBlob: (path: string, token?: string) =>
     requestBlob(path, { method: "GET", token }),
   postBlob: (path: string, body: unknown, token?: string) =>

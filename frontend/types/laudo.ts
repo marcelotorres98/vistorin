@@ -37,6 +37,8 @@ export interface ObservacaoItem {
   referenciaNBR?: string; // Só no plano Perito
   /** Laudo pericial: item que é anexo fotográfico (não ocorrência). */
   papel?: "anexo";
+  /** Anexo com documento em PDF, juntado ao fim do laudo emitido. */
+  documento?: { caminho: string; nome: string; bytes: number; paginas: number };
   /** Foto principal. Campo antigo, mantido para laudos já gravados. */
   imagemUrl?: string;
   legenda?: string;

@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   Camera,
   ChevronDown,
+  FileText,
   HelpCircle,
   ImagePlus,
   Loader2,
@@ -65,6 +66,9 @@ export interface ObservacaoCardProps {
    * fotos, sem redação técnica nem classificação. `rotulo` é o numeral (I, II…).
    */
   anexo?: { rotulo: string };
+  /** Anexo do laudo pericial: documento em PDF (lib/anexosPdf no backend). */
+  onAnexarDocumento?: (id: string, arquivo: File) => Promise<void>;
+  onRemoverDocumento?: (id: string) => Promise<void>;
 }
 
 
@@ -83,7 +87,11 @@ export function ObservacaoCard({
   redacoesUsadas,
   cotaRedacao,
   anexo,
+  onAnexarDocumento,
+  onRemoverDocumento,
 }: ObservacaoCardProps) {
+  const [enviandoDoc, setEnviandoDoc] = useState(false);
+  const docRef = useRef<HTMLInputElement>(null);
   const [enriquecendo, setEnriquecendo] = useState(false);
   const [enviandoFoto, setEnviandoFoto] = useState(false);
   const [gerandoLegenda, setGerandoLegenda] = useState(false);
@@ -502,6 +510,56 @@ export function ObservacaoCard({
               {enviandoFoto ? "Enviando…" : fotos.length ? "Adicionar mais fotos" : "Adicionar fotos"}
             </button>
           </div>
+
+          {/* Anexo: documento em PDF, juntado ao fim do laudo emitido. */}
+          {anexo && onAnexarDocumento && (
+            <div className="space-y-3">
+              <p className="vt-bloco-titulo">Documento em PDF</p>
+              {observacao.documento ? (
+                <div className="flex flex-wrap items-center gap-3 border border-fio bg-papel/60 px-3 py-2.5">
+                  <FileText className="h-5 w-5 shrink-0 text-aco-800" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[14px] font-medium text-tinta">{observacao.documento.nome}</p>
+                    <p className="text-[12px] text-cinza-700">
+                      {observacao.documento.paginas} {observacao.documento.paginas === 1 ? "página" : "páginas"} ·{" "}
+                      {(observacao.documento.bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB · juntado ao fim do
+                      laudo emitido, depois da assinatura
+                    </p>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={enviandoDoc}
+                    onClick={() => executar(() => onRemoverDocumento?.(observacao.id) ?? Promise.resolve(), setEnviandoDoc)}
+                  >
+                    Remover
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  <input
+                    ref={docRef}
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    className="hidden"
+                    onChange={(e) => {
+                      const arquivo = e.target.files?.[0];
+                      e.target.value = "";
+                      if (arquivo) executar(() => onAnexarDocumento(observacao.id, arquivo), setEnviandoDoc);
+                    }}
+                  />
+                  <Button variant="outline" disabled={enviandoDoc} onClick={() => docRef.current?.click()}>
+                    {enviandoDoc ? <Loader2 className="animate-spin" /> : <FileText />}
+                    {enviandoDoc ? "Enviando o PDF…" : "Anexar documento em PDF"}
+                  </Button>
+                  <p className="vt-ajuda">
+                    ART, notas fiscais, orçamentos, circulares, atas… Até 10 MB por documento e 30 MB por laudo. O PDF
+                    entra inteiro no fim do laudo emitido, depois de uma folha de rosto &quot;Anexo {anexo.rotulo}&quot;.
+                  </p>
+                </>
+              )}
+            </div>
+          )}
 
           {/* ---------------------------------------------------------------- */}
           {!anexo && (

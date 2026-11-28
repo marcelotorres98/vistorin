@@ -18,6 +18,8 @@ import { normalizarCriticidade } from "../lib/criticidade.js";
 import { requisicaoPdfPermitida } from "../lib/urlsImagem.js";
 import { fotoParaPdf } from "../lib/fotoPdf.js";
 import { CSS_TEXTO_FORMATADO, textoFormatado } from "../lib/textoFormatado.js";
+import { documentosDoLaudo, juntarDocumentos, type DocumentoAnexo } from "../lib/anexosPdf.js";
+import { lerPdf } from "../lib/armazenamentoPdf.js";
 import { credencialPericial, ehAnexo, lerCapitulos, lerQuesitos, romano, TITULO_PADRAO, type Quesito } from "../lib/pericial.js";
 import { criarFilaUnica } from "../lib/filaUnica.js";
 import {
@@ -572,6 +574,8 @@ interface EntradaPericial {
   ressalvasPadrao: string;
   artRrt?: string;
   figurasOcorrencias: number;
+  /** Documentos em PDF juntados ao fim, por numeral do anexo (lib/anexosPdf.ts). */
+  documentos: Map<string, DocumentoAnexo>;
 }
 
 /**
@@ -653,8 +657,13 @@ function secoesPericial(e: EntradaPericial): { titulo: string; html: string }[] 
         ];
         figurasAnexos += fotos.length;
         const descricao = (a.textoEnriquecido || a.texto || "").trim();
+        const doc = e.documentos.get(r);
         return `<div class="anexo-pericial"><p class="tx-subtitulo">Anexo ${r} — ${esc(a.titulo?.trim() || "Registro fotográfico")}</p>${
           descricao ? textoFormatado(descricao) : ""
+        }${
+          doc
+            ? `<p class="texto"><em>Documento em PDF juntado ao final deste laudo, após a assinatura: ${esc(doc.nome)} (${doc.paginas} ${doc.paginas === 1 ? "página" : "páginas"}).</em></p>`
+            : ""
         }${
           fotos.length
             ? `<div class="fotos-grid${fotos.length > 1 ? " multi" : ""}">${fotos
@@ -669,14 +678,19 @@ function secoesPericial(e: EntradaPericial): { titulo: string; html: string }[] 
         }</div>`;
       })
       .join("");
-    secoes.push({ titulo: "Anexos Fotográficos", html });
+    secoes.push({ titulo: e.documentos.size ? "Anexos" : "Anexos Fotográficos", html });
   }
 
   // Relação de anexos (7.3.3.4.8-o) e encerramento (IBAPE/SP 2002, 8.7).
   const relacao = [
     ...e.anexosFoto.map((a, i) => {
       const n = (a.imagemUrl ? 1 : 0) + (a.imagens?.length ?? 0);
-      return `Anexo ${romano(i + 1)} — ${a.titulo?.trim() || "Registro fotográfico"}${n ? ` (${n} ${n === 1 ? "foto" : "fotos"})` : ""}.`;
+      const doc = e.documentos.get(romano(i + 1));
+      const partes = [
+        n ? `${n} ${n === 1 ? "foto" : "fotos"}` : "",
+        doc ? `documento em PDF, ${doc.paginas} ${doc.paginas === 1 ? "página" : "páginas"}` : "",
+      ].filter(Boolean);
+      return `Anexo ${romano(i + 1)} — ${a.titulo?.trim() || (doc ? "Documento" : "Registro fotográfico")}${partes.length ? ` (${partes.join("; ")})` : ""}.`;
     }),
     e.artRrt?.trim() ? `Anotação ou Registro de Responsabilidade Técnica nº ${e.artRrt.trim()}.` : "",
   ].filter(Boolean);
@@ -1413,6 +1427,9 @@ function montarHTMLBase(laudo: LaudoCompleto, plano: Plano, mapa: string | null)
         ressalvasPadrao: htmlLimitacoes,
         artRrt: gerado?.artRrt,
         figurasOcorrencias: figura,
+        documentos: new Map(
+          documentosDoLaudo(laudo.observacoes, String((laudo as { id?: unknown }).id ?? "")).map((d) => [d.rotulo, d.documento]),
+        ),
       })
     : secoes;
   const corpo = secoesFinais.map((s, i) => `<h2>${i + 1}. ${esc(s.titulo)}</h2>${s.html}`).join("\n");
@@ -1833,7 +1850,14 @@ export async function gerarPDF(laudo: LaudoCompleto, plano: Plano): Promise<Buff
       : null;
 
   const html = montarHTML(laudo, plano, mapa);
-  return filaChrome.executar(() => renderizarPdf(laudo, plano, html));
+  // Laudo pericial: documentos em PDF dos anexos entram no fim, depois da
+  // assinatura (lib/anexosPdf.ts). Dentro da fila: juntar também pesa.
+  const documentos =
+    laudo.tipo === "LAUDO_PERICIAL" ? documentosDoLaudo(laudo.observacoes, String((laudo as { id?: unknown }).id ?? "")) : [];
+  return filaChrome.executar(async () => {
+    const pdf = await renderizarPdf(laudo, plano, html);
+    return documentos.length ? juntarDocumentos(pdf, numeroExibido(laudo), documentos, lerPdf) : pdf;
+  });
 }
 
 /** Um Chrome por vez no servidor (ver lib/filaUnica.ts). */

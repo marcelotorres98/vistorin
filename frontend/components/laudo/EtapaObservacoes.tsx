@@ -233,6 +233,50 @@ export function EtapaObservacoes({
     aplicar((lista) => [...lista, { id: novoId(), texto: "", papel: "anexo" }]);
   }
 
+  /** Documento em PDF do anexo: o servidor confere e guarda no bucket privado. */
+  async function enviarDocumento(id: string, arquivo: File) {
+    if (!laudoId) {
+      toast.error("Salve o rascunho antes de anexar documentos.");
+      return;
+    }
+    if (!/.pdf$/i.test(arquivo.name) && arquivo.type !== "application/pdf") {
+      toast.error("Anexe o documento em PDF.");
+      return;
+    }
+    const MB = 1024 * 1024;
+    if (arquivo.size > 10 * MB) {
+      toast.error("O PDF passa de 10 MB. Reduza o arquivo (Imprimir → Salvar como PDF costuma diminuir) e anexe de novo.");
+      return;
+    }
+    const usados = observacoes.reduce((n, o) => n + (o.documento?.bytes ?? 0), 0);
+    if (usados + arquivo.size > 30 * MB) {
+      toast.error("Os documentos do laudo passariam de 30 MB. Reduza o PDF ou remova outro documento.");
+      return;
+    }
+    try {
+      const documento = await api.postArquivo<NonNullable<ObservacaoItem["documento"]>>(
+        `/api/anexos/${laudoId}`,
+        new Blob([arquivo], { type: "application/pdf" }),
+        arquivo.name,
+      );
+      const arr = aplicar((lista) => lista.map((o) => (o.id === id ? { ...o, documento } : o)));
+      await persistirArray(arr);
+      toast.success(`Documento anexado (${documento.paginas} ${documento.paginas === 1 ? "página" : "páginas"}).`);
+    } catch (err) {
+      toast.error(mensagemDoErro(err) ?? "Não foi possível anexar o documento. Tente de novo.");
+    }
+  }
+
+  async function removerDocumento(id: string) {
+    const doc = observacoes.find((o) => o.id === id)?.documento;
+    if (!doc || !laudoId) return;
+    const arr = aplicar((lista) => lista.map((o) => (o.id === id ? { ...o, documento: undefined } : o)));
+    await persistirArray(arr);
+    // O arquivo sai do armazenamento; se falhar, fica órfão sem aparecer no laudo.
+    api.del(`/api/anexos/${laudoId}?caminho=${encodeURIComponent(doc.caminho)}`).catch(() => {});
+    toast.success("Documento removido.");
+  }
+
   /**
    * Remover com desfazer. Antes, um toque em "Remover" apagava a anomalia —
    * texto, fotos e redação — e gravava na hora, sem volta. No celular, em
@@ -826,7 +870,7 @@ export function EtapaObservacoes({
         <Secao
           id="secao-anexos"
           titulo="Anexos fotográficos"
-          descricao="Fotos que não são ocorrências: estado anterior, histórico, documentos, intervenções de terceiros. Cada anexo tem título e numeração própria no PDF (Anexo I — Figura I.1, I.2…) e entra na relação de anexos."
+          descricao="Fotos e documentos que não são ocorrências: estado anterior, histórico, ART, notas fiscais, circulares, intervenções de terceiros. Cada anexo tem título e numeração própria (Anexo I — Figura I.1…); um documento em PDF entra inteiro no fim do laudo emitido."
         >
           <div className="space-y-5">
             {anexosFoto.map((obs, k) => (
@@ -835,6 +879,8 @@ export function EtapaObservacoes({
                 observacao={obs}
                 index={k}
                 anexo={{ rotulo: romano(k + 1) }}
+                onAnexarDocumento={enviarDocumento}
+                onRemoverDocumento={removerDocumento}
                 plano={plano}
                 tipoLaudo={template.tipo}
                 onUpdate={atualizar}

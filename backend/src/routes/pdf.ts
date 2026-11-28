@@ -9,6 +9,7 @@ import { FotosIndisponiveis, gerarPDF, type LaudoCompleto } from "../services/pd
 import { gerarDOCX } from "../services/docx.js";
 import { validarParaExport, type LaudoValidavel } from "../lib/validacaoLaudo.js";
 import { ERRO_PERICIAL_PLANO, tipoNoPlano } from "../lib/pericial.js";
+import { AnexoIndisponivel } from "../lib/anexosPdf.js";
 import { dadosParaRender, emissaoDe, planoParaRender, registrarEmissao } from "../lib/emissao.js";
 import { RETENCAO_FOTOS_MESES, retencaoDe, type Retencao } from "../lib/retencao.js";
 import {
@@ -86,7 +87,7 @@ pdfRouter.post("/gerar", async (req, res) => {
       return res.send(pdf);
     } catch (err) {
       if (err instanceof PdfIndisponivel) return res.status(err.temporario ? 503 : 410).json({ erro: err.message });
-      if (err instanceof FotosIndisponiveis) return res.status(503).json({ erro: err.message });
+      if (err instanceof FotosIndisponiveis || err instanceof AnexoIndisponivel) return res.status(503).json({ erro: err.message });
       console.error("Erro ao servir PDF emitido:", err);
       return res.status(500).json({ erro: "Falha ao gerar o PDF" });
     }
@@ -161,7 +162,7 @@ pdfRouter.post("/gerar", async (req, res) => {
     res.setHeader("X-Laudo-Revisao", String(emissao.revisao));
     res.send(pdf);
   } catch (err) {
-    if (err instanceof FotosIndisponiveis) return res.status(503).json({ erro: err.message });
+    if (err instanceof FotosIndisponiveis || err instanceof AnexoIndisponivel) return res.status(503).json({ erro: err.message });
     console.error("Erro ao gerar PDF:", err);
     res.status(500).json({ erro: "Falha ao gerar o PDF" });
   }

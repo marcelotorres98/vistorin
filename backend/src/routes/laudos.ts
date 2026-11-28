@@ -134,6 +134,10 @@ const observacaoSchema = z
     referenciaNBR: z.string().optional(),
     /** Laudo pericial: item que é anexo fotográfico, não ocorrência. */
     papel: z.enum(["anexo"]).optional(),
+    /** Anexo com documento em PDF (rota /api/anexos; lib/anexosPdf.ts). */
+    documento: z
+      .object({ caminho: z.string().max(200), nome: z.string().max(200), bytes: z.number(), paginas: z.number() })
+      .optional(),
     imagemUrl: z.string().optional(),
     /** Data e hora da foto principal (EXIF ou informada). */
     dataFoto: z.string().max(25).optional(),

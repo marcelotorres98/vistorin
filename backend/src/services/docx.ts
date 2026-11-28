@@ -301,7 +301,12 @@ export async function gerarDOCX(laudo: LaudoCompleto, _plano: Plano): Promise<Bu
     if (anexos.length) {
       children.push(titulo(`${++n}. Anexos Fotográficos`));
       for (let i = 0; i < anexos.length; i++)
+{
         await itemDocx(anexos[i], `Anexo ${romano(i + 1)} — ${anexos[i].titulo?.trim() || "Registro fotográfico"}`);
+        const doc = (anexos[i] as { documento?: { nome?: string; paginas?: number } }).documento;
+        if (doc?.nome)
+          children.push(paragrafo(`Documento em PDF juntado ao laudo emitido (PDF): ${doc.nome}${doc.paginas ? `, ${doc.paginas} página(s)` : ""}.`));
+      }
     }
   } else {
   // Seções fixas

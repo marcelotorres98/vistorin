@@ -142,3 +142,18 @@ export async function apagarPdfsDoLaudo(laudoId: string): Promise<number> {
   }
   return caminhos.length;
 }
+
+/** Apaga um arquivo (documento anexo removido pelo perito). Ausente não é erro. */
+export async function apagarArquivo(caminho: string): Promise<void> {
+  const { url, chave, bucket } = exigirConfig();
+  const r = await fetch(`${url}/storage/v1/object/${bucket}`, {
+    method: "DELETE",
+    headers: { ...cabecalhos(chave), "Content-Type": "application/json" },
+    body: JSON.stringify({ prefixes: [caminho] }),
+  });
+  if (!r.ok) {
+    const corpo = await r.text().catch(() => "");
+    if (r.status === 404 || /not.?found/i.test(corpo)) return;
+    throw new Error(`Falha ao apagar o arquivo (${r.status}): ${corpo.slice(0, 200)}`);
+  }
+}
