@@ -10,6 +10,7 @@ import { gerarDOCX } from "../services/docx.js";
 import { validarParaExport, type LaudoValidavel } from "../lib/validacaoLaudo.js";
 import { ERRO_PERICIAL_PLANO, tipoNoPlano } from "../lib/pericial.js";
 import { AnexoIndisponivel } from "../lib/anexosPdf.js";
+import { registrarEvento, type AcaoLaudo } from "../lib/eventos.js";
 import { dadosParaRender, emissaoDe, planoParaRender, registrarEmissao } from "../lib/emissao.js";
 import { RETENCAO_FOTOS_MESES, retencaoDe, type Retencao } from "../lib/retencao.js";
 import {
@@ -70,6 +71,8 @@ pdfRouter.post("/gerar", async (req, res) => {
   });
   if (!laudo) return res.status(404).json({ erro: "Laudo não encontrado" });
 
+  const evento = (acao: AcaoLaudo, detalhe?: Record<string, unknown>) =>
+    registrarEvento({ usuarioId: usuario.id, laudoId: laudo.id, numeroLaudo: laudo.numeroLaudo, tipo: laudo.tipo, plano: usuario.plano, acao, detalhe });
   const jaEmitido = EMITIDOS.has(laudo.status);
   const emissaoAtual = emissaoDe(laudo.conteudoGerado);
 
@@ -84,8 +87,10 @@ pdfRouter.post("/gerar", async (req, res) => {
       res.setHeader("Content-Type", "application/pdf");
       res.setHeader("Content-Disposition", `attachment; filename="${numero}.pdf"`);
       res.setHeader("X-Laudo-Revisao", String(revisao));
+      evento("pdf_baixado", { revisao });
       return res.send(pdf);
     } catch (err) {
+      evento("falha_exportacao", { formato: "pdf", etapa: "download", erro: (err as Error)?.name ?? "Error" });
       if (err instanceof PdfIndisponivel) return res.status(err.temporario ? 503 : 410).json({ erro: err.message });
       if (err instanceof FotosIndisponiveis || err instanceof AnexoIndisponivel) return res.status(503).json({ erro: err.message });
       console.error("Erro ao servir PDF emitido:", err);
@@ -105,6 +110,7 @@ pdfRouter.post("/gerar", async (req, res) => {
   // Laudo Pericial é dos planos pagos: emitir (ou revisar) exige o plano. O
   // download do que já foi emitido, acima, continua liberado.
   if (!tipoNoPlano(laudo.tipo, usuario.plano)) {
+    evento("fora_do_plano", { formato: "pdf" });
     return res.status(403).json({ erro: ERRO_PERICIAL_PLANO });
   }
 
@@ -117,6 +123,7 @@ pdfRouter.post("/gerar", async (req, res) => {
     { plano: usuario.plano },
   );
   if (problemas.length) {
+    evento("exportacao_bloqueada", { formato: "pdf", revisao: jaEmitido, codigos: [...new Set(problemas.map((p) => p.codigo))], problemas: problemas.length });
     return res.status(422).json({
       erro: "O laudo precisa de ajustes antes de ser exportado.",
       problemas,
@@ -138,6 +145,7 @@ pdfRouter.post("/gerar", async (req, res) => {
       emissao,
     };
 
+    const inicio = Date.now();
     const pdf = await gerarPDF(
       { ...laudo, conteudoGerado } as unknown as LaudoCompleto,
       usuario.plano,
@@ -164,8 +172,10 @@ pdfRouter.post("/gerar", async (req, res) => {
       `attachment; filename="${emissao.numeroExibido || "laudo"}.pdf"`,
     );
     res.setHeader("X-Laudo-Revisao", String(emissao.revisao));
+    evento(jaEmitido ? "revisado" : "emitido", { revisao: emissao.revisao, layoutVersion: emissao.layoutVersion, kb: Math.round(pdf.length / 1024), segundos: Math.round((Date.now() - inicio) / 100) / 10 });
     res.send(pdf);
   } catch (err) {
+    evento("falha_exportacao", { formato: "pdf", etapa: jaEmitido ? "revisao" : "emissao", erro: (err as Error)?.name ?? "Error" });
     if (err instanceof FotosIndisponiveis || err instanceof AnexoIndisponivel) return res.status(503).json({ erro: err.message });
     console.error("Erro ao gerar PDF:", err);
     res.status(500).json({ erro: "Falha ao gerar o PDF" });
@@ -203,6 +213,9 @@ pdfRouter.post("/gerar-docx", exigeRecurso("exportacaoDOCX"), async (req, res) =
   });
   if (!laudo) return res.status(404).json({ erro: "Laudo não encontrado" });
 
+  const evento = (acao: AcaoLaudo, detalhe?: Record<string, unknown>) =>
+    registrarEvento({ usuarioId: usuario.id, laudoId: laudo.id, numeroLaudo: laudo.numeroLaudo, tipo: laudo.tipo, plano: usuario.plano, acao, detalhe });
+
   // Mesma regra do PDF: laudo emitido exporta o snapshot congelado. O DOCX é
   // editável, mas não pode divergir do documento que saiu sob aquele número.
   const jaEmitido = EMITIDOS.has(laudo.status);
@@ -221,6 +234,7 @@ pdfRouter.post("/gerar-docx", exigeRecurso("exportacaoDOCX"), async (req, res) =
       plano: usuario.plano,
     });
     if (problemas.length) {
+      evento("exportacao_bloqueada", { formato: "docx", codigos: [...new Set(problemas.map((p) => p.codigo))], problemas: problemas.length });
       return res.status(422).json({
         erro: "O laudo precisa de ajustes antes de ser exportado.",
         problemas,
@@ -242,8 +256,10 @@ pdfRouter.post("/gerar-docx", exigeRecurso("exportacaoDOCX"), async (req, res) =
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     );
     res.setHeader("Content-Disposition", `attachment; filename="${nomeArquivo}"`);
+    evento("docx_exportado", { emitido: jaEmitido });
     res.send(docx);
   } catch (err) {
+    evento("falha_exportacao", { formato: "docx", erro: (err as Error)?.name ?? "Error" });
     console.error("Erro ao gerar DOCX:", err);
     res.status(500).json({ erro: "Falha ao gerar o DOCX" });
   }

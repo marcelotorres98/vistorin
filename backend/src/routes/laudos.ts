@@ -14,6 +14,7 @@ import { fotosGuardadasAte, retencaoDe } from "../lib/retencao.js";
 import { NATUREZAS, ORIGENS } from "../lib/classificacao.js";
 import { apagarPdfsDoLaudo, storageConfigurado } from "../lib/armazenamentoPdf.js";
 import { apagarImagens, configCloudinary, idsReferenciados } from "../lib/cloudinaryAdmin.js";
+import { registrarEvento } from "../lib/eventos.js";
 
 /**
  * Laudo excluído: apaga o PDF guardado e as fotos que só ele usava.
@@ -234,6 +235,7 @@ laudosRouter.post("/", async (req, res) => {
     }),
   ]);
 
+  registrarEvento({ usuarioId: usuario.id, laudoId: laudo.id, numeroLaudo, tipo, plano: usuario.plano, acao: "criado" });
   res.status(201).json(laudo);
 });
 
@@ -361,12 +363,21 @@ laudosRouter.put("/:id", async (req, res) => {
 laudosRouter.delete("/:id", async (req, res) => {
   const existente = await prisma.laudo.findFirst({
     where: { id: req.params.id, usuarioId: req.usuario!.id },
-    select: { id: true, observacoes: true, conteudoGerado: true, respostasTemplate: true },
+    select: { id: true, observacoes: true, conteudoGerado: true, respostasTemplate: true, numeroLaudo: true, tipo: true, status: true, criadoEm: true },
   });
   if (!existente) return res.status(404).json({ erro: "Laudo não encontrado" });
 
   await prisma.laudo.delete({ where: { id: req.params.id } });
   res.status(204).send();
+  registrarEvento({
+    usuarioId: req.usuario!.id,
+    laudoId: existente.id,
+    numeroLaudo: existente.numeroLaudo,
+    tipo: existente.tipo,
+    plano: req.usuario!.plano,
+    acao: "excluido",
+    detalhe: { status: existente.status, criadoEm: existente.criadoEm.toISOString() },
+  });
 
   const texto = JSON.stringify([existente.observacoes, existente.conteudoGerado, existente.respostasTemplate]);
   apagarArquivosDoLaudo(req.usuario!.id, existente.id, texto).catch((err) =>

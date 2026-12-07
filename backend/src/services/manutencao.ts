@@ -1,4 +1,5 @@
 import { prisma } from "../lib/prisma.js";
+import { limiteRetencaoEventos } from "../lib/eventos.js";
 import { emissaoDe } from "../lib/emissao.js";
 import { fotosVencidas, type Retencao } from "../lib/retencao.js";
 import { lerPdf, storageConfigurado } from "../lib/armazenamentoPdf.js";
@@ -39,6 +40,8 @@ export interface ResultadoManutencao {
   pdfs: { pendentes: number; guardados: number; falharam: number };
   prazoDeGuarda: { laudosVencidos: number; laudosProcessados: number; imagens: number; semPdf: number };
   orfas: { imagensDoApp: number; orfas: number; apagadas: number; megabytes: number };
+  /** Registro de ações dos laudos (lib/eventos.ts) além do prazo de retenção. */
+  eventos: { apagados: number };
   avisos: string[];
 }
 
@@ -126,8 +129,19 @@ async function executar(simulacao: boolean): Promise<ResultadoManutencao> {
     pdfs: { pendentes: 0, guardados: 0, falharam: 0 },
     prazoDeGuarda: { laudosVencidos: 0, laudosProcessados: 0, imagens: 0, semPdf: 0 },
     orfas: { imagensDoApp: 0, orfas: 0, apagadas: 0, megabytes: 0 },
+    eventos: { apagados: 0 },
     avisos: [],
   };
+
+  // Registro de ações: só os últimos 12 meses (lib/eventos.ts).
+  if (!simulacao) {
+    try {
+      const { count } = await prisma.eventoLaudo.deleteMany({ where: { criadoEm: { lt: limiteRetencaoEventos() } } });
+      r.eventos.apagados = count;
+    } catch (err) {
+      r.avisos.push(`Falha ao limpar o registro de ações: ${(err as Error).message.slice(0, 200)}`);
+    }
+  }
 
   const laudos: LaudoLeve[] = await prisma.laudo.findMany({
     select: { id: true, status: true, observacoes: true, conteudoGerado: true, respostasTemplate: true, imagemMapa: true },

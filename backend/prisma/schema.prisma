@@ -148,3 +148,24 @@ model PerguntaSuporte {
   @@index([usuarioHash, criadoEm])
   @@index([criadoEm])
 }
+
+// Ações sobre os laudos (criar, emitir, baixar, excluir...), para entender o
+// uso e atender o cliente: "excluiu antes ou depois de assinar?". Sem chave
+// estrangeira de propósito — o registro sobrevive à exclusão do laudo. Guarda
+// ids e metadados, nunca o conteúdo do laudo. Apagado após 12 meses
+// (services/manutencao.ts).
+model EventoLaudo {
+  id          String    @id @default(cuid())
+  criadoEm    DateTime  @default(now())
+  usuarioId   String
+  laudoId     String
+  numeroLaudo String?
+  tipo        TipoLaudo
+  plano       Plano
+  acao        String
+  detalhe     Json?
+
+  @@index([usuarioId, criadoEm])
+  @@index([laudoId])
+  @@index([criadoEm])
+}
