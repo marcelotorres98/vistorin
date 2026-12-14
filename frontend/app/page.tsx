@@ -6,7 +6,7 @@ import { LockupVistorin, MarcaVistorin } from "@/components/shared/Marca";
 import { Blueprint } from "@/components/ui/blueprint";
 import { ContatoRodape, REDES } from "@/components/shared/PublicoHeader";
 import { TabelaPlanos } from "@/components/shared/TabelaPlanos";
-import { DESTAQUE_PLANO, PARA_QUEM, RECURSOS_PLANO } from "@/lib/planos";
+import { CARTOES, DESTAQUE_PLANO, PARA_QUEM, PRECOS, RECURSOS_PLANO } from "@/lib/planos";
 import { SecaoBaseNormativa } from "@/components/shared/BaseNormativa";
 import { DestaqueFoto } from "@/components/shared/DestaqueFoto";
 import { VideoYoutube } from "@/components/shared/VideoYoutube";
@@ -52,7 +52,7 @@ const PASSOS = [
   {
     n: "03",
     t: "A assistência redige. Você revisa.",
-    d: "Na inspeção predial e no laudo de patologias, o texto volta com diagnóstico e recomendação — e, no plano Perito, a hipótese de causa, lendo também a foto. Nas vistorias de constatação, só o fato, sem causa nem reparo. Quando falta informação, a IA pergunta em vez de supor. A classificação (prioridade ou grau de risco) é sempre sua.",
+    d: "Na inspeção predial e no laudo de patologias, o texto volta com diagnóstico e recomendação — com a hipótese de causa, lendo também a foto. Nas vistorias de constatação, só o fato, sem causa nem reparo. Quando falta informação, a IA pergunta em vez de supor. A classificação (prioridade ou grau de risco) é sempre sua.",
     img: { src: "/como-funciona/como-funciona-redacao.webp", w: 836, h: 1100, alt: "Redação técnica de uma anomalia de inspeção predial: constatação, diagnóstico, hipótese de causa, recomendação, e a prioridade e a origem definidas pelo engenheiro" },
   },
   {
@@ -71,47 +71,16 @@ const RESPONSABILIDADE = [
 ];
 
 /**
- * Recursos por plano.
- *
- * Corrigido em relação à referência de design, que listava no Perito
- * "Classificação de criticidade" e "Referência normativa (NBR)":
- *  - a classificação de risco está disponível em TODOS os planos desde que
- *    deixou de ser sugerida pela IA — é ato do responsável técnico, não
- *    recurso pago;
- *  - o campo de norma por anomalia foi retirado do formulário e do documento.
- * O que de fato distingue o Perito hoje é a hipótese/causa provável (só na
- * inspeção predial e no laudo de patologias), DOCX e o modelo de linguagem
- * premium.
+ * Cartões da oferta (docs/nova-oferta.md, 12/2026): teste, avulso e Perito.
+ * Preço, nota e recursos vêm de lib/planos.ts — os mesmos de /planos.
  */
-const PLANOS = [
-  {
-    nome: "Gratuito",
-    preco: "R$0",
-    periodo: "",
-    destaque: false,
-    recursos: RECURSOS_PLANO[0],
-    cta: "Começar grátis",
-    href: "/sign-up",
-  },
-  {
-    nome: "Profissional",
-    preco: "R$49",
-    periodo: "/mês",
-    destaque: true,
-    recursos: RECURSOS_PLANO[1],
-    cta: "Assinar Profissional",
-    href: "/planos",
-  },
-  {
-    nome: "Perito",
-    preco: "R$99",
-    periodo: "/mês",
-    destaque: false,
-    recursos: RECURSOS_PLANO[2],
-    cta: "Assinar Perito",
-    href: "/planos",
-  },
-];
+const PLANOS = CARTOES.map((c, i) => ({
+  ...c,
+  destaque: c.id === "PERITO",
+  recursos: RECURSOS_PLANO[i],
+  cta: c.id === "TESTE" ? "Começar o teste grátis" : c.id === "AVULSO" ? "Comprar laudo avulso" : "Assinar Perito",
+  href: c.id === "TESTE" ? "/sign-up" : "/planos",
+}));
 
 const FAQ = [
   {
@@ -120,7 +89,7 @@ const FAQ = [
   },
   {
     q: "O laudo é gerado por inteligência artificial?",
-    a: "Não. Você descreve o que observou em campo — ou envia a foto, no plano Perito; a ferramenta eleva a redação técnica e organiza o documento. A classificação — prioridade na inspeção predial, grau de risco no laudo de patologias — é sempre sua; a assistência automática não classifica risco nem prioridade. Cada item é revisado e aprovado por você antes de entrar no laudo.",
+    a: "Não. Você descreve o que observou em campo — ou envia a foto; a ferramenta eleva a redação técnica e organiza o documento. A classificação — prioridade na inspeção predial, grau de risco no laudo de patologias — é sempre sua; a assistência automática não classifica risco nem prioridade. Cada item é revisado e aprovado por você antes de entrar no laudo.",
   },
   {
     q: "De quem é a responsabilidade técnica pelo documento?",
@@ -136,7 +105,7 @@ const FAQ = [
   },
   {
     q: "Posso usar em um escritório com vários engenheiros?",
-    a: "Sim. Cada engenheiro usa a própria conta e assina com o seu registro; no plano Profissional, o laudo pode sair em nome da empresa (razão social e CNPJ).",
+    a: "Sim. Cada engenheiro usa a própria conta e assina com o seu registro; o laudo pode sair em nome da empresa (razão social e CNPJ).",
   },
 ];
 
@@ -160,9 +129,11 @@ const jsonLd = {
       description:
         "Ferramenta para engenheiros civis, arquitetos e peritos criarem laudos técnicos profissionais em minutos e exportarem PDFs prontos para assinar.",
       offers: [
-        { "@type": "Offer", name: "Gratuito", price: "0", priceCurrency: "BRL" },
-        { "@type": "Offer", name: "Profissional", price: "49", priceCurrency: "BRL" },
-        { "@type": "Offer", name: "Perito", price: "99", priceCurrency: "BRL" },
+        { "@type": "Offer", name: "Teste grátis (1 laudo)", price: "0", priceCurrency: "BRL" },
+        { "@type": "Offer", name: "Laudo avulso", price: String(PRECOS.avulso), priceCurrency: "BRL" },
+        { "@type": "Offer", name: "Pacote de 3 laudos", price: String(PRECOS.pacote3), priceCurrency: "BRL" },
+        { "@type": "Offer", name: "Perito (mensal)", price: String(PRECOS.peritoMensal), priceCurrency: "BRL" },
+        { "@type": "Offer", name: "Perito (anual)", price: String(PRECOS.peritoAnual), priceCurrency: "BRL" },
       ],
     },
     {
@@ -437,7 +408,7 @@ export default function LandingPage() {
               Planos
             </h2>
             <p className="max-w-[36ch] text-[15px] text-cinza-700 lg:text-right">
-              Comece grátis. Faça upgrade quando precisar.
+              Teste grátis com um laudo real. Depois, pague por laudo ou assine o Perito.
             </p>
           </div>
           <div className="grid gap-[22px] lg:grid-cols-3">
@@ -449,13 +420,14 @@ export default function LandingPage() {
                       {p.nome}
                     </p>
                     <span className="border border-papel/50 px-2.5 py-1 font-display text-[11px] uppercase tracking-[0.14em] text-papel">
-                      Mais popular
+                      Mais completo
                     </span>
                   </div>
                   <p className="font-display text-[48px] font-semibold leading-[1.1] text-papel">
                     {p.preco}
                     <span className="ml-1 text-[16px] font-normal text-aco-300">{p.periodo}</span>
                   </p>
+                  <p className="-mt-3 text-[13px] text-aco-300">{p.nota}</p>
                   <p className="-mt-2 text-[14px] leading-snug text-papel/80">{PARA_QUEM[idx]}</p>
                   {DESTAQUE_PLANO[idx] && (
                     <p className="border-l-4 border-l-aco-300 bg-papel/10 px-3.5 py-3 text-[14px] font-medium leading-snug text-papel">
@@ -490,6 +462,7 @@ export default function LandingPage() {
                     {p.preco}
                     <span className="ml-1 text-[16px] font-normal text-cinza-600">{p.periodo}</span>
                   </p>
+                  <p className="-mt-3 text-[13px] text-cinza-600">{p.nota}</p>
                   <p className="-mt-2 text-[14px] leading-snug text-cinza-700">{PARA_QUEM[idx]}</p>
                   {DESTAQUE_PLANO[idx] && (
                     <p className="border-l-4 border-l-aco bg-aco-100 px-3.5 py-3 text-[14px] font-medium leading-snug text-aco-900">
@@ -516,7 +489,7 @@ export default function LandingPage() {
           </div>
 
           <h3 className="mb-4 mt-14 font-display text-[25px] font-semibold text-tinta lg:text-[30px]">
-            O que cada plano faz
+            O que cada opção inclui
           </h3>
           <TabelaPlanos />
         </div>
@@ -559,7 +532,7 @@ export default function LandingPage() {
           className="flex flex-wrap items-end justify-between gap-8 px-8 py-12 lg:px-12 lg:py-14"
         >
           <div>
-            <p className="kicker mb-4 text-aco-700">Comece pelo plano gratuito</p>
+            <p className="kicker mb-4 text-aco-700">Comece pelo teste grátis</p>
             <h2 className="font-display text-[36px] font-semibold tracking-[-0.02em] text-tinta lg:text-[52px]">
               Seu próximo laudo
               <br />

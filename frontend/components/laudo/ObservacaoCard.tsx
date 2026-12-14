@@ -268,7 +268,7 @@ export function ObservacaoCard({
                 <p className="mt-1.5 text-[14px] leading-snug text-cinza-800">
                   {lePelaFoto
                     ? `Envie a foto da anomalia: o Vistorin lê a imagem e preenche a ficha — título, local, sistema e constatação${perfil.analiseCausal ? ", e também diagnóstico, hipótese de causa e recomendação" : ""}. Você revisa e classifica.`
-                    : "Anexe a foto da anomalia e escreva a anotação de campo abaixo. No plano Perito, a ficha é preenchida a partir da foto."}
+                    : "Anexe a foto da anomalia e escreva a anotação de campo abaixo. No Perito e no laudo avulso, a ficha é preenchida a partir da foto."}
                 </p>
                 <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-2">
                   {lePelaFoto ? (
@@ -290,7 +290,7 @@ export function ObservacaoCard({
                         Adicionar foto
                       </Button>
                       <LinkPlanos className="font-display text-[12px] font-semibold uppercase tracking-[0.1em] text-aco hover:text-aco-700">
-                        Preencher pela foto no plano Perito →
+                        Preencher pela foto: Perito ou avulso →
                       </LinkPlanos>
                     </>
                   )}
@@ -462,7 +462,7 @@ export function ObservacaoCard({
                           {gerandoLegenda ? "Gerando…" : "Gerar legenda"}
                         </button>
                       ) : (
-                        <SeloPlano planoNecessario="PROFISSIONAL" texto="Legenda automática · plano Profissional" />
+                        <SeloPlano planoNecessario="PROFISSIONAL" texto="Legenda automática · Perito ou avulso" />
                       )
                     }
                   >
@@ -579,7 +579,7 @@ export function ObservacaoCard({
                 }
                 title={
                   semCotaRedacao
-                    ? `Seu plano permite ${cotaRedacao} redações automáticas por laudo`
+                    ? `Este laudo permite ${cotaRedacao} redações automáticas`
                     : temPlano(plano, "PERITO") && fotos.length > 0
                       ? "Redige lendo o texto e as fotos"
                       : undefined
@@ -606,7 +606,7 @@ export function ObservacaoCard({
                   </Button>
                 ) : (
                   <LinkPlanos
-                    title="Disponível no plano Perito"
+                    title="Disponível no Perito e no laudo avulso"
                     className="inline-flex h-10 items-center gap-2 border border-estado-plano/50 bg-estado-plano/[0.08] px-3 font-display text-[14px] font-semibold tracking-[0.04em] text-aco-900 hover:bg-estado-plano/20"
                   >
                     <ScanEye className="h-4 w-4" strokeWidth={1.5} />
@@ -644,7 +644,7 @@ export function ObservacaoCard({
                   </>
                 )}
                 <LinkPlanos className="font-display text-[11px] uppercase tracking-[0.12em] text-aco hover:text-aco-700">
-                  Obtenha mais com o plano Profissional →
+                  Redação sem limite no Perito ou no laudo avulso →
                 </LinkPlanos>
               </p>
             )}
@@ -768,7 +768,7 @@ export function ObservacaoCard({
                   <p className="flex flex-wrap items-center gap-2 text-[14px] text-cinza-700">
                     Responda a estas perguntas no próprio texto acima, ou
                     <LinkPlanos className="font-display text-[11px] uppercase tracking-[0.12em] text-aco hover:text-aco-700">
-                      reescreva automaticamente com o plano Perito →
+                      reescreva automaticamente no Perito ou no laudo avulso →
                     </LinkPlanos>
                   </p>
                 )}

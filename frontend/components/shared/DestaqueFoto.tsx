@@ -87,7 +87,7 @@ export function DestaqueFoto() {
               <ArrowRight className="h-4 w-4" />
             </Link>
             <span className="text-[14px] text-cinza-700">
-              Até {LIMITE_ANALISES_FOTO} fotos lidas por mês. A classificação é sempre sua.
+              Até {LIMITE_ANALISES_FOTO} fotos lidas por mês no Perito; também no laudo avulso e no teste grátis. A classificação é sempre sua.
             </span>
           </div>
         </div>

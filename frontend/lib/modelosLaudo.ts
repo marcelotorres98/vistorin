@@ -875,7 +875,7 @@ export const MODELOS: ModeloLaudo[] = [
       },
       {
         p: "O Vistorin legenda as fotos automaticamente?",
-        r: "Nos planos Profissional e Perito, a assistência sugere a legenda técnica de cada foto. Você revisa e ajusta antes de emitir.",
+        r: "Sim: no Perito, no laudo avulso e no teste grátis, a assistência sugere a legenda técnica de cada foto. Você revisa e ajusta antes de emitir.",
       },
     ],
   },
@@ -1023,7 +1023,7 @@ export const MODELOS: ModeloLaudo[] = [
       },
       {
         p: "Em quais planos o Laudo Pericial está disponível?",
-        r: "Nos planos Profissional e Perito.",
+        r: "No Perito e no laudo avulso. Dá para testar grátis com um laudo completo, com prévia do PDF.",
       },
       {
         p: "O laudo pericial precisa de ART ou RRT?",

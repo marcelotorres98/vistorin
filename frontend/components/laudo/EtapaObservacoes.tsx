@@ -28,6 +28,8 @@ interface Props {
   laudoId: string | null;
   conclusaoInicial?: string;
   onChange: (obs: ObservacaoItem[]) => void;
+  /** Cota de leitura de foto: do mês (assinatura) ou do laudo (teste e avulso). */
+  escopoFotos?: "mes" | "laudo";
 }
 
 /**
@@ -92,7 +94,11 @@ export function EtapaObservacoes({
   laudoId,
   conclusaoInicial,
   onChange,
+  escopoFotos = "mes",
 }: Props) {
+  // Cota de leitura de foto: do mês (assinatura) ou do próprio laudo (teste e avulso).
+  const periodoFotos = escopoFotos === "laudo" ? "neste laudo" : "este mês";
+  const fimFotos = escopoFotos === "laudo" ? "As leituras de foto deste laudo acabaram" : "As análises de foto do mês acabaram";
   const api = useApi();
   const { uploadFotoVistoria } = useUpload();
   // Rótulo dos itens e o que eles contêm, conforme o tipo de laudo.
@@ -339,10 +345,10 @@ export function EtapaObservacoes({
   function avisoFotos(r: RespostaRedacao): string {
     if (r.fotosLidas) {
       return r.analisesRestantes != null
-        ? ` Fotos lidas; restam ${r.analisesRestantes} análises de foto este mês.`
+        ? ` Fotos lidas; restam ${r.analisesRestantes} análises de foto ${periodoFotos}.`
         : " Fotos lidas.";
     }
-    if (r.fotosIgnoradas === "cota") return " As análises de foto do mês acabaram: redigida só pelo texto.";
+    if (r.fotosIgnoradas === "cota") return ` ${fimFotos}: redigida só pelo texto.`;
     return "";
   }
 
@@ -428,8 +434,8 @@ export function EtapaObservacoes({
       perguntas ? `${perguntas} pergunta(s) para deixar o laudo mais preciso` : null,
     ].filter(Boolean);
     const extras = [
-      semCotaFoto ? "As análises de foto do mês acabaram; as demais foram redigidas só pelo texto." : null,
-      restantes != null && fotosLidas ? `Restam ${restantes} análises de foto este mês.` : null,
+      semCotaFoto ? `${fimFotos}; as demais foram redigidas só pelo texto.` : null,
+      restantes != null && fotosLidas ? `Restam ${restantes} análises de foto ${periodoFotos}.` : null,
     ].filter(Boolean);
 
     if (falhas) {
@@ -550,6 +556,8 @@ export function EtapaObservacoes({
         informacoes_faltantes: string[];
         analisesRestantes?: number;
       }>("/api/ia/analisar-imagem", {
+        // O acesso e a cota de fotos são do laudo (teste e avulso).
+        laudoId: laudoId ?? undefined,
         imagemUrl: alvo.url,
         tipoLaudo: template.nome,
         contexto: {
@@ -603,7 +611,7 @@ export function EtapaObservacoes({
       );
       await persistirArray(arr);
       const restantes =
-        r.analisesRestantes != null ? ` Restam ${r.analisesRestantes} análises este mês.` : "";
+        r.analisesRestantes != null ? ` Restam ${r.analisesRestantes} análises ${periodoFotos}.` : "";
       toast.success(
         mantidos
           ? `Campos vazios preenchidos pela foto; o que você já tinha escrito foi mantido.${restantes}`
@@ -630,6 +638,7 @@ export function EtapaObservacoes({
 
     try {
       const { legenda } = await api.postRepetivel<{ legenda: string }>("/api/ia/legenda", {
+        laudoId: laudoId ?? undefined,
         imagemUrl: alvo.url,
         contexto: obs.textoEnriquecido || obs.texto,
         tipoLaudo: template.nome,
@@ -751,7 +760,7 @@ export function EtapaObservacoes({
               : `A redação parte do texto de cada ${item}. Com fotos, ela também as lê.`
             : `A redação parte do texto de cada ${item}.`}{" "}
           {!leFotos && observacoes.some((o) => fotosDe(o).length) && (
-            <LinkPlanos>No plano Perito, a redação também lê as fotos →</LinkPlanos>
+            <LinkPlanos>No Perito e no laudo avulso, a redação também lê as fotos →</LinkPlanos>
           )}
         </p>
       )}
@@ -919,7 +928,7 @@ export function EtapaObservacoes({
         descricao={`Parte ${concordar(perfil, "das", "dos")} ${itens} ${concordar(perfil, "registradas", "registrados")}. É a parte mais lida pelo solicitante.`}
         acoes={
           !temPlano(plano, "PROFISSIONAL") ? (
-            <SeloPlano planoNecessario="PROFISSIONAL" texto="Redigir conclusão · plano Profissional" />
+            <SeloPlano planoNecessario="PROFISSIONAL" texto="Redigir conclusão · Perito ou avulso" />
           ) : undefined
         }
       >

@@ -164,6 +164,8 @@ export interface LaudoDB {
   } | null;
   criadoEm: string;
   atualizadoEm: string;
+  /** O que este laudo permite (oferta de 12/2026): assinatura, teste ou avulso. */
+  acesso?: import("./oferta").AcessoLaudo;
   /**
    * Presente quando o laudo já foi emitido. O download serve o documento
    * congelado; `divergeDoAtual` diz se o perito editou depois disso.

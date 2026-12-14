@@ -13,7 +13,9 @@ import { BASE_SUPORTE } from "../suporte/base.js";
 /** Chat de suporte: base, prompt estável e proteções de entrada e saída. */
 
 test("a base traz os planos, os tipos de laudo e o contato da equipe", () => {
-  assert.ok(BASE_SUPORTE.includes("## Profissional (R$ 49/mês)"));
+  assert.ok(BASE_SUPORTE.includes("## Laudo avulso (R$ 89 por laudo"));
+  assert.ok(BASE_SUPORTE.includes("## Perito (R$ 129/mês ou R$ 1.188/ano"));
+  assert.ok(!BASE_SUPORTE.includes("R$ 49"));
   assert.ok(BASE_SUPORTE.includes("Preencher pela foto: sim, até 300 por mês"));
   assert.ok(BASE_SUPORTE.includes("Vistoria Cautelar"));
   assert.ok(!BASE_SUPORTE.includes("ENTREGA_IMOVEL"));

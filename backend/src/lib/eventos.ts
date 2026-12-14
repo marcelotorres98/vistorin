@@ -21,7 +21,16 @@ export type AcaoLaudo =
   /** Tipo fora do plano (403). */
   | "fora_do_plano"
   /** Falha ao gerar ou servir o arquivo (500/503). */
-  | "falha_exportacao";
+  | "falha_exportacao"
+  /** Oferta de 12/2026 (docs/nova-oferta.md). */
+  | "teste_iniciado"
+  | "previa_gerada"
+  | "credito_usado"
+  | "credito_devolvido"
+  /** Laudo de teste (ou aguardando) liberado por crédito. */
+  | "desbloqueado"
+  /** Tentou emitir, revisar ou usar a IA sem acesso no laudo. */
+  | "aguardando_liberacao";
 
 export interface EventoLaudo {
   usuarioId: string;

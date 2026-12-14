@@ -4,6 +4,7 @@ import { comUsuario } from "../middleware/auth.js";
 import { limitarUso, TETOS } from "../middleware/limiteUso.js";
 import { guardarPdf, storageConfigurado, apagarArquivo } from "../lib/armazenamentoPdf.js";
 import { ERRO_PERICIAL_PLANO, ehAnexo, tipoNoPlano } from "../lib/pericial.js";
+import { acessoDoLaudo } from "../lib/acesso.js";
 import {
   caminhoDoLaudo,
   LIMITE_ANEXO_MB,
@@ -30,7 +31,7 @@ const MB = 1024 * 1024;
 async function laudoDoUsuario(laudoId: string, usuarioId: string) {
   return prisma.laudo.findFirst({
     where: { id: laudoId, usuarioId },
-    select: { id: true, tipo: true, observacoes: true },
+    select: { id: true, tipo: true, observacoes: true, liberacao: true, primeiraEmissaoEm: true, analisesImagem: true },
   });
 }
 
@@ -44,7 +45,7 @@ anexosRouter.post(
     const laudo = await laudoDoUsuario(req.params.laudoId, usuario.id);
     if (!laudo) return res.status(404).json({ erro: "Laudo não encontrado" });
     if (laudo.tipo !== "LAUDO_PERICIAL") return res.status(400).json({ erro: "Documentos em PDF são anexos do Laudo Pericial." });
-    if (!tipoNoPlano(laudo.tipo, usuario.plano)) return res.status(403).json({ erro: ERRO_PERICIAL_PLANO });
+    if (!tipoNoPlano(laudo.tipo, acessoDoLaudo(usuario, laudo).plano)) return res.status(403).json({ erro: ERRO_PERICIAL_PLANO });
 
     const buf = Buffer.isBuffer(req.body) ? req.body : null;
     if (!buf?.length) return res.status(400).json({ erro: "Envie o arquivo em PDF." });

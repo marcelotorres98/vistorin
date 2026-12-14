@@ -729,8 +729,18 @@ function identidadeDoLaudo(laudo: LaudoCompleto, plano: Plano): Identidade | nul
   return identidadeDoPdf(laudo.usuario, versaoDoLayout(laudo) >= VERSAO_IDENTIDADE_PDF && RANK[plano] >= RANK.PROFISSIONAL);
 }
 
-export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | null): string {
-  const html = montarHTMLBase(laudo, plano, mapa);
+/** Opções de renderização que não fazem parte do laudo. */
+export interface OpcoesRender {
+  /**
+   * Prévia do laudo de teste (docs/nova-oferta.md): o documento completo, com
+   * a marca "PRÉVIA" em todas as páginas. Não é emissão — nada é congelado
+   * nem guardado — e não tem validade.
+   */
+  previa?: boolean;
+}
+
+export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | null, opcoes: OpcoesRender = {}): string {
+  const html = montarHTMLBase(laudo, plano, mapa, opcoes);
   // A cor da marca substitui o azul-marinho do documento (faixas de título,
   // cabeçalhos de tabela, fio do cabeçalho). Só ele: as cores de estado
   // (prioridade, grau de risco) não mudam.
@@ -738,7 +748,7 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
   return id && id.cor !== COR_PADRAO ? html.split(COR_PADRAO).join(id.cor) : html;
 }
 
-function montarHTMLBase(laudo: LaudoCompleto, plano: Plano, mapa: string | null): string {
+function montarHTMLBase(laudo: LaudoCompleto, plano: Plano, mapa: string | null, opcoes: OpcoesRender = {}): string {
   const versao = versaoDoLayout(laudo);
   const identidade = identidadeDoLaudo(laudo, plano);
   const perfil = perfilParaRender(laudo.tipo, versao);
@@ -755,7 +765,8 @@ function montarHTMLBase(laudo: LaudoCompleto, plano: Plano, mapa: string | null)
   const observacoes = pericial ? todosItens.filter((o) => !ehAnexo(o)) : todosItens;
   const anexosFoto = pericial ? todosItens.filter(ehAnexo) : [];
   const respostas = (laudo.respostasTemplate as Record<string, unknown> | null) ?? null;
-  const marcaDagua = plano === "GRATUITO";
+  const previa = Boolean(opcoes.previa);
+  const marcaDagua = plano === "GRATUITO" && !previa;
   const { empresa } = emitente(laudo.usuario, plano);
 
   // Índice global de figuras. Cada anomalia recebe o número da PRIMEIRA foto;
@@ -1482,6 +1493,21 @@ function montarHTMLBase(laudo: LaudoCompleto, plano: Plano, mapa: string | null)
    * A versão anterior estava a 8% de opacidade — 1,12:1 de contraste sobre
    * branco, invisível na tela e ausente em impressão P&B.
    */
+  /*
+   * Prévia do laudo de teste: a marca é AVISO, não atribuição — o documento
+   * não tem validade até o laudo ser desbloqueado. Mais forte que a do plano
+   * gratuito, para não ser confundida com um laudo emitido.
+   */
+  body.com-previa {
+    background-image: url("data:image/svg+xml;utf8,\
+<svg xmlns='http://www.w3.org/2000/svg' width='460' height='320'>\
+<text x='230' y='160' font-family='Helvetica,Arial,sans-serif' font-size='54' font-weight='bold' \
+letter-spacing='8' fill='%23b91c1c' fill-opacity='0.16' text-anchor='middle' \
+transform='rotate(-32 230 160)'>PR%C3%89VIA</text></svg>");
+    background-repeat: repeat;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
   body.com-marca {
     background-image: url("data:image/svg+xml;utf8,\
 <svg xmlns='http://www.w3.org/2000/svg' width='420' height='300'>\
@@ -1626,7 +1652,7 @@ transform='rotate(-32 210 150)'>VISTORIN</text></svg>");
   ul.lista-limitacoes li { margin-bottom: 6px; text-align: justify; }
 </style>
 </head>
-<body class="${marcaDagua ? "com-marca" : ""}">
+<body class="${previa ? "com-previa" : marcaDagua ? "com-marca" : ""}">
   ${marcaDagua ? `<div class="wm">VISTORIN</div>` : ""}
 
   <header>
@@ -1758,9 +1784,11 @@ ${ip2025Ident(laudo, versao)}${pericialIdent(laudo)}
   ${
     // Atribuição ao final do documento, no plano gratuito. Fica depois da
     // assinatura para não se confundir com a responsabilidade técnica.
-    marcaDagua
-      ? `<div class="atribuicao">Documento elaborado com o Vistorin · vistorin.com.br</div>`
-      : ""
+    previa
+      ? `<div class="atribuicao">Prévia sem validade, gerada no Vistorin. Para emitir o laudo, desbloqueie-o em vistorin.com.br.</div>`
+      : marcaDagua
+        ? `<div class="atribuicao">Documento elaborado com o Vistorin · vistorin.com.br</div>`
+        : ""
   }
 </body>
 </html>`;
@@ -1787,7 +1815,7 @@ function cabecalhoTemplate(laudo: LaudoCompleto): string {
     </div>`;
 }
 
-function rodapeTemplate(laudo: LaudoCompleto, marcaDagua: boolean, identidade: Identidade | null = null): string {
+function rodapeTemplate(laudo: LaudoCompleto, marcaDagua: boolean, identidade: Identidade | null = null, previa = false): string {
   // v15, Profissional+: o rodapé leva o nome do escritório e o primeiro
   // contato, em vez do registro (que já está na identificação e na assinatura).
   const doEscritorio =
@@ -1802,7 +1830,9 @@ function rodapeTemplate(laudo: LaudoCompleto, marcaDagua: boolean, identidade: I
     .join(" · ");
   // No plano gratuito a atribuição acompanha todas as páginas, ao centro,
   // entre o responsável e a paginação.
-  const centro = marcaDagua
+  const centro = previa
+    ? `<span style="white-space:nowrap;color:#b91c1c;font-weight:bold;">PRÉVIA SEM VALIDADE</span>`
+    : marcaDagua
     ? `<span style="white-space:nowrap;opacity:.85;">Elaborado com Vistorin · vistorin.com.br</span>`
     : `<span></span>`;
   return `<div style="box-sizing:border-box;width:100%;font-family:Helvetica,Arial,sans-serif;
@@ -1824,7 +1854,7 @@ export class FotosIndisponiveis extends Error {
   }
 }
 
-export async function gerarPDF(laudo: LaudoCompleto, plano: Plano): Promise<Buffer> {
+export async function gerarPDF(laudo: LaudoCompleto, plano: Plano, opcoes: OpcoesRender = {}): Promise<Buffer> {
   // O croqui da cautelar é item mínimo do laudo (IBAPE/SP 2025, 7-g): sai em
   // todos os planos — o plano limita a assistência, nunca o documento. O mapa
   // simples de localização continua a partir do Profissional.
@@ -1839,13 +1869,13 @@ export async function gerarPDF(laudo: LaudoCompleto, plano: Plano): Promise<Buff
       ? await mapaBase64(laudo.latitude!, laudo.longitude!, obra)
       : null;
 
-  const html = montarHTML(laudo, plano, mapa);
+  const html = montarHTML(laudo, plano, mapa, opcoes);
   // Laudo pericial: documentos em PDF dos anexos entram no fim, depois da
   // assinatura (lib/anexosPdf.ts). Dentro da fila: juntar também pesa.
   const documentos =
     laudo.tipo === "LAUDO_PERICIAL" ? documentosDoLaudo(laudo.observacoes, String((laudo as { id?: unknown }).id ?? "")) : [];
   return filaChrome.executar(async () => {
-    const pdf = await renderizarPdf(laudo, plano, html);
+    const pdf = await renderizarPdf(laudo, plano, html, Boolean(opcoes.previa));
     return documentos.length ? juntarDocumentos(pdf, numeroExibido(laudo), documentos, lerPdf) : pdf;
   });
 }
@@ -1859,7 +1889,7 @@ const filaChrome = criarFilaUnica();
  */
 const TEMPO_MAX_RENDER_MS = 90_000;
 
-async function renderizarPdf(laudo: LaudoCompleto, plano: Plano, html: string): Promise<Buffer> {
+async function renderizarPdf(laudo: LaudoCompleto, plano: Plano, html: string, previa = false): Promise<Buffer> {
   const browser = await puppeteer.launch({
     headless: true,
     args: [
@@ -1926,7 +1956,7 @@ async function renderizarPdf(laudo: LaudoCompleto, plano: Plano, html: string): 
       ? {
           displayHeaderFooter: true,
           headerTemplate: cabecalhoTemplate(laudo),
-          footerTemplate: rodapeTemplate(laudo, plano === "GRATUITO", identidadeDoLaudo(laudo, plano)),
+          footerTemplate: rodapeTemplate(laudo, plano === "GRATUITO" && !previa, identidadeDoLaudo(laudo, plano), previa),
         }
       : {};
 

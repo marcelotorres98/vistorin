@@ -4,7 +4,6 @@ import { Prisma, TipoLaudo } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { ERRO_PERICIAL_PLANO, tipoNoPlano } from "../lib/pericial.js";
 import { comUsuario } from "../middleware/auth.js";
-import { temCotaDeLaudos } from "../middleware/plano.js";
 import { CRITICIDADES, prazoRecomendado } from "../lib/criticidade.js";
 import { constatacoesDocumentais } from "../lib/constatacoesDocumentais.js";
 import { limitacoesPadrao } from "../lib/limitacoes.js";
@@ -15,6 +14,20 @@ import { NATUREZAS, ORIGENS } from "../lib/classificacao.js";
 import { apagarPdfsDoLaudo, storageConfigurado } from "../lib/armazenamentoPdf.js";
 import { apagarImagens, configCloudinary, idsReferenciados } from "../lib/cloudinaryAdmin.js";
 import { registrarEvento } from "../lib/eventos.js";
+import {
+  acessoDoLaudo,
+  acessoParaCliente,
+  liberacaoParaNovoLaudo,
+  planoParaNovoLaudo,
+  podeLiberarComCredito,
+} from "../lib/acesso.js";
+import { devolverCredito, liberarLaudoComCredito, resumoCreditos, usarCredito } from "../lib/creditos.js";
+
+/** Criação recusada dentro da transação (crédito ou teste já consumidos). */
+class SemLiberacao extends Error {}
+
+const ERRO_SEM_LIBERACAO =
+  "Você já usou o laudo de teste. Para criar um novo laudo, compre um laudo avulso ou assine o Perito.";
 
 /**
  * Laudo excluído: apaga o PDF guardado e as fotos que só ele usava.
@@ -98,6 +111,8 @@ const dadosGeraisSchema = z.object({
 const criarLaudoSchema = dadosGeraisSchema.extend({
   tipo: z.nativeEnum(TipoLaudo),
   respostasTemplate: z.record(z.string(), z.any()).optional(),
+  /** Sem assinatura, com teste e crédito disponíveis: qual usar. */
+  liberacao: z.enum(["TESTE", "AVULSO"]).optional(),
 });
 
 /**
@@ -197,55 +212,86 @@ laudosRouter.post("/", async (req, res) => {
   }
 
   const usuario = req.usuario!;
-  if (!temCotaDeLaudos(usuario)) {
-    return res.status(403).json({ erro: "Limite de laudos do mês atingido", plano: usuario.plano });
+
+  // Oferta de 12/2026: sem assinatura, o laudo nasce como teste (uma vez por
+  // conta) ou consome um crédito avulso (docs/nova-oferta.md).
+  const { disponiveis } = await resumoCreditos(usuario.id);
+  const liberacao = liberacaoParaNovoLaudo(usuario, disponiveis, parse.data.liberacao);
+  if (!liberacao) {
+    return res.status(402).json({ erro: ERRO_SEM_LIBERACAO, codigo: "SEM_CREDITO", plano: usuario.plano });
   }
-  if (!tipoNoPlano(parse.data.tipo, usuario.plano)) {
+  if (!tipoNoPlano(parse.data.tipo, planoParaNovoLaudo(liberacao, usuario))) {
     return res.status(403).json({ erro: ERRO_PERICIAL_PLANO, plano: usuario.plano });
   }
 
-  const { tipo, crea, nomeEngenheiro, respostasTemplate, ...dados } = parse.data;
+  const { tipo, crea, nomeEngenheiro, respostasTemplate, liberacao: _preferida, ...dados } = parse.data;
   await sincronizarPerfil(usuario.id, { crea, nomeEngenheiro });
 
   const numeroLaudo = await gerarNumeroLaudo(usuario.id, tipo);
-  const mesAtual = new Date().toISOString().slice(0, 7);
+  const agora = new Date();
+  const mesAtual = agora.toISOString().slice(0, 7);
 
-  const [laudo] = await prisma.$transaction([
-    prisma.laudo.create({
-      data: {
-        usuarioId: usuario.id,
-        tipo,
-        numeroLaudo,
-        cliente: dados.cliente,
-        cpfCnpj: dados.cpfCnpj,
-        endereco: dados.endereco,
-        latitude: dados.latitude,
-        longitude: dados.longitude,
-        imagemMapa: dados.imagemMapa,
-        dataVistoria: dados.dataVistoria,
-        respostasTemplate: respostasTemplate ?? Prisma.JsonNull,
-      },
-    }),
-    prisma.usuario.update({
-      where: { id: usuario.id },
-      data: {
-        laudosMes: usuario.mesReferencia === mesAtual ? { increment: 1 } : 1,
-        mesReferencia: mesAtual,
-      },
-    }),
-  ]);
+  let laudo;
+  try {
+    laudo = await prisma.$transaction(async (tx) => {
+      const criado = await tx.laudo.create({
+        data: {
+          usuarioId: usuario.id,
+          tipo,
+          numeroLaudo,
+          cliente: dados.cliente,
+          cpfCnpj: dados.cpfCnpj,
+          endereco: dados.endereco,
+          latitude: dados.latitude,
+          longitude: dados.longitude,
+          imagemMapa: dados.imagemMapa,
+          dataVistoria: dados.dataVistoria,
+          respostasTemplate: respostasTemplate ?? Prisma.JsonNull,
+          liberacao,
+        },
+      });
+      if (liberacao === "AVULSO" && !(await usarCredito(tx, usuario.id, criado.id, agora))) {
+        throw new SemLiberacao();
+      }
+      if (liberacao === "TESTE") {
+        // Condicionado a "ainda não usado": dois cliques não abrem dois testes.
+        const r = await tx.usuario.updateMany({
+          where: { id: usuario.id, testeUsadoEm: null },
+          data: { testeUsadoEm: agora },
+        });
+        if (r.count !== 1) throw new SemLiberacao();
+      }
+      await tx.usuario.update({
+        where: { id: usuario.id },
+        data: {
+          laudosMes: usuario.mesReferencia === mesAtual ? { increment: 1 } : 1,
+          mesReferencia: mesAtual,
+        },
+      });
+      return criado;
+    });
+  } catch (err) {
+    if (err instanceof SemLiberacao) {
+      return res.status(402).json({ erro: ERRO_SEM_LIBERACAO, codigo: "SEM_CREDITO", plano: usuario.plano });
+    }
+    throw err;
+  }
 
-  registrarEvento({ usuarioId: usuario.id, laudoId: laudo.id, numeroLaudo, tipo, plano: usuario.plano, acao: "criado" });
-  res.status(201).json(laudo);
+  const base = { usuarioId: usuario.id, laudoId: laudo.id, numeroLaudo, tipo, plano: usuario.plano };
+  registrarEvento({ ...base, acao: "criado", detalhe: { liberacao } });
+  if (liberacao === "TESTE") registrarEvento({ ...base, acao: "teste_iniciado" });
+  if (liberacao === "AVULSO") registrarEvento({ ...base, acao: "credito_usado" });
+  res.status(201).json({ ...laudo, acesso: acessoParaCliente(acessoDoLaudo(usuario, laudo)) });
 });
 
 // GET /api/laudos — lista os laudos do usuário
 laudosRouter.get("/", async (req, res) => {
+  const usuario = req.usuario!;
   const laudos = await prisma.laudo.findMany({
-    where: { usuarioId: req.usuario!.id },
+    where: { usuarioId: usuario.id },
     orderBy: { atualizadoEm: "desc" },
   });
-  res.json(laudos);
+  res.json(laudos.map((l) => ({ ...l, acesso: acessoParaCliente(acessoDoLaudo(usuario, l)) })));
 });
 
 // GET /api/laudos/:id
@@ -275,7 +321,39 @@ laudosRouter.get("/:id", async (req, res) => {
       }
     : null;
 
-  res.json({ ...laudo, emitido });
+  res.json({ ...laudo, emitido, acesso: acessoParaCliente(acessoDoLaudo(req.usuario!, laudo)) });
+});
+
+/**
+ * POST /api/laudos/:id/liberar — usa 1 crédito avulso neste laudo.
+ *
+ * Desbloqueia o laudo de teste (que só gerava prévia) sem perder nada do que
+ * foi preenchido, ou libera um laudo que aguardava liberação (assinatura
+ * encerrada). Idempotente: laudo já liberado responde com o acesso atual.
+ */
+laudosRouter.post("/:id/liberar", async (req, res) => {
+  const usuario = req.usuario!;
+  const laudo = await prisma.laudo.findFirst({ where: { id: req.params.id, usuarioId: usuario.id } });
+  if (!laudo) return res.status(404).json({ erro: "Laudo não encontrado" });
+
+  const acesso = acessoDoLaudo(usuario, laudo);
+  if (!podeLiberarComCredito(acesso)) {
+    return res.json({ acesso: acessoParaCliente(acesso) });
+  }
+
+  const r = await liberarLaudoComCredito(usuario.id, laudo.id);
+  if (r === "sem_credito") {
+    return res.status(402).json({
+      erro: "Você não tem créditos disponíveis. Compre um laudo avulso ou assine o Perito.",
+      codigo: "SEM_CREDITO",
+    });
+  }
+  const atualizado = { ...laudo, liberacao: "AVULSO" as const };
+  if (r === "ja_liberado") return res.json({ acesso: acessoParaCliente(acessoDoLaudo(usuario, atualizado)) });
+  const base = { usuarioId: usuario.id, laudoId: laudo.id, numeroLaudo: laudo.numeroLaudo, tipo: laudo.tipo, plano: usuario.plano };
+  registrarEvento({ ...base, acao: "credito_usado" });
+  registrarEvento({ ...base, acao: "desbloqueado", detalhe: { de: acesso.fonte } });
+  res.json({ acesso: acessoParaCliente(acessoDoLaudo(usuario, atualizado)) });
 });
 
 /**
@@ -329,12 +407,34 @@ laudosRouter.put("/:id", async (req, res) => {
 
   const existente = await prisma.laudo.findFirst({
     where: { id: req.params.id, usuarioId: req.usuario!.id },
-    select: { id: true, conteudoGerado: true },
+    select: {
+      id: true,
+      conteudoGerado: true,
+      endereco: true,
+      liberacao: true,
+      primeiraEmissaoEm: true,
+      analisesImagem: true,
+    },
   });
   if (!existente) return res.status(404).json({ erro: "Laudo não encontrado" });
 
   const { crea, nomeEngenheiro, respostasTemplate, observacoes, conteudoGerado, ...resto } =
     parse.data;
+
+  // Laudo avulso emitido: o crédito é de um imóvel. O endereço não muda (o
+  // resto do laudo, inclusive o solicitante, continua editável nas revisões).
+  if (acessoDoLaudo(req.usuario!, existente).enderecoTravado) {
+    if (resto.endereco !== undefined && resto.endereco.trim() !== existente.endereco.trim()) {
+      return res.status(409).json({
+        erro: "O endereço de um laudo avulso já emitido não pode ser alterado: o crédito vale para um imóvel. Para outro imóvel, crie um novo laudo.",
+        codigo: "ENDERECO_TRAVADO",
+      });
+    }
+    delete resto.endereco;
+    delete resto.latitude;
+    delete resto.longitude;
+    delete resto.imagemMapa;
+  }
   await sincronizarPerfil(req.usuario!.id, { crea, nomeEngenheiro });
 
   const laudo = await prisma.laudo.update({
@@ -363,12 +463,28 @@ laudosRouter.put("/:id", async (req, res) => {
 laudosRouter.delete("/:id", async (req, res) => {
   const existente = await prisma.laudo.findFirst({
     where: { id: req.params.id, usuarioId: req.usuario!.id },
-    select: { id: true, observacoes: true, conteudoGerado: true, respostasTemplate: true, numeroLaudo: true, tipo: true, status: true, criadoEm: true },
+    select: { id: true, observacoes: true, conteudoGerado: true, respostasTemplate: true, numeroLaudo: true, tipo: true, status: true, criadoEm: true, liberacao: true, primeiraEmissaoEm: true },
   });
   if (!existente) return res.status(404).json({ erro: "Laudo não encontrado" });
 
-  await prisma.laudo.delete({ where: { id: req.params.id } });
+  // Avulso excluído antes da primeira emissão: o crédito volta.
+  const devolve =
+    existente.liberacao === "AVULSO" && !existente.primeiraEmissaoEm && !emissaoDe(existente.conteudoGerado);
+  const devolvidos = await prisma.$transaction(async (tx) => {
+    await tx.laudo.delete({ where: { id: req.params.id } });
+    return devolve ? devolverCredito(tx, existente.id) : 0;
+  });
   res.status(204).send();
+  if (devolvidos) {
+    registrarEvento({
+      usuarioId: req.usuario!.id,
+      laudoId: existente.id,
+      numeroLaudo: existente.numeroLaudo,
+      tipo: existente.tipo,
+      plano: req.usuario!.plano,
+      acao: "credito_devolvido",
+    });
+  }
   registrarEvento({
     usuarioId: req.usuario!.id,
     laudoId: existente.id,

@@ -10,10 +10,15 @@ const RANK: Record<Plano, number> = {
   PERITO: 2,
 };
 
+/**
+ * Como o recurso bloqueado é oferecido. Desde a oferta de 12/2026 o
+ * Profissional não é vendido: tudo o que ele tinha vem no Perito e no laudo
+ * avulso (o teste também tem, mas só uma vez por conta).
+ */
 const ROTULO: Record<Plano, string> = {
   GRATUITO: "Gratuito",
-  PROFISSIONAL: "Profissional",
-  PERITO: "Perito",
+  PROFISSIONAL: "Perito ou avulso",
+  PERITO: "Perito ou avulso",
 };
 
 export function temPlano(atual: Plano, necessario: Plano): boolean {
@@ -67,7 +72,7 @@ export function SeloPlano({
 }) {
   return (
     <LinkPlanos
-      title={`Disponível no plano ${ROTULO[planoNecessario]}`}
+      title="Disponível no Perito e no laudo avulso"
       className={cn(
         "inline-flex items-center gap-1.5 border border-aco/40 bg-aco-100 px-2 py-0.5",
         "font-display text-[10px] uppercase leading-none tracking-[0.12em] text-aco-800",
@@ -76,7 +81,7 @@ export function SeloPlano({
       )}
     >
       <Sparkles className="h-3 w-3 shrink-0" strokeWidth={1.5} />
-      {texto ?? `Redação automática · plano ${ROTULO[planoNecessario]}`}
+      {texto ?? `Redação automática · ${ROTULO[planoNecessario]}`}
     </LinkPlanos>
   );
 }
@@ -103,11 +108,11 @@ export function PlanoGate({ planoNecessario, planoAtual, children, className }: 
       </div>
       <div className="absolute inset-0 flex items-center justify-center bg-papel/60">
         <LinkPlanos
-          title={`Disponível no plano ${ROTULO[planoNecessario]}`}
+          title="Disponível no Perito e no laudo avulso"
           className="inline-flex items-center gap-1.5 border border-aco bg-white px-3 py-1.5 font-display text-[11px] uppercase tracking-[0.12em] text-aco hover:bg-aco hover:text-papel"
         >
           <Lock className="h-3 w-3" />
-          Plano {ROTULO[planoNecessario]}
+          {ROTULO[planoNecessario]}
         </LinkPlanos>
       </div>
     </div>

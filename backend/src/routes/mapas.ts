@@ -3,16 +3,37 @@ import { z } from "zod";
 import axios from "axios";
 import { comUsuario } from "../middleware/auth.js";
 import { limitarUso, TETOS } from "../middleware/limiteUso.js";
-import { exigeRecurso } from "../middleware/plano.js";
+import type { NextFunction, Request, Response } from "express";
+import { prisma } from "../lib/prisma.js";
+import { planoPago } from "../lib/acesso.js";
+import { resumoCreditos } from "../lib/creditos.js";
 import { ZOOM_MAX, ZOOM_MIN } from "../lib/croqui.js";
 
 export const mapasRouter = Router();
 // A busca de endereço e o croqui da cautelar valem para todos os planos: o
 // croqui é item mínimo do laudo (IBAPE/SP 2025, 7-g) e o plano limita a
 // assistência, nunca o documento. Autocomplete e o mapa simples de
-// localização continuam a partir do Profissional.
+// localização são da assinatura, do teste e do laudo avulso.
 mapasRouter.use(comUsuario, limitarUso("mapas", TETOS.mapas));
-const mapaDoPlano = exigeRecurso("googleMaps");
+
+/**
+ * O mapa vale para quem assina e para quem tem (ou terá, ao criar o laudo) o
+ * teste ou um crédito avulso. A etapa 1 roda antes de o laudo existir, por isso
+ * a regra é da conta, não do laudo.
+ */
+async function mapaDoPlano(req: Request, res: Response, next: NextFunction) {
+  const u = req.usuario!;
+  if (planoPago(u) || !u.testeUsadoEm) return next();
+  const [creditos, liberado] = await Promise.all([
+    resumoCreditos(u.id),
+    prisma.laudo.findFirst({
+      where: { usuarioId: u.id, liberacao: { in: ["TESTE", "AVULSO"] } },
+      select: { id: true },
+    }),
+  ]);
+  if (creditos.disponiveis > 0 || liberado) return next();
+  res.status(403).json({ erro: "Recurso não disponível no seu plano", recurso: "googleMaps", plano: u.plano });
+}
 
 function mapsKey(): string {
   const key = process.env.GOOGLE_MAPS_API_KEY;

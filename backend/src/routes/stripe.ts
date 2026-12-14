@@ -3,12 +3,22 @@ import { z } from "zod";
 import type Stripe from "stripe";
 import { prisma } from "../lib/prisma.js";
 import { comUsuario } from "../middleware/auth.js";
-import { getStripe, priceIdDoPlano } from "../lib/stripe.js";
+import { getStripe } from "../lib/stripe.js";
 import {
   atualizacaoDoUsuario,
   idAssinaturaDaFatura,
   resumirAssinatura,
 } from "../lib/assinatura.js";
+import {
+  CREDITOS_DA_COMPRA,
+  precosStripe,
+  priceIdAssinatura,
+  priceIdCompra,
+  type Compra,
+} from "../lib/oferta.js";
+import { acessoDoLaudo, planoPago, podeLiberarComCredito } from "../lib/acesso.js";
+import { concederCreditos, liberarLaudoComCredito, revogarPorEstorno } from "../lib/creditos.js";
+import { registrarEvento } from "../lib/eventos.js";
 
 export const stripeRouter = Router();
 
@@ -16,29 +26,43 @@ const FRONTEND = () =>
   (process.env.FRONTEND_URL ?? "http://localhost:3000").replace(/\/+$/, "");
 
 // --- POST /api/stripe/create-checkout-session -------------------------------
-const checkoutSchema = z.object({ plano: z.enum(["PROFISSIONAL", "PERITO"]) });
+// Assinatura do Perito, mensal ou anual (docs/nova-oferta.md). O Profissional
+// saiu de venda em 12/2026; as assinaturas existentes seguem pelo webhook.
+const checkoutSchema = z.object({
+  plano: z.enum(["PROFISSIONAL", "PERITO"]).default("PERITO"),
+  ciclo: z.enum(["mensal", "anual"]).default("mensal"),
+});
 
 stripeRouter.post("/create-checkout-session", comUsuario, async (req, res) => {
-  const parse = checkoutSchema.safeParse(req.body);
+  const parse = checkoutSchema.safeParse(req.body ?? {});
   if (!parse.success) return res.status(400).json({ erro: "Plano inválido" });
+  if (parse.data.plano === "PROFISSIONAL") {
+    return res.status(410).json({ erro: "O plano Profissional não está mais à venda. Conheça o Perito e o laudo avulso." });
+  }
 
   const usuario = req.usuario!;
+  if (planoPago(usuario) && usuario.stripeSubscriptionId) {
+    return res.status(409).json({ erro: "Você já tem uma assinatura. Para mudar, use “Gerenciar assinatura”." });
+  }
+  const { ciclo } = parse.data;
+  const preco = priceIdAssinatura(ciclo, usuario.fundador);
+  if (!preco) return res.status(503).json({ erro: "Esta opção ainda não está disponível." });
+
   try {
     const stripe = getStripe();
+    const metadata = { usuarioId: usuario.id, plano: "PERITO", ciclo };
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
-      line_items: [{ price: priceIdDoPlano(parse.data.plano), quantity: 1 }],
-
+      line_items: [{ price: preco, quantity: 1 }],
       allow_promotion_codes: true,
-      
       ...(usuario.stripeCustomerId
         ? { customer: usuario.stripeCustomerId }
         : { customer_email: usuario.email }),
-      metadata: { usuarioId: usuario.id, plano: parse.data.plano },
-      subscription_data: { metadata: { usuarioId: usuario.id, plano: parse.data.plano } },
+      metadata,
+      subscription_data: { metadata },
       // plano e sessão vão na URL para a conversão de assinatura no Analytics.
-      success_url: `${FRONTEND()}/dashboard?upgrade=success&plano=${parse.data.plano}&sessao={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${FRONTEND()}/configuracoes`,
+      success_url: `${FRONTEND()}/dashboard?upgrade=success&plano=PERITO&ciclo=${ciclo}&sessao={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${FRONTEND()}/planos`,
     });
     res.json({ url: session.url });
   } catch (err) {
@@ -46,6 +70,120 @@ stripeRouter.post("/create-checkout-session", comUsuario, async (req, res) => {
     res.status(500).json({ erro: "Falha ao iniciar o checkout" });
   }
 });
+
+// --- POST /api/stripe/comprar -----------------------------------------------
+// Laudo avulso (1 crédito) ou pacote de 3. Pagamento único: cartão ou Pix,
+// conforme os métodos ativos no painel do Stripe. Com laudoId, o crédito é
+// aplicado nesse laudo assim que o pagamento é confirmado.
+const compraSchema = z.object({
+  compra: z.enum(["AVULSO", "PACOTE3"]),
+  laudoId: z.string().min(1).optional(),
+});
+
+stripeRouter.post("/comprar", comUsuario, async (req, res) => {
+  const parse = compraSchema.safeParse(req.body);
+  if (!parse.success) return res.status(400).json({ erro: "Compra inválida" });
+
+  const usuario = req.usuario!;
+  const { compra, laudoId } = parse.data;
+  const preco = priceIdCompra(compra);
+  if (!preco) return res.status(503).json({ erro: "Esta opção ainda não está disponível." });
+
+  if (laudoId) {
+    const laudo = await prisma.laudo.findFirst({ where: { id: laudoId, usuarioId: usuario.id }, select: { id: true } });
+    if (!laudo) return res.status(404).json({ erro: "Laudo não encontrado" });
+  }
+
+  const volta = laudoId ? `/laudo/${laudoId}/preview` : "/novo-laudo";
+  try {
+    const stripe = getStripe();
+    const metadata: Record<string, string> = { usuarioId: usuario.id, compra, ...(laudoId ? { laudoId } : {}) };
+    const session = await stripe.checkout.sessions.create({
+      mode: "payment",
+      line_items: [{ price: preco, quantity: 1 }],
+      allow_promotion_codes: true,
+      ...(usuario.stripeCustomerId
+        ? { customer: usuario.stripeCustomerId }
+        : { customer_email: usuario.email, customer_creation: "always" as const }),
+      metadata,
+      payment_intent_data: { metadata },
+      success_url: `${FRONTEND()}${volta}?compra=ok&item=${compra}&sessao={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${FRONTEND()}${volta}?compra=cancelada`,
+    });
+    res.json({ url: session.url });
+  } catch (err) {
+    console.error("Erro ao criar compra:", err);
+    res.status(500).json({ erro: "Falha ao iniciar a compra" });
+  }
+});
+
+// --- GET /api/stripe/compra/:sessao -----------------------------------------
+// A tela de volta do checkout consulta aqui até o pagamento confirmar (o Pix
+// pode levar alguns instantes). Se o webhook atrasou, concede daqui — a
+// concessão é idempotente, então não há crédito em dobro.
+stripeRouter.get("/compra/:sessao", comUsuario, async (req, res) => {
+  const usuario = req.usuario!;
+  try {
+    const stripe = getStripe();
+    const session = await stripe.checkout.sessions.retrieve(req.params.sessao);
+    if (session.mode !== "payment" || session.metadata?.usuarioId !== usuario.id) {
+      return res.status(404).json({ erro: "Compra não encontrada" });
+    }
+    if (session.payment_status === "paid") {
+      await concederDaSessao(session);
+      return res.json({ status: "pago" });
+    }
+    if (session.status === "expired") return res.json({ status: "expirado" });
+    res.json({ status: "pendente" });
+  } catch (err) {
+    console.error("Erro ao consultar compra:", err);
+    res.status(502).json({ erro: "Não foi possível consultar o pagamento agora." });
+  }
+});
+
+/**
+ * Compra paga → créditos (e, se veio de um laudo, o desbloqueio dele).
+ * Idempotente: pode ser chamada pelo webhook e pela consulta da tela.
+ */
+async function concederDaSessao(session: Stripe.Checkout.Session) {
+  const usuarioId = session.metadata?.usuarioId;
+  const compra = session.metadata?.compra as Compra | undefined;
+  if (!usuarioId || !compra || !(compra in CREDITOS_DA_COMPRA)) {
+    console.warn(`Sessão ${session.id} sem metadados de compra — ignorada.`);
+    return;
+  }
+  const usuario = await prisma.usuario.findUnique({ where: { id: usuarioId } });
+  if (!usuario) {
+    console.error(`Sessão ${session.id}: usuário ${usuarioId} não existe — créditos NÃO concedidos.`);
+    return;
+  }
+
+  const paymentIntent =
+    typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id ?? null;
+  const novos = await concederCreditos({
+    usuarioId,
+    compra,
+    stripeSessionId: session.id,
+    stripePaymentIntentId: paymentIntent,
+    valorTotalCentavos: session.amount_total,
+  });
+  const customer = typeof session.customer === "string" ? session.customer : session.customer?.id;
+  if (customer && !usuario.stripeCustomerId) {
+    await prisma.usuario.update({ where: { id: usuarioId }, data: { stripeCustomerId: customer } });
+  }
+  if (novos) console.log(`Compra ${session.id}: ${novos} crédito(s) concedido(s) ao usuário ${usuarioId}.`);
+
+  // Veio do botão "Desbloquear" de um laudo: aplica o crédito nele.
+  const laudoId = session.metadata?.laudoId;
+  if (!laudoId) return;
+  const laudo = await prisma.laudo.findFirst({ where: { id: laudoId, usuarioId } });
+  if (!laudo || !podeLiberarComCredito(acessoDoLaudo(usuario, laudo))) return;
+  const r = await liberarLaudoComCredito(usuarioId, laudoId);
+  if (r !== "ok") return;
+  const base = { usuarioId, laudoId, numeroLaudo: laudo.numeroLaudo, tipo: laudo.tipo, plano: usuario.plano };
+  registrarEvento({ ...base, acao: "credito_usado", detalhe: { compra } });
+  registrarEvento({ ...base, acao: "desbloqueado", detalhe: { compra } });
+}
 
 // --- GET /api/stripe/portal -------------------------------------------------
 stripeRouter.get("/portal", comUsuario, async (req, res) => {
@@ -80,9 +218,11 @@ stripeRouter.get("/portal", comUsuario, async (req, res) => {
 async function sincronizarAssinatura(stripe: Stripe, subId: string) {
   const sub = await stripe.subscriptions.retrieve(subId);
   const resumo = resumirAssinatura(sub);
+  const p = precosStripe();
   const precos = {
-    PROFISSIONAL: process.env.STRIPE_PRICE_PROFISSIONAL,
-    PERITO: process.env.STRIPE_PRICE_PERITO,
+    PROFISSIONAL: p.profissional,
+    // Fundadores (R$ 99), mensal e anual da oferta de 12/2026.
+    PERITO: [p.peritoFundador, p.peritoMensal, p.peritoAnual],
   };
 
   const dados = atualizacaoDoUsuario(resumo, precos);
@@ -124,8 +264,41 @@ export async function stripeWebhookHandler(req: Request, res: Response) {
 
   try {
     switch (event.type) {
+      // Compra avulsa. Com cartão, chega paga no "completed"; com Pix, o
+      // "completed" vem pendente e a confirmação chega depois, no
+      // "async_payment_succeeded".
+      case "checkout.session.async_payment_succeeded": {
+        const session = event.data.object as Stripe.Checkout.Session;
+        if (session.mode === "payment" && session.payment_status === "paid") await concederDaSessao(session);
+        break;
+      }
+      case "checkout.session.async_payment_failed": {
+        const session = event.data.object as Stripe.Checkout.Session;
+        console.warn(`Pagamento da compra ${session.id} não foi concluído (usuário ${session.metadata?.usuarioId ?? "?"}).`);
+        break;
+      }
+      // Estorno total de uma compra: os créditos ainda não usados são revogados.
+      case "charge.refunded": {
+        const charge = event.data.object as Stripe.Charge;
+        const pi = typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
+        if (!pi) break;
+        if (!charge.refunded) {
+          console.warn(`Estorno parcial em ${pi}: créditos mantidos — revisar à mão.`);
+          break;
+        }
+        const r = await revogarPorEstorno(pi);
+        if (r.revogados || r.jaUsados) {
+          console.log(`Estorno ${pi}: ${r.revogados} crédito(s) revogado(s); ${r.jaUsados} já usado(s) em laudo.`);
+        }
+        break;
+      }
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
+        if (session.mode === "payment") {
+          if (session.payment_status === "paid") await concederDaSessao(session);
+          else console.log(`Compra ${session.id} aguardando pagamento (${session.payment_status}).`);
+          break;
+        }
         const usuarioId = session.metadata?.usuarioId;
         const plano = session.metadata?.plano as "PROFISSIONAL" | "PERITO" | undefined;
         if (usuarioId && plano) {

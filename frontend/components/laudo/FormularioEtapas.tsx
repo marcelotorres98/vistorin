@@ -8,7 +8,11 @@ import type { LaudoDB, ObservacaoItem, Plano, Template } from "@/types/laudo";
 import { TIPO_PARA_ENUM } from "@/lib/templates";
 import { perfilDe, type PerfilLaudo } from "@/lib/modalidade";
 import { useApi } from "@/lib/useApi";
-import { usePerfil } from "@/lib/usePerfil";
+import { mensagemDoErro } from "@/lib/api";
+import { avisarPerfilAtualizado, usePerfil } from "@/lib/usePerfil";
+import type { AcessoLaudo, OfertaConta } from "@/types/oferta";
+import { OpcoesCompra } from "@/components/shared/OpcoesCompra";
+import { FOTOS_TESTE } from "@/lib/planos";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { EtapaDados, type DadosGeraisForm, type MapaForm } from "./EtapaDados";
@@ -48,10 +52,12 @@ interface PerfilResposta {
   nome?: string | null;
   crea?: string | null;
   plano: Plano;
+  oferta?: OfertaConta;
 }
 
 interface LaudoResposta {
   id: string;
+  acesso?: AcessoLaudo;
 }
 
 export function FormularioEtapas({
@@ -92,6 +98,10 @@ export function FormularioEtapas({
   const [laudoId, setLaudoId] = useState<string | null>(laudoInicial?.id ?? null);
   const [salvando, setSalvando] = useState(false);
   const [plano, setPlano] = useState<Plano>("GRATUITO");
+  /** O que este laudo permite — do laudo aberto ou da resposta da criação. */
+  const [acesso, setAcesso] = useState<AcessoLaudo | null>(laudoInicial?.acesso ?? null);
+  /** Sem assinatura, com teste e crédito: qual usar neste laudo. */
+  const [preferencia, setPreferencia] = useState<"TESTE" | "AVULSO">("AVULSO");
   const [mapa, setMapa] = useState<MapaForm>(() =>
     laudoInicial
       ? {
@@ -118,13 +128,25 @@ export function FormularioEtapas({
   }, [perfil]);
   useEffect(() => {
     if (!perfil) return;
-    setPlano(perfil.plano);
+    // O plano que vale é o do LAUDO (teste e avulso dão os recursos do Perito);
+    // antes de o laudo existir, o de como ele vai nascer.
+    setPlano(acesso?.plano ?? perfil.oferta?.planoNovoLaudo ?? perfil.plano);
     setDados((d) => ({
       ...d,
       nomeEngenheiro: d.nomeEngenheiro || perfil.nome || "",
       crea: d.crea || perfil.crea || "",
     }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [perfil]);
+  useEffect(() => {
+    if (acesso) setPlano(acesso.plano);
+  }, [acesso]);
+
+  const oferta = perfil?.oferta;
+  /** Como este laudo vai nascer (só antes de existir). */
+  const escolhe = !laudoId && Boolean(oferta?.testeDisponivel) && (oferta?.creditos.disponiveis ?? 0) > 0;
+  const nasceraComo = laudoId ? null : escolhe ? preferencia : oferta?.novoLaudo ?? null;
+  const semLiberacao = !laudoId && Boolean(oferta) && oferta?.novoLaudo === null;
 
   /**
    * Salvamento automático de verdade.
@@ -170,7 +192,7 @@ export function FormularioEtapas({
     } catch (err) {
       // Erro do próprio dado não melhora repetindo: avisa e para. Sessão
       // expirada (401), timeout (408) e limite (429) são passageiros e repetem.
-      if (err instanceof Error && /^API (400|404|413|422)\b/.test(err.message)) {
+      if (err instanceof Error && /^API (400|404|409|413|422)\b/.test(err.message)) {
         setAutosave("invalido");
         return;
       }
@@ -339,8 +361,12 @@ export function FormularioEtapas({
         const laudo = await api.post<LaudoResposta>("/api/laudos", {
           ...payloadBase,
           tipo: TIPO_PARA_ENUM[template.tipo],
+          ...(escolhe ? { liberacao: preferencia } : {}),
         });
         setLaudoId(laudo.id);
+        if (laudo.acesso) setAcesso(laudo.acesso);
+        // Teste usado ou crédito consumido: o selo do topo muda.
+        if (laudo.acesso && laudo.acesso.fonte !== "ASSINATURA") avisarPerfilAtualizado();
         cancelarRetry();
         setAutosave("salvo");
         return laudo.id;
@@ -350,7 +376,7 @@ export function FormularioEtapas({
       setAutosave("salvo");
       return laudoId;
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Erro ao salvar rascunho.");
+      toast.error(mensagemDoErro(err) ?? (err instanceof Error ? err.message : "Erro ao salvar rascunho."));
       return null;
     }
   }
@@ -455,13 +481,54 @@ export function FormularioEtapas({
             : "Carregando o seu plano… Os recursos dele aparecem em instantes."}
         </p>
       )}
-      {pericial && !laudoInicial && perfil && plano === "GRATUITO" && (
-        <div className="border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-          O Laudo Pericial está disponível nos planos Profissional e Perito.{" "}
-          <a href="/planos" className="font-medium underline">
-            Conhecer os planos
-          </a>
+      {/* Oferta de 12/2026: como este laudo nasce (teste ou crédito), ou o
+          aviso de que é preciso comprar — antes de a pessoa preencher tudo. */}
+      {semLiberacao && (
+        <div className="space-y-3 border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          <p>
+            Você já usou o laudo de teste. Para criar um novo laudo, compre um laudo avulso (cartão ou
+            Pix) ou assine o Perito.
+          </p>
+          <OpcoesCompra oferta={oferta} />
         </div>
+      )}
+      {escolhe && (
+        <fieldset className="space-y-2 border border-fio bg-white p-4 text-sm">
+          <legend className="px-1 font-medium text-tinta">Como usar este laudo</legend>
+          <label className="vt-opt-row">
+            <input
+              type="radio"
+              name="liberacao"
+              className="vt-radio"
+              checked={preferencia === "AVULSO"}
+              onChange={() => setPreferencia("AVULSO")}
+            />
+            Usar 1 crédito ({oferta?.creditos.disponiveis} disponíveis): laudo completo, para emitir
+          </label>
+          <label className="vt-opt-row">
+            <input
+              type="radio"
+              name="liberacao"
+              className="vt-radio"
+              checked={preferencia === "TESTE"}
+              onChange={() => setPreferencia("TESTE")}
+            />
+            Usar o teste grátis: só prévia; dá para desbloquear depois com um crédito
+          </label>
+        </fieldset>
+      )}
+      {!escolhe && nasceraComo === "TESTE" && (
+        <p className="border-l-4 border-l-aco bg-aco-100 px-4 py-3 text-sm text-aco-900">
+          Este é o seu laudo de teste: todos os recursos do Perito, inclusive preencher a ficha pela
+          foto (até {FOTOS_TESTE} fotos). No fim, você baixa uma prévia do PDF. Para emitir, desbloqueie
+          este mesmo laudo com um crédito avulso ou assine o Perito — sem refazer nada.
+        </p>
+      )}
+      {!escolhe && nasceraComo === "AVULSO" && (
+        <p className="border-l-4 border-l-aco bg-aco-100 px-4 py-3 text-sm text-aco-900">
+          Este laudo vai usar 1 dos seus {oferta?.creditos.disponiveis} créditos quando você salvar a
+          primeira etapa. Se excluir o laudo antes de emitir, o crédito volta para a conta.
+        </p>
       )}
       <Passos
         passos={passos}
@@ -483,6 +550,7 @@ export function FormularioEtapas({
             // sem mudar o banco (backend: complementoDoEndereco).
             complemento={typeof respostas.complemento === "string" ? respostas.complemento : ""}
             onComplementoChange={(v) => atualizarResposta("complemento", v)}
+            enderecoTravado={Boolean(acesso?.enderecoTravado)}
           />
         )}
         {passo === 1 && (
@@ -518,6 +586,7 @@ export function FormularioEtapas({
             laudoId={laudoId}
             conclusaoInicial={laudoInicial?.conteudoGerado?.conclusao ?? ""}
             onChange={setObservacoes}
+            escopoFotos={acesso?.fotos.escopo ?? (nasceraComo === "TESTE" || nasceraComo === "AVULSO" ? "laudo" : "mes")}
           />
         )}
       </div>

@@ -4,7 +4,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { comUsuario } from "../middleware/auth.js";
 import { limitarUso, TETOS } from "../middleware/limiteUso.js";
-import { exigeRecurso } from "../middleware/plano.js";
+import { acessoDoLaudo, type Acesso } from "../lib/acesso.js";
 import { FotosIndisponiveis, gerarPDF, type LaudoCompleto } from "../services/pdf.js";
 import { gerarDOCX } from "../services/docx.js";
 import { validarParaExport, type LaudoValidavel } from "../lib/validacaoLaudo.js";
@@ -19,6 +19,21 @@ import {
   PdfIndisponivel,
   type LaudoParaPdf,
 } from "../services/pdfEmitido.js";
+
+/** Por que este laudo não pode ser emitido (ou revisado) agora. */
+function motivoSemEmissao(a: Acesso): { erro: string; codigo: string } {
+  if (a.fonte === "AVULSO" && a.revisarAte) {
+    const data = a.revisarAte.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+    return {
+      erro: `O prazo de revisões deste laudo avulso terminou em ${data} (6 meses após a emissão). O PDF emitido continua disponível para download.`,
+      codigo: "REVISAO_EXPIRADA",
+    };
+  }
+  return {
+    erro: "Este laudo aguarda liberação. Use um crédito avulso ou assine o Perito para emitir.",
+    codigo: "LIBERACAO_NECESSARIA",
+  };
+}
 
 function avisoFotosRemovidas(r: Retencao, consequencia: string): string {
   const data = new Date(r.fotosRemovidasEm).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
@@ -75,6 +90,8 @@ pdfRouter.post("/gerar", async (req, res) => {
     registrarEvento({ usuarioId: usuario.id, laudoId: laudo.id, numeroLaudo: laudo.numeroLaudo, tipo: laudo.tipo, plano: usuario.plano, acao, detalhe });
   const jaEmitido = EMITIDOS.has(laudo.status);
   const emissaoAtual = emissaoDe(laudo.conteudoGerado);
+  // O que este laudo permite (docs/nova-oferta.md): assinatura, teste ou avulso.
+  const acesso = acessoDoLaudo(usuario, laudo);
 
   // Laudo já emitido: o download entrega o arquivo guardado na emissão — os
   // mesmos bytes, sempre. Editar depois de emitir não altera o que circulou.
@@ -82,7 +99,7 @@ pdfRouter.post("/gerar", async (req, res) => {
     try {
       const { pdf, numero, revisao } = await obterPdfEmitido(
         laudo as unknown as LaudoParaPdf,
-        usuario.plano,
+        acesso.plano,
       );
       res.setHeader("Content-Type", "application/pdf");
       res.setHeader("Content-Disposition", `attachment; filename="${numero}.pdf"`);
@@ -98,6 +115,29 @@ pdfRouter.post("/gerar", async (req, res) => {
     }
   }
 
+  // Laudo de teste: prévia com a marca "PRÉVIA". Não é emissão — nada é
+  // congelado nem guardado, e o laudo continua rascunho.
+  if (acesso.previa && !jaEmitido) {
+    try {
+      const pdf = await gerarPDF(laudo as unknown as LaudoCompleto, acesso.plano, { previa: true });
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader("Content-Disposition", `attachment; filename="${laudo.numeroLaudo || "laudo"}-PREVIA.pdf"`);
+      res.setHeader("X-Laudo-Previa", "1");
+      evento("previa_gerada", { kb: Math.round(pdf.length / 1024) });
+      return res.send(pdf);
+    } catch (err) {
+      evento("falha_exportacao", { formato: "pdf", etapa: "previa", erro: (err as Error)?.name ?? "Error" });
+      if (err instanceof FotosIndisponiveis || err instanceof AnexoIndisponivel) return res.status(503).json({ erro: err.message });
+      console.error("Erro ao gerar prévia:", err);
+      return res.status(500).json({ erro: "Falha ao gerar a prévia" });
+    }
+  }
+
+  if (!acesso.emitir) {
+    evento("aguardando_liberacao", { formato: "pdf", fonte: acesso.fonte, revisao: jaEmitido });
+    return res.status(402).json(motivoSemEmissao(acesso));
+  }
+
   // A revisão é renderizada das fotos originais; depois do prazo de guarda
   // elas não existem mais e a revisão sairia sem fotos.
   const retencao = retencaoDe(laudo.conteudoGerado);
@@ -109,7 +149,7 @@ pdfRouter.post("/gerar", async (req, res) => {
 
   // Laudo Pericial é dos planos pagos: emitir (ou revisar) exige o plano. O
   // download do que já foi emitido, acima, continua liberado.
-  if (!tipoNoPlano(laudo.tipo, usuario.plano)) {
+  if (!tipoNoPlano(laudo.tipo, acesso.plano)) {
     evento("fora_do_plano", { formato: "pdf" });
     return res.status(403).json({ erro: ERRO_PERICIAL_PLANO });
   }
@@ -120,7 +160,7 @@ pdfRouter.post("/gerar", async (req, res) => {
   // revisão escapava da verificação inteira.)
   const problemas = validarParaExport(
     { ...(laudo as unknown as LaudoValidavel), status: jaEmitido ? "RASCUNHO" : laudo.status },
-    { plano: usuario.plano },
+    { plano: acesso.plano },
   );
   if (problemas.length) {
     evento("exportacao_bloqueada", { formato: "pdf", revisao: jaEmitido, codigos: [...new Set(problemas.map((p) => p.codigo))], problemas: problemas.length });
@@ -138,7 +178,7 @@ pdfRouter.post("/gerar", async (req, res) => {
     const emissao = registrarEmissao(
       laudo as unknown as Record<string, unknown>,
       emissaoAtual?.revisao ?? 0,
-      usuario.plano,
+      acesso.plano,
     );
     const conteudoGerado = {
       ...((laudo.conteudoGerado as object) ?? {}),
@@ -148,7 +188,7 @@ pdfRouter.post("/gerar", async (req, res) => {
     const inicio = Date.now();
     const pdf = await gerarPDF(
       { ...laudo, conteudoGerado } as unknown as LaudoCompleto,
-      usuario.plano,
+      acesso.plano,
     );
 
     // Guarda o arquivo ANTES de marcar como emitido, para o registro já sair
@@ -163,6 +203,8 @@ pdfRouter.post("/gerar", async (req, res) => {
       data: {
         status: "GERADO",
         conteudoGerado: conteudoGerado as unknown as Prisma.InputJsonObject,
+        // Início da janela de revisões do laudo avulso (lib/acesso.ts).
+        ...(laudo.primeiraEmissaoEm ? {} : { primeiraEmissaoEm: new Date(emissao.emitidoEm) }),
       },
     });
 
@@ -182,8 +224,8 @@ pdfRouter.post("/gerar", async (req, res) => {
   }
 });
 
-// POST /api/pdf/gerar-docx — exportação Word (plano Perito)
-pdfRouter.post("/gerar-docx", exigeRecurso("exportacaoDOCX"), async (req, res) => {
+// POST /api/pdf/gerar-docx — exportação Word (Perito e laudo avulso)
+pdfRouter.post("/gerar-docx", async (req, res) => {
   const parse = gerarSchema.safeParse(req.body);
   if (!parse.success) return res.status(400).json({ erro: "laudoId obrigatório" });
 
@@ -216,6 +258,18 @@ pdfRouter.post("/gerar-docx", exigeRecurso("exportacaoDOCX"), async (req, res) =
   const evento = (acao: AcaoLaudo, detalhe?: Record<string, unknown>) =>
     registrarEvento({ usuarioId: usuario.id, laudoId: laudo.id, numeroLaudo: laudo.numeroLaudo, tipo: laudo.tipo, plano: usuario.plano, acao, detalhe });
 
+  const acesso = acessoDoLaudo(usuario, laudo);
+  if (!acesso.docx) {
+    return res.status(403).json({
+      erro:
+        acesso.fonte === "TESTE"
+          ? "A exportação em DOCX fica disponível depois de desbloquear o laudo."
+          : "A exportação em DOCX está disponível no Perito e no laudo avulso.",
+      recurso: "exportacaoDOCX",
+      plano: acesso.plano,
+    });
+  }
+
   // Mesma regra do PDF: laudo emitido exporta o snapshot congelado. O DOCX é
   // editável, mas não pode divergir do documento que saiu sob aquele número.
   const jaEmitido = EMITIDOS.has(laudo.status);
@@ -231,7 +285,7 @@ pdfRouter.post("/gerar-docx", exigeRecurso("exportacaoDOCX"), async (req, res) =
 
   if (!jaEmitido) {
     const problemas = validarParaExport(laudo as unknown as LaudoValidavel, {
-      plano: usuario.plano,
+      plano: acesso.plano,
     });
     if (problemas.length) {
       evento("exportacao_bloqueada", { formato: "docx", codigos: [...new Set(problemas.map((p) => p.codigo))], problemas: problemas.length });
@@ -246,7 +300,7 @@ pdfRouter.post("/gerar-docx", exigeRecurso("exportacaoDOCX"), async (req, res) =
     const fonte = jaEmitido
       ? (dadosParaRender(laudo as unknown as Record<string, unknown>, true) as unknown as LaudoCompleto)
       : (laudo as unknown as LaudoCompleto);
-    const docx = await gerarDOCX(fonte, jaEmitido ? planoParaRender(laudo, usuario.plano) : usuario.plano);
+    const docx = await gerarDOCX(fonte, jaEmitido ? planoParaRender(laudo, acesso.plano) : acesso.plano);
     const numero = jaEmitido
       ? emissaoAtual?.numeroExibido || laudo.numeroLaudo
       : laudo.numeroLaudo;

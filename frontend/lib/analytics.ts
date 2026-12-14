@@ -30,8 +30,16 @@ export function evento(nome: string, params: Params = {}): void {
   }
 }
 
-/** Preço mensal por plano, para o valor da conversão de assinatura. */
-export const PRECO_PLANO: Record<string, number> = { PROFISSIONAL: 49, PERITO: 99 };
+/**
+ * Valor de cada compra, para a conversão (oferta de 12/2026). PERITO é o
+ * mensal; PERITO_ANUAL, o anual; AVULSO e PACOTE3, os créditos.
+ */
+export const PRECO_PLANO: Record<string, number> = {
+  PERITO: 129,
+  PERITO_ANUAL: 1188,
+  AVULSO: 89,
+  PACOTE3: 199,
+};
 
 /**
  * Dispara uma vez por chave neste navegador (ex.: o cadastro de um usuário).

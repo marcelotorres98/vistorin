@@ -15,6 +15,13 @@ import { Blueprint } from "@/components/ui/blueprint";
 import { formatarDataVistoria } from "@/lib/datas";
 import { contarFotos, FOTOS_PDF_DEMORADO } from "@/lib/pdfProgresso";
 
+/** Selo da liberação no card. Assinatura e legado não levam selo. */
+const SELO_ACESSO: Partial<Record<NonNullable<LaudoDB["acesso"]>["fonte"], string>> = {
+  TESTE: "Teste grátis · prévia",
+  AVULSO: "Laudo avulso",
+  NENHUM: "Aguardando liberação",
+};
+
 /** Padrão de status: quadrado 6×6 na cor cheia + rótulo na mesma cor. */
 const STATUS: Record<StatusLaudo, { label: string; dot: string; texto: string }> = {
   RASCUNHO: { label: "Rascunho", dot: "bg-estado-rascunho", texto: "text-estado-rascunho" },
@@ -92,6 +99,12 @@ export function CardLaudo({
           {status.label}
         </span>
       </div>
+      {/* Como o laudo foi liberado (oferta de 12/2026). Na assinatura, nada. */}
+      {laudo.acesso && SELO_ACESSO[laudo.acesso.fonte] && (
+        <p className="-mt-2 px-6 pb-2 font-display text-[10.5px] uppercase tracking-[0.14em] text-aco-700">
+          {SELO_ACESSO[laudo.acesso.fonte]}
+        </p>
+      )}
 
       <div className="space-y-2 px-6 pb-5 text-[14px]">
         <p className="font-medium text-tinta">{laudo.cliente}</p>

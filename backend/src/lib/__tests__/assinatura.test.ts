@@ -105,3 +105,14 @@ test("id da assinatura na fatura, nos dois formatos", () => {
   assert.equal(idAssinaturaDaFatura({ subscription: { id: "sub_expandido" } }), "sub_expandido");
   assert.equal(idAssinaturaDaFatura({}), null); // fatura avulsa, sem assinatura
 });
+
+// --- oferta de 12/2026: vários preços dão o Perito ---------------------------
+
+test("Perito com vários preços: fundador, mensal e anual", () => {
+  const precos = { PROFISSIONAL: "price_prof", PERITO: ["price_99", "price_129", undefined, "price_1188"] };
+  for (const priceId of ["price_99", "price_129", "price_1188"]) {
+    assert.equal(planoDaAssinatura({ status: "active", priceId }, precos), "PERITO");
+  }
+  assert.equal(planoDaAssinatura({ status: "active", priceId: "price_prof" }, precos), "PROFISSIONAL");
+  assert.equal(planoDaAssinatura({ status: "active", priceId: "price_outro" }, precos), null);
+});

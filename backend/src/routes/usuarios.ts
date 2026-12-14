@@ -5,13 +5,36 @@ import { prisma } from "../lib/prisma.js";
 import { comUsuario } from "../middleware/auth.js";
 import { LIMITES } from "../lib/limites.js";
 import { corValida } from "../lib/identidade.js";
+import { liberacaoParaNovoLaudo, planoPago, planoParaNovoLaudo } from "../lib/acesso.js";
+import { resumoCreditos } from "../lib/creditos.js";
+import { ofertasDisponiveis } from "../lib/oferta.js";
 
 export const usuariosRouter = Router();
 
-// GET /api/usuarios/me — dados do usuário atual + limites do plano
-usuariosRouter.get("/me", comUsuario, (req, res) => {
+// GET /api/usuarios/me — dados do usuário atual + limites do plano + oferta
+usuariosRouter.get("/me", comUsuario, async (req, res) => {
   const usuario = req.usuario!;
-  res.json({ ...usuario, limites: LIMITES[usuario.plano] });
+  const creditos = await resumoCreditos(usuario.id);
+  const novoLaudo = liberacaoParaNovoLaudo(usuario, creditos.disponiveis);
+  res.json({
+    ...usuario,
+    limites: LIMITES[usuario.plano],
+    // Oferta de 12/2026 (docs/nova-oferta.md): o que a conta tem e pode comprar.
+    oferta: {
+      assinante: Boolean(planoPago(usuario)),
+      fundador: usuario.fundador,
+      creditos: {
+        disponiveis: creditos.disponiveis,
+        proximoVencimento: creditos.proximoVencimento?.toISOString() ?? null,
+      },
+      testeDisponivel: !planoPago(usuario) && !usuario.testeUsadoEm,
+      /** Como nasce o próximo laudo; null = precisa comprar ou assinar. */
+      novoLaudo,
+      /** Recursos que valem na criação do próximo laudo. */
+      planoNovoLaudo: planoParaNovoLaudo(novoLaudo, usuario),
+      disponiveis: ofertasDisponiveis(usuario.fundador),
+    },
+  });
 });
 
 const atualizarPerfilSchema = z.object({
@@ -47,16 +70,10 @@ usuariosRouter.put("/me", comUsuario, async (req, res) => {
     return res.status(400).json({ erro: "Dados inválidos", detalhes: parse.error.flatten() });
   }
 
-  // Emitir em nome da empresa exige Profissional+. Os dados podem ser
-  // preenchidos em qualquer plano — o que o plano libera é o uso no documento.
+  // Emitir em nome da empresa é da assinatura e do laudo avulso. A preferência
+  // pode ser gravada por qualquer conta: quem decide se ela vale é o plano do
+  // LAUDO na emissão (services/pdf.ts, emitente) — no teste e no avulso, vale.
   const dados = { ...parse.data };
-  if (dados.emitirComoEmpresa && !LIMITES[req.usuario!.plano].emissaoEmpresa) {
-    return res.status(403).json({
-      erro: "Emitir o laudo em nome da empresa está disponível a partir do plano Profissional.",
-      recurso: "emissaoEmpresa",
-      plano: req.usuario!.plano,
-    });
-  }
 
   const usuario = await prisma.usuario.update({
     where: { id: req.usuario!.id },

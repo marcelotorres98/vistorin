@@ -1,179 +1,139 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { toast } from "sonner";
+import Link from "next/link";
 import { Check } from "lucide-react";
-import type { Plano } from "@/types/laudo";
-import { useApi } from "@/lib/useApi";
-import { evento, PRECO_PLANO } from "@/lib/analytics";
+import type { PerfilConta } from "@/types/oferta";
+import { usePerfil } from "@/lib/usePerfil";
+import { useCompra } from "@/lib/useCompra";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { TabelaPlanos } from "@/components/shared/TabelaPlanos";
-import { DESTAQUE_PLANO, PARA_QUEM, RECURSOS_PLANO } from "@/lib/planos";
-
-const PLANOS: {
-  id: Plano;
-  nome: string;
-  preco: string;
-  periodo: string;
-  destaque?: boolean;
-  recursos: string[];
-}[] = [
-  {
-    id: "GRATUITO",
-    nome: "Gratuito",
-    preco: "R$0",
-    periodo: "",
-    recursos: RECURSOS_PLANO[0],
-  },
-  {
-    id: "PROFISSIONAL",
-    nome: "Profissional",
-    preco: "R$49",
-    periodo: "/mês",
-    destaque: true,
-    recursos: RECURSOS_PLANO[1],
-  },
-  {
-    id: "PERITO",
-    nome: "Perito",
-    preco: "R$99",
-    periodo: "/mês",
-    /*
-     * "Classificação de criticidade" e "Referência normativa (NBR)" saíram:
-     * a classificação de risco vale em TODOS os planos desde que deixou de ser
-     * sugerida pela IA — é ato do responsável técnico, não recurso pago — e o
-     * campo de norma por anomalia foi retirado do formulário e do documento.
-     */
-    // Mesmos recursos dos cards da landing (fonte única em lib/planos.ts).
-    recursos: RECURSOS_PLANO[2],
-  },
-];
-
-const FAQ: { p: string; r: string }[] = [
-  {
-    p: "O laudo gerado tem validade jurídica?",
-    r: "Sim. O laudo é um documento técnico assinado pelo profissional habilitado. O Vistorin estrutura o documento — a responsabilidade técnica e a assinatura são do engenheiro ou arquiteto que o emite.",
-  },
-  {
-    p: "Preciso de ART para usar o Vistorin?",
-    r: "A ART é obrigação do profissional, independente da ferramenta utilizada. O Vistorin não emite ART, mas o documento gerado é compatível com a emissão de ART (CREA) ou RRT (CAU).",
-  },
-  {
-    p: "Posso cancelar quando quiser?",
-    r: "Sim. Sem multa ou fidelidade. Cancele a qualquer momento pelo portal de assinatura nas Configurações.",
-  },
-  {
-    p: "Os laudos ficam salvos se eu cancelar?",
-    r: "Sim. Seus laudos continuam na conta e disponíveis para download. Ao cancelar, a conta volta ao plano Gratuito, com 2 laudos por mês.",
-  },
-  {
-    p: "O PDF gerado tem a minha logo?",
-    r: "Sim, em todos os planos. Configure sua logo e carimbo em Configurações → Identidade do laudo.",
-  },
-];
-
-const RANK: Record<Plano, number> = { GRATUITO: 0, PROFISSIONAL: 1, PERITO: 2 };
+import { brl, CARTOES, DESTAQUE_PLANO, PARA_QUEM, PRECOS, RECURSOS_PLANO, type CartaoId } from "@/lib/planos";
+import { FAQ_OFERTA } from "@/lib/faqOferta";
 
 export default function PlanosPage() {
-  const api = useApi();
-  const [plano, setPlano] = useState<Plano | null>(null);
-  const [redirecionando, setRedirecionando] = useState(false);
+  const { perfil } = usePerfil<PerfilConta>();
+  const { comprar, assinar, portal, redirecionando } = useCompra();
+  const oferta = perfil?.oferta;
+  const d = oferta?.disponiveis;
+  const fundador = Boolean(oferta?.fundador);
 
-  useEffect(() => {
-    api
-      .get<{ plano: Plano }>("/api/usuarios/me")
-      .then((m) => setPlano(m.plano))
-      .catch(() => setPlano("GRATUITO"));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  async function assinar(p: "PROFISSIONAL" | "PERITO") {
-    setRedirecionando(true);
-    try {
-      const { url } = await api.post<{ url: string }>("/api/stripe/create-checkout-session", {
-        plano: p,
-      });
-      evento("begin_checkout", { currency: "BRL", value: PRECO_PLANO[p], items: [{ item_name: p }] });
-      window.location.href = url;
-    } catch {
-      toast.error("Não foi possível iniciar o checkout.");
-      setRedirecionando(false);
-    }
+  function preco(id: CartaoId, padrao: string) {
+    if (id === "PERITO" && fundador) return brl(PRECOS.peritoFundador);
+    return padrao;
   }
 
-  async function portal() {
-    setRedirecionando(true);
-    try {
-      const { url } = await api.get<{ url: string }>("/api/stripe/portal");
-      window.location.href = url;
-    } catch {
-      toast.error("Não foi possível abrir o portal.");
-      setRedirecionando(false);
-    }
-  }
+  function acao(id: CartaoId) {
+    if (!perfil) return null;
+    const plano = perfil.plano;
 
-  function acao(cardId: Plano) {
-    if (!plano) return null;
-    if (cardId === plano) {
-      return <span className="text-sm font-medium text-cinza-700">Plano atual</span>;
+    if (id === "TESTE") {
+      if (plano !== "GRATUITO") return <span className="text-sm text-cinza-700">Incluído na sua assinatura</span>;
+      if (oferta?.testeDisponivel)
+        return (
+          <Button asChild variant="outline" className="w-full">
+            <Link href="/novo-laudo">Começar o teste</Link>
+          </Button>
+        );
+      return <span className="text-sm text-cinza-700">Teste já usado nesta conta</span>;
     }
-    const sobe = RANK[cardId] > RANK[plano];
-    if (cardId === "GRATUITO") {
-      // downgrade para gratuito → portal
+
+    if (id === "AVULSO") {
+      if (plano !== "GRATUITO") return <span className="text-sm text-cinza-700">Sua assinatura já cobre os laudos</span>;
+      if (!d?.avulso && !d?.pacote3) return <span className="text-sm text-cinza-700">Em breve</span>;
       return (
-        <Button variant="outline" className="w-full" onClick={portal} disabled={redirecionando}>
-          Fazer downgrade
-        </Button>
+        <div className="flex w-full flex-col gap-2">
+          {d?.avulso && (
+            <Button variant="accent" className="w-full" onClick={() => comprar("AVULSO")} disabled={redirecionando}>
+              Comprar 1 laudo — {brl(PRECOS.avulso)}
+            </Button>
+          )}
+          {d?.pacote3 && (
+            <Button variant="outline" className="w-full" onClick={() => comprar("PACOTE3")} disabled={redirecionando}>
+              3 laudos — {brl(PRECOS.pacote3)}
+            </Button>
+          )}
+        </div>
       );
     }
-    if (sobe) {
+
+    // PERITO
+    if (plano === "PERITO")
       return (
-        <Button
-          variant={cardId === "PROFISSIONAL" ? "accent" : "default"}
-          className="w-full"
-          onClick={() => assinar(cardId as "PROFISSIONAL" | "PERITO")}
-          disabled={redirecionando}
-        >
-          {plano === "GRATUITO" ? `Assinar ${cardId === "PROFISSIONAL" ? "Profissional" : "Perito"}` : "Fazer upgrade"}
-        </Button>
+        <div className="flex w-full flex-col items-center gap-2">
+          <span className="text-sm font-medium text-cinza-700">Plano atual{fundador ? " · Fundador" : ""}</span>
+          {perfil.stripeSubscriptionId && (
+            <Button variant="outline" className="w-full" onClick={portal} disabled={redirecionando}>
+              Gerenciar assinatura
+            </Button>
+          )}
+        </div>
       );
-    }
-    // descer de Perito p/ Profissional → portal
+    if (plano === "PROFISSIONAL")
+      return (
+        <span className="text-center text-sm text-cinza-700">
+          Para mudar do Profissional para o Perito, fale com contato@vistorin.com.br.
+        </span>
+      );
+    if (!d?.peritoMensal && !d?.peritoAnual) return <span className="text-sm text-cinza-700">Em breve</span>;
     return (
-      <Button variant="outline" className="w-full" onClick={portal} disabled={redirecionando}>
-        Fazer downgrade
-      </Button>
+      <div className="flex w-full flex-col gap-2">
+        {d?.peritoMensal && (
+          <Button className="w-full" onClick={() => assinar("mensal")} disabled={redirecionando}>
+            Assinar mensal — {brl(d.peritoMensalCentavos / 100)}/mês
+          </Button>
+        )}
+        {d?.peritoAnual && (
+          <Button variant="outline" className="w-full" onClick={() => assinar("anual")} disabled={redirecionando}>
+            Assinar anual — {brl(PRECOS.peritoAnual)}
+          </Button>
+        )}
+      </div>
     );
   }
+
+  const creditos = oferta?.creditos.disponiveis ?? 0;
 
   return (
     <div className="mx-auto max-w-5xl space-y-10">
       <div>
-        <h1 className="font-display text-[32px] font-semibold tracking-[-0.02em] text-tinta">Escolha seu plano</h1>
-        <p className="text-cinza-700">Comece grátis. Faça upgrade quando precisar.</p>
+        <h1 className="font-display text-[32px] font-semibold tracking-[-0.02em] text-tinta">
+          Teste, laudo avulso ou Perito
+        </h1>
+        <p className="text-cinza-700">
+          Comece com um laudo de teste. Depois, pague por laudo ou assine o Perito.
+        </p>
+        {creditos > 0 && (
+          <p className="mt-3 border-l-4 border-l-aco bg-aco-100 px-3 py-2 text-sm text-aco-900">
+            Você tem {creditos} {creditos === 1 ? "crédito de laudo disponível" : "créditos de laudo disponíveis"}
+            {oferta?.creditos.proximoVencimento &&
+              ` (${creditos === 1 ? "vale" : "o primeiro vence"} até ${new Date(oferta.creditos.proximoVencimento).toLocaleDateString("pt-BR")})`}
+            . <Link href="/novo-laudo" className="font-medium underline">Criar um laudo</Link>
+          </p>
+        )}
       </div>
 
-      {/* Cards */}
+      {/* Cartões */}
       <div className="grid gap-5 md:grid-cols-3">
-        {PLANOS.map((p, idx) => (
+        {CARTOES.map((p, idx) => (
           <div
             key={p.id}
             className={cn(
               "relative flex flex-col rounded-md border bg-white p-6",
-              p.destaque ? "border-accent  ring-1 ring-accent" : "border-fio ",
+              p.id === "PERITO" ? "border-accent ring-1 ring-accent" : "border-fio",
             )}
           >
-            {p.destaque && (
+            {p.id === "PERITO" && (
               <span className="absolute -top-3 left-6 rounded-sm bg-accent px-2 py-0.5 font-tech text-[10px] uppercase tracking-wider text-white">
-                Mais popular
+                {fundador ? "Preço de fundador" : "Mais completo"}
               </span>
             )}
             <h3 className="font-display font-semibold text-tinta">{p.nome}</h3>
             <p className="mt-3 font-tech text-3xl font-medium text-tinta">
-              {p.preco}
+              {preco(p.id, p.preco)}
               <span className="text-base text-cinza-600">{p.periodo}</span>
             </p>
+            <p className="mt-1 text-[12.5px] text-cinza-600">{p.nota}</p>
             <p className="mt-2 text-[13px] leading-snug text-cinza-700">{PARA_QUEM[idx]}</p>
             {DESTAQUE_PLANO[idx] && (
               <p className="mt-4 border-l-4 border-l-aco bg-aco-100 px-3 py-2.5 text-[13.5px] font-medium leading-snug text-aco-900">
@@ -181,14 +141,14 @@ export default function PlanosPage() {
               </p>
             )}
             <ul className="mt-5 flex-1 space-y-2.5 text-sm text-cinza-700">
-              {p.recursos.map((r) => (
+              {RECURSOS_PLANO[idx].map((r) => (
                 <li key={r} className="flex items-start gap-2">
                   <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" />
                   {r}
                 </li>
               ))}
             </ul>
-            <div className="mt-6 flex h-10 items-center justify-center">{acao(p.id)}</div>
+            <div className="mt-6 flex min-h-10 items-center justify-center">{acao(p.id)}</div>
           </div>
         ))}
       </div>
@@ -205,7 +165,7 @@ export default function PlanosPage() {
       <div>
         <h2 className="font-display text-[21px] font-semibold text-tinta">Dúvidas frequentes</h2>
         <div className="mt-4 space-y-4">
-          {FAQ.map((f) => (
+          {FAQ_OFERTA.map((f) => (
             <div key={f.p} className="border border-fio bg-white p-4">
               <p className="font-medium text-tinta">{f.p}</p>
               <p className="mt-1 text-sm text-cinza-700">{f.r}</p>

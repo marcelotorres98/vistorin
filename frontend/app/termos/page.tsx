@@ -13,7 +13,7 @@ export default function TermosPage() {
         </Link>
 
         <h1 className="mt-6 font-display text-[32px] font-semibold tracking-[-0.02em] text-tinta">Termos de Uso</h1>
-        <p className="mt-1 text-sm text-cinza-600">Última atualização: novembro de 2026</p>
+        <p className="mt-1 text-sm text-cinza-600">Última atualização: dezembro de 2026</p>
 
         <div className="mt-8 space-y-6 text-[15px] leading-relaxed text-ink">
           <section>
@@ -36,13 +36,29 @@ export default function TermosPage() {
           </section>
 
           <section>
-            <h2 className="font-display font-semibold text-tinta">3. Planos e cancelamento</h2>
+            <h2 className="font-display font-semibold text-tinta">3. Teste, laudo avulso, planos e cancelamento</h2>
             <p className="mt-2">
-              O plano Gratuito permite até 2 laudos por mês. Os planos Profissional e Perito são
-              assinaturas mensais recorrentes, sem fidelidade. O cancelamento pode ser feito a
-              qualquer momento pelo portal de assinatura em Configurações, com acesso mantido até o
-              fim do período já pago. Laudos já criados continuam disponíveis para download após o
-              cancelamento.
+              Cada conta tem direito a um laudo de teste gratuito, com os recursos do plano Perito, que
+              gera apenas uma prévia sem validade, com a marca &quot;PRÉVIA&quot;. Para emitir esse
+              laudo, é preciso desbloqueá-lo com um crédito avulso ou assinar o plano Perito.
+            </p>
+            <p className="mt-2">
+              Cada crédito de laudo avulso, comprado individualmente ou em pacote, com pagamento único
+              por cartão ou Pix, libera um laudo. O crédito é usado na criação do laudo (ou no
+              desbloqueio do laudo de teste) e volta para a conta se o laudo for excluído antes da
+              primeira emissão. Créditos não utilizados valem por 12 meses a partir da compra. O laudo
+              avulso pode ser revisado por 6 meses após a primeira emissão, sempre do mesmo imóvel: o
+              endereço não pode ser alterado depois de emitido. Créditos não utilizados podem ser
+              reembolsados se solicitado em até 7 dias da compra, conforme o art. 49 do Código de
+              Defesa do Consumidor.
+            </p>
+            <p className="mt-2">
+              O plano Perito é uma assinatura recorrente, mensal ou anual, sem fidelidade. O
+              cancelamento pode ser feito a qualquer momento pelo portal de assinatura em
+              Configurações, com acesso mantido até o fim do período já pago. Assinaturas do plano
+              Profissional contratadas antes de dezembro de 2026 continuam nas mesmas condições.
+              Laudos já criados continuam disponíveis para download após o cancelamento; para emitir
+              novos laudos ou revisões, é preciso um crédito avulso ou uma nova assinatura.
             </p>
           </section>
 

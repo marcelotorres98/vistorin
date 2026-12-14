@@ -8,14 +8,19 @@ import type { LaudoDB, Plano } from "@/types/laudo";
 import { ENUM_PARA_TIPO, getTemplate } from "@/lib/templates";
 import { aoReconectar } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
+import { avisarPerfilAtualizado } from "@/lib/usePerfil";
+import type { OfertaConta } from "@/types/oferta";
 import { Button } from "@/components/ui/button";
 import { CardLaudo } from "./CardLaudo";
 
 interface Me {
   plano: Plano;
-  laudosMes: number;
-  mesReferencia?: string | null;
-  limites: { laudosPorMes: number | null };
+  oferta?: OfertaConta;
+}
+
+/** Avulso ainda não emitido: excluir devolve o crédito (backend: DELETE /laudos/:id). */
+function devolveCredito(l: LaudoDB): boolean {
+  return l.acesso?.fonte === "AVULSO" && !l.emitido && l.status === "RASCUNHO" && !l.conteudoGerado?.emissao;
 }
 
 export function ListaLaudos() {
@@ -40,10 +45,15 @@ export function ListaLaudos() {
         setErro(true);
         setLaudos([]);
       });
-    api
-      .get<Me>("/api/usuarios/me")
-      .then(setMe)
-      .catch((e) => console.error("[dashboard] falha ao buscar /me:", e));
+    const carregarMe = () =>
+      api
+        .get<Me>("/api/usuarios/me")
+        .then(setMe)
+        .catch((e) => console.error("[dashboard] falha ao buscar /me:", e));
+    carregarMe();
+    // Compra confirmada ou crédito devolvido: o contador muda.
+    window.addEventListener("vistorin:perfil-atualizado", carregarMe);
+    return () => window.removeEventListener("vistorin:perfil-atualizado", carregarMe);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -55,7 +65,8 @@ export function ListaLaudos() {
     setLaudos((l) => l?.filter((x) => x.id !== id) ?? null);
     try {
       await api.del(`/api/laudos/${id}`);
-      toast.success("Laudo excluído.");
+      toast.success(devolveCredito(aExcluir) ? "Laudo excluído. O crédito voltou para a sua conta." : "Laudo excluído.");
+      if (devolveCredito(aExcluir)) avisarPerfilAtualizado();
     } catch {
       setLaudos(anterior ?? null);
       toast.error("Não foi possível excluir o laudo.");
@@ -128,10 +139,9 @@ export function ListaLaudos() {
   const gerados = laudos.filter((l) => l.status !== "RASCUNHO").length;
   const rascunhos = laudos.length - gerados;
 
-  const mesAtual = new Date().toISOString().slice(0, 7);
-  const gratuito = me?.plano === "GRATUITO";
-  const limite = me?.limites?.laudosPorMes ?? 2;
-  const usadosMes = me?.mesReferencia === mesAtual ? me.laudosMes : 0;
+  // Sem assinatura: a quarta célula mostra os créditos (oferta de 12/2026).
+  const semAssinatura = me?.plano === "GRATUITO" && Boolean(me.oferta);
+  const creditos = me?.oferta?.creditos.disponiveis ?? 0;
 
   const templateExcluir = aExcluir ? getTemplate(ENUM_PARA_TIPO[aExcluir.tipo]) : null;
 
@@ -142,19 +152,20 @@ export function ListaLaudos() {
         <Celula valor={laudos.length} rotulo="Laudos" />
         <Celula valor={gerados} rotulo="Gerados" cor="text-estado-gerado" />
         <Celula valor={rascunhos} rotulo="Rascunhos" cor="text-estado-rascunho" />
-        {gratuito ? (
+        {semAssinatura ? (
           <div className="flex flex-col justify-between gap-2 border-fio p-5 sm:border-l">
             <div>
-              <p className="kicker">Cota do mês</p>
-              <p className="mt-2 font-display text-[32px] font-semibold leading-none text-aco-900">
-                {usadosMes} <span className="text-cinza-500">de {limite}</span>
-              </p>
+              <p className="kicker">Créditos de laudo</p>
+              <p className="mt-2 font-display text-[32px] font-semibold leading-none text-aco-900">{creditos}</p>
+              {me?.oferta?.testeDisponivel && (
+                <p className="mt-1 text-[12.5px] text-cinza-600">+ 1 laudo de teste grátis</p>
+              )}
             </div>
             <Link
               href="/planos"
               className="font-display text-[11px] uppercase tracking-[0.14em] text-aco hover:text-aco-700"
             >
-              Fazer upgrade →
+              Comprar ou assinar →
             </Link>
           </div>
         ) : (
@@ -186,6 +197,16 @@ export function ListaLaudos() {
             <p className="mt-1 text-sm text-ink-muted">
               O laudo, as fotos e o PDF guardado serão apagados. Esta ação não pode ser desfeita.
             </p>
+            {devolveCredito(aExcluir) && (
+              <p className="mt-2 text-sm text-aco-900">
+                Este laudo avulso ainda não foi emitido: o crédito volta para a sua conta.
+              </p>
+            )}
+            {aExcluir.acesso?.fonte === "AVULSO" && !devolveCredito(aExcluir) && (
+              <p className="mt-2 text-sm text-amber-900">
+                Este laudo avulso já foi emitido: o crédito usado nele não volta.
+              </p>
+            )}
             <div className="mt-5 flex justify-end gap-2">
               <Button variant="ghost" onClick={() => setAExcluir(null)} disabled={excluindo}>
                 Cancelar

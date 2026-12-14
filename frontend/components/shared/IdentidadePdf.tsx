@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { SeloPlano, temPlano } from "@/components/shared/PlanoGate";
 
 /**
- * Identidade do PDF (plano Profissional+): cor da marca e contatos no
+ * Identidade do PDF (Perito, laudo avulso e teste): cor da marca e contatos no
  * cabeçalho e no rodapé. Espelha backend/src/lib/identidade.ts — a mesma
  * regra de contraste decide se a cor é aceita.
  */
@@ -103,8 +103,8 @@ export function IdentidadePdf({ plano, perfil }: { plano: Plano; perfil: DadosId
     <div className="space-y-6">
       {!liberado && (
         <div className="flex flex-wrap items-center gap-2 border border-fio bg-superficie px-4 py-3 text-sm text-cinza-700">
-          <SeloPlano planoNecessario="PROFISSIONAL" texto="Cor e contatos no PDF · plano Profissional" />
-          Você pode preencher agora: aparece no PDF quando assinar o Profissional.
+          <SeloPlano planoNecessario="PROFISSIONAL" texto="Cor e contatos no PDF · Perito ou avulso" />
+          Você pode preencher agora: aparece no PDF dos laudos avulsos e do Perito.
         </div>
       )}
 

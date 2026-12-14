@@ -153,8 +153,11 @@ export function credencialPericial(papel: unknown): string {
   return typeof papel === "string" && /juízo|juizo/i.test(papel) ? "Perito do Juízo" : "Perito";
 }
 
-/** Tipos fora do plano Gratuito: o Laudo Pericial é dos planos Profissional e Perito. */
-export const ERRO_PERICIAL_PLANO = "O Laudo Pericial está disponível nos planos Profissional e Perito.";
+/**
+ * O Laudo Pericial exige recursos do Perito: assinatura, laudo avulso ou o
+ * teste. Fica de fora só o laudo do antigo plano Gratuito.
+ */
+export const ERRO_PERICIAL_PLANO = "O Laudo Pericial está disponível no Perito, no laudo avulso e no teste grátis.";
 export function tipoNoPlano(tipo: string, plano: string): boolean {
   return tipo !== "LAUDO_PERICIAL" || plano !== "GRATUITO";
 }

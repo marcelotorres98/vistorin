@@ -1,8 +1,11 @@
 /**
- * Comparativo de planos — fonte única para a landing (pública) e /planos (app).
+ * Oferta e comparativo — fonte única para a landing (pública), /planos (app)
+ * e as telas de compra. Oferta de 12/2026 (docs/nova-oferta.md): teste
+ * gratuito, laudo avulso por crédito e assinatura do Perito.
  *
- * Cada linha precisa bater com backend/src/lib/limites.ts. Duas listas
- * separadas já divergiram antes (a landing prometia o que o plano não tinha).
+ * Cada linha precisa bater com backend/src/lib/limites.ts, lib/oferta.ts e
+ * lib/acesso.ts. Duas listas separadas já divergiram antes (a landing
+ * prometia o que o plano não tinha).
  *
  * `d` explica o recurso em termos do trabalho do engenheiro, não da
  * tecnologia: "a IA lê a foto" diz pouco; "a ficha vem preenchida a partir
@@ -20,134 +23,160 @@ export interface LinhaComparativo {
   destaque?: boolean;
 }
 
-/** Fotos lidas por mês no plano Perito — espelha backend/src/lib/limites.ts. */
+/** Leituras de foto — espelham backend/src/lib/limites.ts e lib/oferta.ts. */
 export const LIMITE_ANALISES_FOTO = 300;
+export const FOTOS_TESTE = 10;
+export const FOTOS_AVULSO = 100;
+/** Revisões do laudo avulso após a primeira emissão (meses). */
+export const REVISAO_AVULSO_MESES = 6;
+/** Validade do crédito não usado (meses). */
+export const VALIDADE_CREDITO_MESES = 12;
+
+/** Preços exibidos — espelham backend/src/lib/oferta.ts (PRECO_CENTAVOS). */
+export const PRECOS = {
+  avulso: 89,
+  pacote3: 199,
+  peritoMensal: 129,
+  peritoAnual: 1188,
+  /** Preço dos fundadores (assinantes do lançamento), para sempre. */
+  peritoFundador: 99,
+} as const;
+
+export const brl = (v: number) =>
+  "R$ " + v.toLocaleString("pt-BR", { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 });
+
+/** Os três cartões, na ordem Teste, Avulso, Perito. */
+export const CARTOES = [
+  { id: "TESTE", nome: "Teste grátis", preco: "R$ 0", periodo: "", nota: "1 laudo por conta, sem cartão" },
+  {
+    id: "AVULSO",
+    nome: "Laudo avulso",
+    preco: brl(PRECOS.avulso),
+    periodo: "/laudo",
+    nota: `ou 3 laudos por ${brl(PRECOS.pacote3)} · cartão ou Pix`,
+  },
+  {
+    id: "PERITO",
+    nome: "Perito",
+    preco: brl(PRECOS.peritoMensal),
+    periodo: "/mês",
+    nota: `ou ${brl(PRECOS.peritoAnual)}/ano (${brl(PRECOS.peritoAnual / 12)}/mês)`,
+  },
+] as const;
+
+export type CartaoId = (typeof CARTOES)[number]["id"];
 
 export const COMPARATIVO: LinhaComparativo[] = [
   {
     feature: "Preencher a ficha pela foto",
     d: "A IA lê a foto da vistoria e devolve a ficha preenchida: título, local, sistema, extensão, legenda e constatação — e, na inspeção predial e no laudo de patologias, diagnóstico, hipótese de causa e recomendação. É o recurso que mais economiza tempo.",
-    valores: ["nao", "nao", `Até ${LIMITE_ANALISES_FOTO}/mês`],
+    valores: [`${FOTOS_TESTE} fotos`, `${FOTOS_AVULSO} fotos por laudo`, `Até ${LIMITE_ANALISES_FOTO}/mês`],
     destaque: true,
   },
-  { feature: "Laudos por mês", valores: ["2", "Ilimitados", "Ilimitados"] },
+  { feature: "Laudos", valores: ["1, só com prévia", "1 por crédito", "Ilimitados"] },
   {
-    feature: "Tipos de laudo",
-    d: "Inspeção predial, vistoria cautelar, constatação, vistoria de locação, entrega e recebimento de obra, patologias e relatório fotográfico — e, nos planos Profissional e Perito, o laudo pericial.",
-    valores: ["7", "8", "8"],
+    feature: "Todos os tipos de laudo",
+    d: "Inspeção predial, vistoria cautelar, constatação, vistoria de locação, entrega e recebimento de obra, patologias, relatório fotográfico e laudo pericial.",
+    valores: ["sim", "sim", "sim"],
   },
   {
     feature: "Laudo Pericial",
     d: "Perícia judicial, arbitral ou extrajudicial conforme a NBR 13752 e o art. 473 do CPC: capítulos na ordem da norma, quesitos respondidos, anexos fotográficos e documentos em PDF juntados ao laudo. Já tem o laudo no Word? Importe o arquivo.",
-    valores: ["nao", "sim", "sim"],
+    valores: ["sim", "sim", "sim"],
   },
   {
     feature: "Redação técnica assistida",
     d: "Você anota como falaria em campo; a constatação volta em linguagem técnica.",
-    valores: ["3 por laudo", "Ilimitada", "Ilimitada"],
+    valores: ["sim", "sim", "sim"],
   },
   {
-    feature: "Diagnóstico e recomendação redigidos",
-    d: "Para cada anomalia, o mecanismo que explica o sintoma e o que fazer para corrigir. Na inspeção predial e no laudo de patologias; a vistoria de constatação não leva diagnóstico (NBR 13752).",
-    valores: ["nao", "sim", "sim"],
+    feature: "Diagnóstico, hipótese de causa e recomendação redigidos",
+    d: "Para cada anomalia, o mecanismo que explica o sintoma, a causa mais provável e o que fazer para corrigir. Na inspeção predial e no laudo de patologias; a vistoria de constatação não leva diagnóstico (NBR 13752).",
+    valores: ["sim", "sim", "sim"],
   },
   {
     feature: "Legenda automática das fotos",
     d: "Cada foto recebe uma legenda técnica numerada, que você pode editar.",
-    valores: ["nao", "sim", "sim"],
-  },
-  {
-    feature: "Hipótese de causa (inspeção) e causa provável (patologias)",
-    d: "A causa mais provável da manifestação, redigida para você revisar. Só na inspeção predial e no laudo de patologias.",
-    valores: ["nao", "nao", "sim"],
+    valores: ["sim", "sim", "sim"],
   },
   {
     feature: "Reescrever respondendo às perguntas da IA",
     d: "Quando falta informação, a IA pergunta; você responde e o texto é refeito com a resposta.",
-    valores: ["nao", "nao", "sim"],
+    valores: ["sim", "sim", "sim"],
   },
   {
     feature: "Classificação de cada item",
-    d: "Prioridade 1, 2 ou 3 na inspeção predial e grau de risco no laudo de patologias, com prazo de intervenção; opcional nas vistorias de constatação. Sempre sua, em qualquer plano.",
+    d: "Prioridade 1, 2 ou 3 na inspeção predial e grau de risco no laudo de patologias, com prazo de intervenção; opcional nas vistorias de constatação. Sempre sua.",
     valores: ["sim", "sim", "sim"],
   },
-  {
-    feature: "Tudo o que você escreve vai para o laudo",
-    d: "O plano limita a ajuda da IA, nunca o documento: diagnóstico, causa e recomendação escritos por você saem no PDF.",
-    valores: ["sim", "sim", "sim"],
-  },
-  { feature: "Fotos com legenda e data em cada ficha", valores: ["sim", "sim", "sim"] },
-  { feature: "Sua logo e carimbo no PDF", valores: ["sim", "sim", "sim"] },
   {
     feature: "PDF com a identidade do seu escritório",
-    d: "A cor da sua marca nos títulos e tabelas, e o seu nome ou o da empresa, com telefone, e-mail, site e endereço, no cabeçalho e no rodapé de todas as páginas.",
-    valores: ["nao", "sim", "sim"],
-  },
-  {
-    feature: "PDF sem marca d'água",
-    d: "No Gratuito, o PDF leva a marca d'água VISTORIN e a linha \"Documento elaborado com o Vistorin\". O laudo continua válido.",
-    valores: ["nao", "sim", "sim"],
+    d: "Sua logo e carimbo, a cor da sua marca nos títulos e tabelas, e o seu nome ou o da empresa, com telefone, e-mail, site e endereço, no cabeçalho e no rodapé de todas as páginas.",
+    valores: ["sim", "sim", "sim"],
   },
   {
     feature: "Mapa de localização no PDF",
-    d: "O croqui da vistoria cautelar sai em todos os planos.",
-    valores: ["nao", "sim", "sim"],
+    d: "O croqui da vistoria cautelar também sai no documento.",
+    valores: ["sim", "sim", "sim"],
   },
   {
     feature: "Emitir em nome da empresa",
     d: "Razão social e CNPJ do escritório no documento, com o seu registro como responsável técnico.",
-    valores: ["nao", "sim", "sim"],
+    valores: ["sim", "sim", "sim"],
+  },
+  {
+    feature: "Emitir o laudo",
+    d: "No teste, você baixa uma prévia completa com a marca PRÉVIA. Para emitir o mesmo laudo, sem refazer nada, use um crédito avulso ou assine o Perito.",
+    valores: ["Prévia", "sim", "sim"],
+  },
+  {
+    feature: "Revisões depois de emitir",
+    d: "Corrigir e emitir uma nova revisão do mesmo laudo. No avulso, o endereço do imóvel fica fixo depois da primeira emissão.",
+    valores: ["nao", `Por ${REVISAO_AVULSO_MESES} meses`, "Sem prazo"],
   },
   {
     feature: "Exportação em DOCX",
     d: "Os dados e o texto das fichas em Word, para ajustes finais fora do Vistorin. O documento completo é o PDF.",
-    valores: ["nao", "nao", "sim"],
+    valores: ["nao", "sim", "sim"],
   },
 ];
 
-/**
- * Recursos dos cards de plano, na ordem Gratuito, Profissional, Perito — os
- * mesmos na landing e em /planos. Diagnóstico, causa e recomendação só existem
- * na inspeção predial e no laudo de patologias (a constatação não leva análise
- * causal, NBR 13752); a classificação de risco/prioridade é do engenheiro.
- */
+/** Recursos dos cartões, na ordem Teste, Avulso, Perito — os mesmos na landing e em /planos. */
 export const RECURSOS_PLANO: [string[], string[], string[]] = [
   [
-    "2 laudos por mês",
-    "3 redações assistidas por laudo",
-    "Classificação de risco ou prioridade, sempre sua",
-    "Sua logo e carimbo no PDF",
-    "PDF completo com a marca Vistorin",
+    "1 laudo completo, de qualquer tipo, com todos os recursos do Perito",
+    `Preencher a ficha pela foto (até ${FOTOS_TESTE} fotos)`,
+    "Prévia do PDF com a marca PRÉVIA",
+    "Gostou? Desbloqueie o mesmo laudo e emita, sem refazer nada",
   ],
   [
-    "Laudos ilimitados",
-    "Laudo Pericial: capítulos, quesitos e anexos em PDF",
-    "PDF com a identidade do escritório: cor, logo e contatos",
-    "Redação assistida sem limite",
-    "Diagnóstico e recomendação assistidos (inspeção predial e patologias)",
-    "Legenda automática das fotos",
-    "Emitir em nome da sua empresa",
-    "Mapa de localização no documento",
-    "PDF sem marca d'água",
+    "1 laudo completo, com todos os recursos do Perito",
+    `Preencher a ficha pela foto (até ${FOTOS_AVULSO} fotos no laudo)`,
+    "PDF sem marca d'água e exportação em DOCX",
+    `Revisões por ${REVISAO_AVULSO_MESES} meses depois da emissão`,
+    `Sem assinatura; o crédito vale ${VALIDADE_CREDITO_MESES} meses`,
   ],
   [
+    "Laudos ilimitados, de todos os tipos",
     `Preencher a ficha pela foto (até ${LIMITE_ANALISES_FOTO} por mês)`,
-    "Tudo do Profissional",
-    "Hipótese de causa (inspeção) e causa provável (patologias)",
-    "Exportação em DOCX",
+    "Laudo Pericial: capítulos, quesitos e anexos em PDF",
+    "Diagnóstico, hipótese de causa e recomendação redigidos",
+    "PDF com a identidade do escritório, em nome da empresa",
+    "Exportação em DOCX e revisões sem prazo",
+    "Cancele quando quiser",
   ],
 ];
 
-/** Recurso de destaque de cada plano — aparece em evidência no card. */
+/** Recurso de destaque de cada cartão. */
 export const DESTAQUE_PLANO: [string | null, string | null, string | null] = [
-  null,
-  "O PDF sai com a cara do seu escritório: a cor da sua marca, a logo, o carimbo e os seus contatos em todas as páginas.",
+  "Faça um laudo de verdade, do começo ao fim, e veja o PDF antes de pagar.",
+  "Pague só quando tiver laudo para emitir.",
   "Fotografe a anomalia e a ficha vem preenchida. O que mais economiza tempo no laudo.",
 ];
 
-/** Para quem é cada plano — uma frase, na ordem Gratuito, Profissional, Perito. */
+/** Para quem é cada opção — uma frase, na ordem Teste, Avulso, Perito. */
 export const PARA_QUEM: [string, string, string] = [
-  "Para conhecer a ferramenta ou para quem emite até 2 laudos por mês.",
-  "Para quem emite laudos todo mês e quer o texto técnico pronto para revisar.",
-  "Para quem quer fotografar a anomalia e receber a ficha preenchida — o jeito mais rápido de fazer o laudo.",
+  "Para conhecer a ferramenta com um laudo real.",
+  "Para quem emite poucos laudos por ano.",
+  "Para quem emite laudos todo mês: a partir de 2 laudos no mês, sai mais em conta que o avulso.",
 ];

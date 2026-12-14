@@ -5,8 +5,54 @@ import { Prisma, type Plano } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { comUsuario } from "../middleware/auth.js";
 import { limitarUso, TETOS } from "../middleware/limiteUso.js";
-import { exigeRecurso } from "../middleware/plano.js";
-import { LIMITES } from "../lib/limites.js";
+import { LIMITES, type LimitePlano } from "../lib/limites.js";
+import { acessoDoLaudo, mesAtual as mesDe, type Acesso, type UsuarioAcesso } from "../lib/acesso.js";
+import type { Usuario } from "@prisma/client";
+
+const ERRO_SEM_ACESSO =
+  "Este laudo aguarda liberação: use um crédito avulso ou assine o Perito para usar a assistência da IA. Os campos continuam abertos para escrever à mão.";
+
+/** Laudo do usuário com o acesso calculado, ou null. */
+async function laudoComAcesso(laudoId: string, usuario: Usuario) {
+  const laudo = await prisma.laudo.findFirst({ where: { id: laudoId, usuarioId: usuario.id } });
+  if (!laudo) return null;
+  return { laudo, acesso: acessoDoLaudo(usuario, laudo) };
+}
+
+/** Recurso negado no laudo: resposta 403 no formato que o front já trata. */
+function negado(res: import("express").Response, acesso: Acesso, recurso: keyof LimitePlano) {
+  return res.status(403).json({
+    erro: acesso.fonte === "NENHUM" ? ERRO_SEM_ACESSO : "Recurso não disponível neste laudo.",
+    recurso,
+    plano: acesso.plano,
+    codigo: acesso.fonte === "NENHUM" ? "LIBERACAO_NECESSARIA" : undefined,
+  });
+}
+
+/**
+ * Debita 1 leitura de foto: do mês da conta (assinatura) ou do laudo (teste e
+ * avulso). Devolve quantas foram usadas depois do débito.
+ */
+async function debitarFoto(usuario: UsuarioAcesso & { id: string }, laudoId: string, acesso: Acesso): Promise<number> {
+  if (acesso.fotos.escopo === "laudo") {
+    const l = await prisma.laudo.update({
+      where: { id: laudoId },
+      data: { analisesImagem: { increment: 1 } },
+      select: { analisesImagem: true },
+    });
+    return l.analisesImagem;
+  }
+  const mes = mesDe();
+  const u = await prisma.usuario.update({
+    where: { id: usuario.id },
+    data: {
+      analisesImagemMes: usuario.mesReferencia === mes ? { increment: 1 } : 1,
+      mesReferencia: mes,
+    },
+    select: { analisesImagemMes: true },
+  });
+  return u.analisesImagemMes;
+}
 import { analisarImagem } from "../services/analiseImagem.js";
 import { hashFonteConclusao } from "../lib/conclusao.js";
 import { camposPreenchidos } from "../services/camposTemplate.js";
@@ -91,7 +137,7 @@ function mapearParaObservacao(
   };
 }
 
-iaRouter.post("/enriquecer", exigeRecurso("iaEnriquecimento"), async (req, res) => {
+iaRouter.post("/enriquecer", async (req, res) => {
   const parse = enriquecerSchema.safeParse(req.body);
   if (!parse.success) {
     return res.status(400).json({ erro: "Dados inválidos", detalhes: parse.error.flatten() });
@@ -101,17 +147,23 @@ iaRouter.post("/enriquecer", exigeRecurso("iaEnriquecimento"), async (req, res) 
   const { laudoId, observacaoId, texto, tipoLaudo, ambiente, sistema, extensao, esclarecimentos } =
     parse.data;
 
+  const achado = await laudoComAcesso(laudoId, usuario);
+  if (!achado) return res.status(404).json({ erro: "Laudo não encontrado" });
+  const { laudo, acesso } = achado;
+  if (!acesso.limites.iaEnriquecimento) return negado(res, acesso, "iaEnriquecimento");
+  const plano = acesso.plano;
+
   /**
-   * Fotos na redação (Perito). Cada anomalia redigida com foto consome UMA
-   * análise de imagem do teto mensal — não uma por foto. Sem cota, a redação
-   * segue só pelo texto e a resposta diz isso; nunca falha por causa da foto.
+   * Fotos na redação (Perito, teste e avulso). Cada anomalia redigida com foto
+   * consome UMA leitura — não uma por foto — do teto do mês (assinatura) ou do
+   * laudo (teste e avulso). Sem cota, a redação segue só pelo texto e a
+   * resposta diz isso; nunca falha por causa da foto.
    */
-  const limite = LIMITES[usuario.plano];
-  const mesAtual = new Date().toISOString().slice(0, 7);
-  const analisesUsadas = usuario.mesReferencia === mesAtual ? usuario.analisesImagemMes : 0;
+  const limite = acesso.limites;
+  const analisesUsadas = acesso.fotos.usadas;
   const fotosPedidas = (parse.data.imagens ?? []).slice(0, MAX_FOTOS);
   const podeLerFotos =
-    limite.iaAnaliseImagem && analisesUsadas < limite.analisesImagemPorMes;
+    limite.iaAnaliseImagem && analisesUsadas < acesso.fotos.limite;
   const imagens = podeLerFotos ? fotosPedidas : [];
   const fotosIgnoradas =
     fotosPedidas.length > 0 && !imagens.length
@@ -129,11 +181,6 @@ iaRouter.post("/enriquecer", exigeRecurso("iaEnriquecimento"), async (req, res) 
     });
   }
 
-  const laudo = await prisma.laudo.findFirst({
-    where: { id: laudoId, usuarioId: usuario.id },
-  });
-  if (!laudo) return res.status(404).json({ erro: "Laudo não encontrado" });
-
   /**
    * Teto de enriquecimentos por laudo (gratuito: 3).
    *
@@ -141,7 +188,7 @@ iaRouter.post("/enriquecer", exigeRecurso("iaEnriquecimento"), async (req, res) 
    * reenriquecer uma que já passou não consome cota nova, e apagar uma devolve
    * a vaga. É o comportamento que o usuário espera de "3 por laudo".
    */
-  const teto = LIMITES[usuario.plano].enriquecimentosPorLaudo;
+  const teto = limite.enriquecimentosPorLaudo;
   if (Number.isFinite(teto)) {
     const jaEnriquecidas = (Array.isArray(laudo.observacoes) ? laudo.observacoes : []).filter(
       (o) =>
@@ -155,7 +202,7 @@ iaRouter.post("/enriquecer", exigeRecurso("iaEnriquecimento"), async (req, res) 
       return res.status(403).json({
         erro: `Seu plano permite ${teto} redações automáticas por laudo. Você pode continuar escrevendo as demais manualmente.`,
         recurso: "enriquecimentosPorLaudo",
-        plano: usuario.plano,
+        plano,
         limite: teto,
         usados: jaEnriquecidas,
       });
@@ -163,11 +210,11 @@ iaRouter.post("/enriquecer", exigeRecurso("iaEnriquecimento"), async (req, res) 
   }
 
   // Esclarecimentos (reenriquecer respondendo às pendências) é do plano Perito.
-  if (esclarecimentos && !LIMITES[usuario.plano].iaEsclarecimentos) {
+  if (esclarecimentos && !limite.iaEsclarecimentos) {
     return res.status(403).json({
-      erro: "Reenriquecer com esclarecimentos está disponível no plano Perito.",
+      erro: "Reescrever com as suas respostas está disponível no Perito e no laudo avulso.",
       recurso: "iaEsclarecimentos",
-      plano: usuario.plano,
+      plano,
     });
   }
 
@@ -194,23 +241,15 @@ iaRouter.post("/enriquecer", exigeRecurso("iaEnriquecimento"), async (req, res) 
         imagens,
         somenteConstatacao: !perfil.analiseCausal,
       },
-      usuario.plano,
+      plano,
     );
-    resultado = mapearParaObservacao(r, usuario.plano, perfil);
+    resultado = mapearParaObservacao(r, plano, perfil);
     if (imagens.length) {
       legendasSugeridas = (r.dados.legendas ?? []).map((l) => l.trim()).slice(0, imagens.length);
       // Debita só depois do sucesso: falha do provedor não consome cota.
       // O valor gravado (incremento atômico) é o que vale para o saldo: no
       // lote, chamadas paralelas leem o mesmo contador de partida.
-      const u = await prisma.usuario.update({
-        where: { id: usuario.id },
-        data: {
-          analisesImagemMes: usuario.mesReferencia === mesAtual ? { increment: 1 } : 1,
-          mesReferencia: mesAtual,
-        },
-        select: { analisesImagemMes: true },
-      });
-      analisesDepois = u.analisesImagemMes;
+      analisesDepois = await debitarFoto(usuario, laudo.id, acesso);
     }
   } catch (err) {
     const formatoInvalido = err instanceof EnriquecimentoInvalidoError;
@@ -265,10 +304,7 @@ iaRouter.post("/enriquecer", exigeRecurso("iaEnriquecimento"), async (req, res) 
     ...(fotosIgnoradas ? { fotosIgnoradas } : {}),
     ...(limite.iaAnaliseImagem
       ? {
-          analisesRestantes: Math.max(
-            0,
-            limite.analisesImagemPorMes - analisesDepois,
-          ),
+          analisesRestantes: Math.max(0, acesso.fotos.limite - analisesDepois),
         }
       : {}),
   });
@@ -277,6 +313,8 @@ iaRouter.post("/enriquecer", exigeRecurso("iaEnriquecimento"), async (req, res) 
 // --- POST /api/ia/legenda ---------------------------------------------------
 
 const legendaSchema = z.object({
+  /** Laudo da foto: o acesso é do laudo (teste e avulso). Ausente no front antigo. */
+  laudoId: z.string().min(1).optional(),
   imagemUrl: urlImagemSchema.optional(),
   contexto: z.string().default(""),
   tipoLaudo: z.string().optional(),
@@ -286,7 +324,7 @@ const legendaSchema = z.object({
   sistema: z.string().optional(),
 });
 
-iaRouter.post("/legenda", exigeRecurso("iaLegenda"), async (req, res) => {
+iaRouter.post("/legenda", async (req, res) => {
   const parse = legendaSchema.safeParse(req.body);
   if (!parse.success) {
     return res.status(400).json({ erro: "Dados inválidos", detalhes: parse.error.flatten() });
@@ -294,6 +332,15 @@ iaRouter.post("/legenda", exigeRecurso("iaLegenda"), async (req, res) => {
 
   const usuario = req.usuario!;
   const { contexto, tipoLaudo, ambiente, sistema } = parse.data;
+  let plano = usuario.plano;
+  if (parse.data.laudoId) {
+    const achado = await laudoComAcesso(parse.data.laudoId, usuario);
+    if (!achado) return res.status(404).json({ erro: "Laudo não encontrado" });
+    if (!achado.acesso.limites.iaLegenda) return negado(res, achado.acesso, "iaLegenda");
+    plano = achado.acesso.plano;
+  } else if (!LIMITES[usuario.plano].iaLegenda) {
+    return res.status(403).json({ erro: "Recurso não disponível no seu plano", recurso: "iaLegenda", plano });
+  }
 
   const ctx = [
     `Tipo de laudo: ${tipoLaudo ?? "laudo técnico"}`,
@@ -305,7 +352,7 @@ iaRouter.post("/legenda", exigeRecurso("iaLegenda"), async (req, res) => {
     .join("\n");
 
   try {
-    const legenda = await gerarLegendaFoto(ctx, usuario.plano);
+    const legenda = await gerarLegendaFoto(ctx, plano);
     res.json({ legenda: legenda.trim() });
   } catch (err) {
     console.error("Erro ao gerar legenda:", err);
@@ -327,15 +374,15 @@ interface ObsConclusao {
   recomendacao?: string;
 }
 
-iaRouter.post("/conclusao", exigeRecurso("iaConclusao"), async (req, res) => {
+iaRouter.post("/conclusao", async (req, res) => {
   const parse = conclusaoSchema.safeParse(req.body);
   if (!parse.success) return res.status(400).json({ erro: "laudoId obrigatório" });
 
   const usuario = req.usuario!;
-  const laudo = await prisma.laudo.findFirst({
-    where: { id: parse.data.laudoId, usuarioId: usuario.id },
-  });
-  if (!laudo) return res.status(404).json({ erro: "Laudo não encontrado" });
+  const achado = await laudoComAcesso(parse.data.laudoId, usuario);
+  if (!achado) return res.status(404).json({ erro: "Laudo não encontrado" });
+  const { laudo, acesso } = achado;
+  if (!acesso.limites.iaConclusao) return negado(res, acesso, "iaConclusao");
 
   const observacoes = Array.isArray(laudo.observacoes)
     ? (laudo.observacoes as ObsConclusao[])
@@ -373,7 +420,7 @@ iaRouter.post("/conclusao", exigeRecurso("iaConclusao"), async (req, res) => {
         // escrita antes desta regra: a conclusão não pode retomá-la.
         recomendacao: perfil.analiseCausal ? o.recomendacao : undefined,
       })),
-      usuario.plano,
+      acesso.plano,
     );
 
     const conteudoAtual =
@@ -401,6 +448,8 @@ iaRouter.post("/conclusao", exigeRecurso("iaConclusao"), async (req, res) => {
 // --- POST /api/ia/analisar-imagem -------------------------------------------
 
 const analiseSchema = z.object({
+  /** Laudo da foto: a cota é do laudo no teste e no avulso. Ausente no front antigo. */
+  laudoId: z.string().min(1).optional(),
   imagemUrl: urlImagemSchema,
   tipoLaudo: z.string().min(1),
   // O que o perito já escreveu: a análise complementa, não desmente.
@@ -422,21 +471,35 @@ const analiseSchema = z.object({
  * em campo. A foto mostra o sintoma, não a história do edifício — aceitar sem
  * revisar seria assinar o que a câmera achou.
  */
-iaRouter.post("/analisar-imagem", exigeRecurso("iaAnaliseImagem"), async (req, res) => {
+iaRouter.post("/analisar-imagem", async (req, res) => {
   const parse = analiseSchema.safeParse(req.body);
   if (!parse.success) {
     return res.status(400).json({ erro: "Dados inválidos", detalhes: parse.error.flatten() });
   }
 
   const usuario = req.usuario!;
-  const teto = LIMITES[usuario.plano].analisesImagemPorMes;
-  const mesAtual = new Date().toISOString().slice(0, 7);
-  // O contador zera junto com o de laudos, no mesmo mesReferencia.
-  const usadas = usuario.mesReferencia === mesAtual ? usuario.analisesImagemMes : 0;
+  // Com o laudo, a cota é a dele (mês da conta na assinatura; o próprio laudo
+  // no teste e no avulso). Sem o laudo (front antigo), a regra do plano.
+  let acesso: Acesso;
+  let laudoId: string | null = null;
+  if (parse.data.laudoId) {
+    const achado = await laudoComAcesso(parse.data.laudoId, usuario);
+    if (!achado) return res.status(404).json({ erro: "Laudo não encontrado" });
+    acesso = achado.acesso;
+    laudoId = achado.laudo.id;
+  } else {
+    acesso = acessoDoLaudo(usuario, { liberacao: null, primeiraEmissaoEm: null, analisesImagem: 0 });
+  }
+  if (!acesso.limites.iaAnaliseImagem) return negado(res, acesso, "iaAnaliseImagem");
+  const teto = acesso.fotos.limite;
+  const usadas = acesso.fotos.usadas;
 
   if (usadas >= teto) {
     return res.status(429).json({
-      erro: `Você usou as ${teto} análises de imagem deste mês. O limite renova no dia 1º; até lá, os campos continuam abertos para preenchimento manual.`,
+      erro:
+        acesso.fotos.escopo === "laudo"
+          ? `Este laudo já usou as ${teto} leituras de foto dele. Os campos continuam abertos para preenchimento manual.`
+          : `Você usou as ${teto} análises de imagem deste mês. O limite renova no dia 1º; até lá, os campos continuam abertos para preenchimento manual.`,
       recurso: "analisesImagemPorMes",
       limite: teto,
       usadas,
@@ -451,13 +514,10 @@ iaRouter.post("/analisar-imagem", exigeRecurso("iaAnaliseImagem"), async (req, r
     );
 
     // Só debita quando a análise deu certo: falha do provedor não consome cota.
-    await prisma.usuario.update({
-      where: { id: usuario.id },
-      data: {
-        analisesImagemMes: usuario.mesReferencia === mesAtual ? { increment: 1 } : 1,
-        mesReferencia: mesAtual,
-      },
-    });
+    const depois =
+      laudoId || acesso.fotos.escopo === "mes"
+        ? await debitarFoto(usuario, laudoId ?? "", acesso)
+        : usadas + 1;
 
     // Constatação: a leitura da foto preenche só o que foi observado.
     const tipo = tipoPeloNome(parse.data.tipoLaudo, NOME_LAUDO);
@@ -467,7 +527,7 @@ iaRouter.post("/analisar-imagem", exigeRecurso("iaAnaliseImagem"), async (req, r
       ...(semAnaliseCausal ? { diagnostico: "", causa_provavel: "", recomendacao: "" } : {}),
       aiModelUsed: r.modelo,
       ...(r.degradado ? { qualidadeDegradada: true } : {}),
-      analisesRestantes: teto - usadas - 1,
+      analisesRestantes: Math.max(0, teto - depois),
     });
   } catch (err) {
     console.error("Falha ao analisar imagem:", err instanceof Error ? err.message : err);

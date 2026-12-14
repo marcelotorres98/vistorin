@@ -13,13 +13,14 @@ export interface ArtigoGerado {
 // Lista fechada do que o Vistorin realmente faz. A IA só pode citar isto na
 // seção final — evita publicar propaganda enganosa sem revisão humana.
 const FEATURES_REAIS = [
-  "7 modelos de laudo, cada um com a sua estrutura: inspeção predial, vistoria cautelar de vizinhança, laudo de constatação, vistoria de locação, vistoria de entrega e recebimento de obra, laudo de patologias e relatório fotográfico",
+  "8 modelos de laudo, cada um com a sua estrutura: inspeção predial, vistoria cautelar de vizinhança, laudo de constatação, vistoria de locação, vistoria de entrega e recebimento de obra, laudo de patologias, relatório fotográfico e laudo pericial (NBR 13752 e art. 473 do CPC)",
   "formulário guiado em etapas, com os campos técnicos específicos de cada tipo de laudo",
   "assistência de IA que transforma as anotações de campo em linguagem técnica e, na inspeção predial e no laudo de patologias, redige diagnóstico, hipótese de causa e recomendação para o engenheiro revisar (conforme o plano); a classificação de prioridade ou de risco é sempre do engenheiro",
   "busca de endereço com mapa de localização incluído no documento",
   "upload de fotos em cada item, com legenda técnica gerada automaticamente e a data e a hora da foto",
   "geração de PDF profissional estruturado, com anexo fotográfico e espaço para assinatura",
-  "exportação em DOCX (plano Perito)",
+  "exportação em DOCX (plano Perito e laudo avulso)",
+  "teste grátis de 1 laudo completo (com prévia do PDF); depois, laudo avulso por crédito ou assinatura do plano Perito",
   "logo e carimbo do profissional aplicados no documento",
 ];
 

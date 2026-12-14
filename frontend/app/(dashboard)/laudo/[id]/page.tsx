@@ -36,6 +36,9 @@ export default function LaudoViewPage() {
   // Plano só é afirmado depois de confirmado (nova tentativa em usePerfil).
   const { perfil } = usePerfil<{ plano: Plano }>();
   const plano = perfil?.plano ?? null;
+  // O DOCX é do laudo (Perito, avulso); sem `acesso` (backend antigo), vale o plano.
+  const podeDocx = laudo?.acesso ? laudo.acesso.docx : plano === "PERITO";
+  const docxConhecido = Boolean(laudo?.acesso) || Boolean(plano);
   const [baixandoDocx, setBaixandoDocx] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [problemas, setProblemas] = useState<string[]>([]);
@@ -143,19 +146,19 @@ export default function LaudoViewPage() {
           <Button asChild variant="accent" size="sm">
             <Link href={`/laudo/${laudo.id}/preview`}>
               <FileText className="h-4 w-4" />
-              Gerar PDF
+              {laudo.acesso?.previa ? "Gerar prévia" : "Gerar PDF"}
             </Link>
           </Button>
-          {plano === "PERITO" ? (
+          {podeDocx ? (
             <Button variant="outline" size="sm" onClick={exportarDocx} disabled={baixandoDocx}>
               {baixandoDocx ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileType2 className="h-4 w-4" />}
               Exportar DOCX
             </Button>
-          ) : plano && (
-            <Button asChild variant="outline" size="sm" title="Disponível no plano Perito">
-              <Link href="/planos" target="_blank" rel="noopener noreferrer">
+          ) : docxConhecido && (
+            <Button asChild variant="outline" size="sm" title="Disponível no Perito e no laudo avulso">
+              <Link href={laudo?.acesso?.podeLiberar ? `/laudo/${laudo.id}/preview` : "/planos"}>
                 <Lock className="h-3.5 w-3.5" />
-                DOCX — Plano Perito
+                {laudo?.acesso?.fonte === "TESTE" ? "DOCX — desbloqueie o laudo" : "DOCX — Perito ou avulso"}
               </Link>
             </Button>
           )}

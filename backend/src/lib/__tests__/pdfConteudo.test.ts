@@ -210,3 +210,14 @@ test("o rótulo congelado na emissão vence a tabela vigente", () => {
   const badges = [...html.matchAll(/class="ficha-badge[^"]*">([^<]+)</g)].map((m) => m[1].trim());
   assert.deepEqual(badges, ["BAIXA"], "a ficha deve imprimir o rótulo congelado");
 });
+
+// --- prévia do laudo de teste -------------------------------------------------
+
+test("prévia: marca PRÉVIA e aviso de que não tem validade; sem a marca do Gratuito", () => {
+  const html = montarHTML(laudoBase([anomalia()]), "PERITO", null, { previa: true });
+  assert.match(html, /<body class="com-previa"/);
+  assert.match(html, /Prévia sem validade/);
+  const normal = montarHTML(laudoBase([anomalia()]), "PERITO", null);
+  assert.doesNotMatch(normal, /<body class="com-previa"/);
+  assert.doesNotMatch(normal, /Prévia sem validade/);
+});

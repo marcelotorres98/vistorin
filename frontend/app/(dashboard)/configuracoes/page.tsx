@@ -7,19 +7,18 @@ import { toast } from "sonner";
 import { ImagePlus, Loader2, Trash2 } from "lucide-react";
 import type { Plano } from "@/types/laudo";
 import { useApi } from "@/lib/useApi";
-import { evento, PRECO_PLANO } from "@/lib/analytics";
 import { useUpload } from "@/lib/useUpload";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SeloPlano, temPlano } from "@/components/shared/PlanoGate";
-import { PlanoBadge } from "@/components/shared/PlanoBadge";
 import { IdentidadePdf } from "@/components/shared/IdentidadePdf";
-
-interface Limites {
-  laudosPorMes: number | null;
-}
+import { OpcoesCompra } from "@/components/shared/OpcoesCompra";
+import { useCompra } from "@/lib/useCompra";
+import { avisarPerfilAtualizado } from "@/lib/usePerfil";
+import type { OfertaConta } from "@/types/oferta";
+import { brl, PRECOS } from "@/lib/planos";
 
 interface Perfil {
   nome?: string | null;
@@ -42,7 +41,8 @@ interface Perfil {
   mesReferencia?: string | null;
   planoValidoAte?: string | null;
   stripeCustomerId?: string | null;
-  limites: Limites;
+  stripeSubscriptionId?: string | null;
+  oferta?: OfertaConta;
 }
 
 export default function ConfiguracoesPage() {
@@ -56,10 +56,11 @@ export default function ConfiguracoesPage() {
   const [empresaRegistro, setEmpresaRegistro] = useState("");
   const [emitirComoEmpresa, setEmitirComoEmpresa] = useState(false);
   const [salvando, setSalvando] = useState(false);
-  const [redirecionando, setRedirecionando] = useState(false);
+  const { portal, redirecionando } = useCompra();
 
   useEffect(() => {
-    api
+    const carregar = () =>
+      api
       .get<Perfil>("/api/usuarios/me")
       .then((p) => {
         setPerfil(p);
@@ -72,6 +73,10 @@ export default function ConfiguracoesPage() {
         setEmitirComoEmpresa(Boolean(p.emitirComoEmpresa));
       })
       .catch(() => toast.error("Não foi possível carregar o perfil."));
+    carregar();
+    // Compra confirmada nesta tela (volta do checkout): créditos novos.
+    window.addEventListener("vistorin:perfil-atualizado", carregar);
+    return () => window.removeEventListener("vistorin:perfil-atualizado", carregar);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -97,6 +102,7 @@ export default function ConfiguracoesPage() {
         emitirComoEmpresa,
       });
       setPerfil((p) => (p ? { ...p, empresaNome, empresaCnpj, empresaRegistro, emitirComoEmpresa } : p));
+      avisarPerfilAtualizado();
       toast.success(
         emitirComoEmpresa
           ? "Os próximos laudos sairão em nome da empresa."
@@ -119,32 +125,11 @@ export default function ConfiguracoesPage() {
     }
   }
 
-  async function assinar(plano: "PROFISSIONAL" | "PERITO") {
-    setRedirecionando(true);
-    try {
-      const { url } = await api.post<{ url: string }>("/api/stripe/create-checkout-session", { plano });
-      evento("begin_checkout", { currency: "BRL", value: PRECO_PLANO[plano], items: [{ item_name: plano }] });
-      window.location.href = url;
-    } catch {
-      toast.error("Não foi possível iniciar o checkout. Verifique a configuração do Stripe.");
-      setRedirecionando(false);
-    }
-  }
-
-  async function gerenciarAssinatura() {
-    setRedirecionando(true);
-    try {
-      const { url } = await api.get<{ url: string }>("/api/stripe/portal");
-      window.location.href = url;
-    } catch {
-      toast.error("Não foi possível abrir o portal de assinatura.");
-      setRedirecionando(false);
-    }
-  }
-
-  const mesAtual = new Date().toISOString().slice(0, 7);
-  const usados = perfil?.mesReferencia === mesAtual ? perfil.laudosMes : 0;
-  const limite = perfil?.limites?.laudosPorMes;
+  const oferta = perfil?.oferta;
+  const creditos = oferta?.creditos.disponiveis ?? 0;
+  /** Recursos do próximo laudo: assinatura, teste ou crédito dão os do Perito. */
+  const planoConta = oferta?.planoNovoLaudo ?? perfil?.plano ?? "GRATUITO";
+  const semRecursos = Boolean(perfil) && !temPlano(planoConta, "PROFISSIONAL");
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -201,13 +186,13 @@ export default function ConfiguracoesPage() {
         </CardContent>
       </Card>
 
-      {/* Emitente — pessoa física ou jurídica (Profissional+) */}
+      {/* Emitente — pessoa física ou jurídica (Perito, avulso e teste) */}
       <Card>
         <CardHeader>
           <CardTitle className="flex flex-wrap items-center justify-between gap-2">
             Emitente do laudo
-            {!temPlano(perfil?.plano ?? "GRATUITO", "PROFISSIONAL") && (
-              <SeloPlano planoNecessario="PROFISSIONAL" texto="Emitir pela empresa · plano Profissional" />
+            {semRecursos && (
+              <SeloPlano planoNecessario="PROFISSIONAL" texto="Emitir pela empresa · Perito ou avulso" />
             )}
           </CardTitle>
         </CardHeader>
@@ -236,7 +221,6 @@ export default function ConfiguracoesPage() {
                 name="emitente"
                 className="vt-radio"
                 checked={emitirComoEmpresa}
-                disabled={!temPlano(perfil?.plano ?? "GRATUITO", "PROFISSIONAL")}
                 onChange={() => setEmitirComoEmpresa(true)}
               />
               Em nome da empresa
@@ -302,14 +286,12 @@ export default function ConfiguracoesPage() {
         </CardContent>
       </Card>
 
-      {/* Cara do PDF: cor da marca e contatos (Profissional+) */}
+      {/* Cara do PDF: cor da marca e contatos (Perito, avulso e teste) */}
       <Card>
         <CardHeader>
           <CardTitle className="flex flex-wrap items-center justify-between gap-2">
             A cara do seu PDF
-            {!temPlano(perfil?.plano ?? "GRATUITO", "PROFISSIONAL") && (
-              <SeloPlano planoNecessario="PROFISSIONAL" texto="Plano Profissional" />
-            )}
+            {semRecursos && <SeloPlano planoNecessario="PROFISSIONAL" texto="Perito ou avulso" />}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -317,17 +299,14 @@ export default function ConfiguracoesPage() {
             O laudo sai com a identidade do seu escritório: a cor da sua marca, o seu nome ou o da
             empresa e os seus contatos no cabeçalho e no rodapé de todas as páginas.
           </p>
-          <IdentidadePdf plano={perfil?.plano ?? "GRATUITO"} perfil={perfil} />
+          <IdentidadePdf plano={planoConta} perfil={perfil} />
         </CardContent>
       </Card>
 
       {/* Plano atual */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center justify-between">
-            Plano atual
-            {perfil && <PlanoBadge plano={perfil.plano} />}
-          </CardTitle>
+          <CardTitle>Plano e créditos</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           {/* Enquanto o perfil carrega, nada de "0 de ∞" nem de botões de
@@ -336,36 +315,62 @@ export default function ConfiguracoesPage() {
             <p className="text-sm text-cinza-600">Carregando…</p>
           ) : (
           <>
-          <p className="text-sm text-cinza-700">
-            Uso do mês:{" "}
-            <span className="font-tech text-tinta">
-              {limite == null ? `${usados} laudos (ilimitado)` : `${usados} de ${limite} laudos`}
-            </span>
-          </p>
+          {perfil.plano === "PERITO" && (
+            <p className="text-sm text-cinza-700">
+              Você assina o <span className="font-medium text-tinta">Perito</span>
+              {oferta?.fundador && (
+                <> com o preço de fundador: {brl(PRECOS.peritoFundador)}/mês, para sempre</>
+              )}
+              . Laudos ilimitados, com todos os recursos.
+            </p>
+          )}
+          {perfil.plano === "PROFISSIONAL" && (
+            <p className="text-sm text-cinza-700">
+              Você assina o <span className="font-medium text-tinta">Profissional</span>. Este plano não é
+              mais vendido, mas a sua assinatura continua igual. Para mudar para o Perito, fale com
+              contato@vistorin.com.br.
+            </p>
+          )}
 
-          {/* Quem cancelou volta ao Gratuito mas continua com stripeCustomerId:
-              antes via só "Gerenciar assinatura" e não tinha como assinar de novo. */}
           {perfil.plano === "GRATUITO" && (
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Button variant="accent" onClick={() => assinar("PROFISSIONAL")} disabled={redirecionando}>
-                Assinar Profissional — R$49/mês
-              </Button>
-              <Button variant="outline" onClick={() => assinar("PERITO")} disabled={redirecionando}>
-                Assinar Perito — R$99/mês
-              </Button>
+            <div className="space-y-3">
+              <dl className="grid gap-2 text-sm sm:grid-cols-2">
+                <div className="border border-fio bg-superficie px-3 py-2">
+                  <dt className="text-cinza-600">Créditos de laudo</dt>
+                  <dd className="font-tech text-tinta">
+                    {creditos}
+                    {creditos > 0 && oferta?.creditos.proximoVencimento && (
+                      <span className="ml-1 font-sans text-[12.5px] text-cinza-600">
+                        ({creditos === 1 ? "vale" : "o primeiro vence"} até{" "}
+                        {new Date(oferta.creditos.proximoVencimento).toLocaleDateString("pt-BR")})
+                      </span>
+                    )}
+                  </dd>
+                </div>
+                <div className="border border-fio bg-superficie px-3 py-2">
+                  <dt className="text-cinza-600">Teste grátis</dt>
+                  <dd className="text-tinta">{oferta?.testeDisponivel ? "Disponível" : "Já usado"}</dd>
+                </div>
+              </dl>
+              <p className="text-sm text-cinza-700">
+                Cada crédito libera um laudo completo, com todos os recursos do Perito. Pague por laudo
+                (cartão ou Pix) ou assine o Perito para laudos ilimitados.
+              </p>
+              <OpcoesCompra oferta={oferta} />
             </div>
           )}
+
           {perfil.stripeCustomerId && (
             <div className="space-y-3">
               {perfil.plano !== "GRATUITO" && perfil.planoValidoAte && (
                 <p className="text-sm text-cinza-700">
-                  Próxima cobrança:{" "}
+                  {perfil.stripeSubscriptionId ? "Próxima cobrança" : "Válido até"}:{" "}
                   <span className="font-tech text-tinta">
                     {new Date(perfil.planoValidoAte).toLocaleDateString("pt-BR")}
                   </span>
                 </p>
               )}
-              <Button variant="outline" onClick={gerenciarAssinatura} disabled={redirecionando}>
+              <Button variant="outline" onClick={portal} disabled={redirecionando}>
                 {perfil.plano === "GRATUITO" ? "Faturas e pagamentos anteriores" : "Gerenciar assinatura"}
               </Button>
             </div>

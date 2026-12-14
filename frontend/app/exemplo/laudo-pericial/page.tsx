@@ -386,8 +386,8 @@ export default function ExemploLaudoPericialPage() {
         <div className="mt-8 rounded-md border border-accent/30 bg-accent/5 p-6 text-center">
           <p className="font-display text-[21px] font-semibold text-tinta">Faça o seu laudo pericial</p>
           <p className="mt-1 text-sm text-cinza-700">
-            Capítulos na ordem da norma, quesitos, anexos e importação do seu laudo do Word. Nos planos
-            Profissional e Perito.
+            Capítulos na ordem da norma, quesitos, anexos e importação do seu laudo do Word. Teste grátis
+            com um laudo completo.
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-3">
             <Link

@@ -1,56 +1,31 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
-import type { Plano } from "@/types/laudo";
-import { useApi } from "@/lib/useApi";
+import type { PerfilConta } from "@/types/oferta";
+import { usePerfil } from "@/lib/usePerfil";
 
-interface MeResposta {
-  id: string;
-  criadoEm?: string;
-  plano: Plano;
-  laudosMes: number;
-  mesReferencia?: string | null;
-  limites: { laudosPorMes: number | null };
-}
-
+/**
+ * Aviso em "Meus laudos" para quem não tem como criar o próximo laudo: sem
+ * assinatura, sem crédito e com o teste já usado (oferta de 12/2026 — o
+ * antigo limite de 2 laudos por mês do Gratuito acabou).
+ */
 export function LimiteBanner() {
-  const api = useApi();
-  // Limite do plano quando atingido (vem de /me); null = abaixo do limite.
-  const [limiteAtingido, setLimiteAtingido] = useState<number | null>(null);
-
-  useEffect(() => {
-    // Conversões (cadastro e assinatura) ficam em RastreioConversoes, no
-    // layout do app — aqui só o aviso de limite do plano.
-    api
-      .get<MeResposta>("/api/usuarios/me")
-      .then((me) => {
-        const mesAtual = new Date().toISOString().slice(0, 7);
-        const limite = me.limites?.laudosPorMes;
-        const usados = me.mesReferencia === mesAtual ? me.laudosMes : 0;
-        if (me.plano === "GRATUITO" && limite != null && usados >= limite) {
-          setLimiteAtingido(limite);
-        }
-      })
-      .catch((e) => console.error("[LimiteBanner] falha ao buscar /me:", e));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  if (limiteAtingido == null) return null;
+  const { perfil } = usePerfil<PerfilConta>();
+  if (!perfil?.oferta || perfil.oferta.novoLaudo !== null) return null;
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
       <span className="flex items-center gap-2 text-amber-900">
         <AlertTriangle className="h-4 w-4 shrink-0" />
-        Você atingiu o limite de {limiteAtingido} {limiteAtingido === 1 ? "laudo" : "laudos"} este
-        mês. Faça upgrade para continuar.
+        Para criar um novo laudo, compre um laudo avulso (cartão ou Pix) ou assine o Perito. Seus
+        laudos continuam aqui.
       </span>
       <Link
         href="/planos"
         className="shrink-0 rounded-sm bg-accent px-3 py-1.5 font-medium text-white hover:bg-accent-hover"
       >
-        Ver planos →
+        Ver opções →
       </Link>
     </div>
   );

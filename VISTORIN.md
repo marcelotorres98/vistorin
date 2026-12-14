@@ -28,29 +28,27 @@ O Vistorin é um SaaS para **engenheiros e arquitetos** brasileiros produzirem *
 
 ---
 
-## 2. Planos
+## 2. Oferta (desde 12/2026 — especificação em `docs/nova-oferta.md`)
 
-| | **Gratuito** | **Profissional** | **Perito** |
+| | **Teste grátis** | **Laudo avulso** | **Perito** |
 |---|---|---|---|
-| Preço | R$ 0 | R$ 49/mês | R$ 99/mês |
-| Laudos por mês | 2 | ilimitado | ilimitado |
-| Redação assistida por IA | 3 por laudo | ilimitada | ilimitada |
-| Diagnóstico e recomendação redigidos | — | ✓ | ✓ |
-| Conclusão redigida pela IA | — | ✓ | ✓ |
-| Legenda automática das fotos | — | ✓ | ✓ |
-| Responder às perguntas da IA e reescrever (esclarecimentos) | — | — | ✓ |
-| **Preencher pela foto** (a IA lê a foto e preenche a ficha) | — | — | até 300 por mês |
-| Mapa de localização no PDF | — (o croqui da cautelar sai em todos) | ✓ | ✓ |
-| Emitir em nome da empresa, com cor e contatos no PDF | — | ✓ | ✓ |
-| Marca d'água do Vistorin no PDF | sim | não | não |
-| Exportação em Word (DOCX) | — | — | ✓ |
-| Laudo Pericial | bloqueado | ✓ | ✓ |
-| Logo e carimbo no PDF | ✓ | ✓ | ✓ |
+| Preço | R$ 0 (1 por conta) | R$ 89 por laudo; 3 por R$ 199 (cartão ou Pix) | R$ 129/mês ou R$ 1.188/ano |
+| Laudos | 1, só com prévia (marca "PRÉVIA") | 1 por crédito | ilimitado |
+| Recursos de IA e do PDF | os do Perito | os do Perito | todos |
+| **Preencher pela foto** | até 10 no laudo | até 100 no laudo | até 300 por mês |
+| Emitir o PDF | não (desbloqueia com crédito ou assinatura) | sim | sim |
+| Revisões depois de emitir | — | 6 meses; endereço fixo | sem prazo |
+| Exportação em Word (DOCX) | — | ✓ | ✓ |
 
-- **Fonte da verdade dos limites:** `backend/src/lib/limites.ts`.
-- **Cobrança:** Stripe, só cartão, mensal. A assinatura é feita pelo Checkout.
+- **O acesso é por laudo** (`backend/src/lib/acesso.ts`): `Laudo.liberacao` = ASSINATURA, TESTE ou AVULSO. Assinatura ativa cobre todos os laudos; teste e avulso dão os recursos do Perito àquele laudo.
+- **Créditos** (`CreditoLaudo`, `backend/src/lib/creditos.ts`): usados na criação do laudo (ou no desbloqueio do teste), devolvidos se o laudo for excluído antes de emitir, válidos por 12 meses. Cortesia por script (`backend/scripts/creditos.ts`). Estorno total no Stripe revoga os não usados.
+- **Fundadores:** quem assinava no lançamento (`Usuario.fundador`) paga R$ 99/mês para sempre, pelo preço antigo `STRIPE_PRICE_PERITO`.
+- **Profissional (R$ 49/mês):** fora de venda; as assinaturas existentes continuam.
+- **Antigo Gratuito:** o limite de 2 laudos por mês acabou. Laudos criados antes continuam emitindo com marca d'água (regra `LEGADO`); um crédito neles tira a marca.
+- **Limites por plano:** `backend/src/lib/limites.ts`; preços e regras da oferta: `backend/src/lib/oferta.ts` (espelhados em `frontend/lib/planos.ts`).
+- **Cobrança:** Stripe Checkout. Assinatura no cartão (mensal ou anual); avulso e pacote em pagamento único, cartão ou Pix (o Pix confirma pelo webhook `checkout.session.async_payment_succeeded`).
 - **Portal do cliente:** cancelar, trocar o cartão e ver as faturas ficam em Configurações → "Gerenciar assinatura".
-- **Cancelamento:** vale até o fim do período pago. Depois disso, o webhook rebaixa a conta para o Gratuito automaticamente.
+- **Cancelamento:** vale até o fim do período pago. Depois disso, o webhook rebaixa a conta e os laudos da assinatura ficam aguardando liberação (crédito ou nova assinatura); os PDFs emitidos seguem disponíveis.
 
 ---
 
@@ -114,9 +112,9 @@ O Vistorin é um SaaS para **engenheiros e arquitetos** brasileiros produzirem *
    - **conteúdo da ficha:** título, observação, local, sistema, extensão e fotos (várias por item);
    - **data das fotos:** a data e a hora saem na legenda, lidas do EXIF, e o GPS é descartado;
    - **"Redigir com assistência" e "Redigir todas":** transformam a anotação de campo em texto técnico;
-   - **"Preencher pela foto" (Perito):** a IA preenche a ficha a partir da foto e só preenche o que está vazio;
+   - **"Preencher pela foto" (Perito, avulso e teste):** a IA preenche a ficha a partir da foto e só preenche o que está vazio;
    - **classificação:** prioridade ou grau de risco, feita pelo profissional;
-   - **fechamento:** conclusão (redigida pela IA a partir do Profissional), encerramento com ART/RRT e ressalvas.
+   - **fechamento:** conclusão (redigida pela IA no Perito, no avulso, no teste e no Profissional legado), encerramento com ART/RRT e ressalvas.
 5. **Prévia:**
    - mostra avisos (item sem foto, ART em branco, conclusão vazia, classificação pendente);
    - bloqueia a emissão quando há inconsistência, como marcações `[a completar]` no texto ou uma conclusão que ficou desatualizada;
@@ -345,7 +343,7 @@ cd frontend && npm test
 ## 10. Pendências
 
 **Do dono (fora do código):**
-- Corrigir a descrição do produto Perito no Stripe, que ainda cita "criticidade por IA" e "referência normativa". Texto sugerido: *"Tudo do Profissional + ficha preenchida pela foto (até 300 por mês), hipótese de causa e causa provável, e exportação em DOCX"*. Conferir também a do Profissional.
+- Configurar no Stripe os produtos e preços da nova oferta (passo a passo em `docs/stripe-nova-oferta.md`) e cadastrar as 4 variáveis no Render.
 - Ativar **motivos de cancelamento** no portal do cliente do Stripe.
 - Confirmar se uma conta Perito sem Stripe criada em 10/11/2026 é cortesia.
 - Confirmar que o backend é o único serviço free no Render (limite de 750 h/mês).

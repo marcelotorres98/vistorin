@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { UserButton } from "@clerk/nextjs";
 import { Menu, X } from "lucide-react";
-import type { Plano } from "@/types/laudo";
+import type { PerfilConta } from "@/types/oferta";
 import { usePerfil } from "@/lib/usePerfil";
 import { cn } from "@/lib/utils";
 // Canal de ajuda sempre à vista: a falta dele foi motivo de cancelamento.
@@ -29,8 +29,7 @@ const LINKS = [
  */
 export function Header() {
   const pathname = usePathname();
-  const { perfil } = usePerfil<{ plano: Plano }>();
-  const plano = perfil?.plano ?? null;
+  const { perfil } = usePerfil<PerfilConta>();
   const [menuAberto, setMenuAberto] = useState(false);
 
   // Fecha o menu ao navegar.
@@ -42,7 +41,7 @@ export function Header() {
         <Link href="/dashboard" aria-label="Vistorin — meus laudos">
           <LockupVistorin tom="claro" />
         </Link>
-        {plano && <PlanoBadge plano={plano} />}
+        {perfil && <PlanoBadge perfil={perfil} />}
 
         <nav className="ml-auto hidden items-center gap-1 lg:flex">
           {LINKS.map((l) => {

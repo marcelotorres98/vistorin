@@ -13,6 +13,16 @@ import { useApi } from "@/lib/useApi";
  */
 const ESPERAS_MS = [2_000, 5_000, 10_000, 20_000, 30_000];
 
+/**
+ * Créditos e assinatura mudam no meio da sessão (compra, uso de crédito). Quem
+ * muda avisa por aqui, e todo usePerfil aberto — o selo do topo inclusive —
+ * busca de novo.
+ */
+const EVENTO_PERFIL = "vistorin:perfil-atualizado";
+export function avisarPerfilAtualizado() {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(EVENTO_PERFIL));
+}
+
 export function usePerfil<T>(): { perfil: T | null; falhou: boolean } {
   const api = useApi();
   const [perfil, setPerfil] = useState<T | null>(null);
@@ -50,10 +60,12 @@ export function usePerfil<T>(): { perfil: T | null; falhou: boolean } {
       }
     };
     window.addEventListener("online", aoVoltar);
+    window.addEventListener(EVENTO_PERFIL, buscar);
     return () => {
       ativo = false;
       if (timer) clearTimeout(timer);
       window.removeEventListener("online", aoVoltar);
+      window.removeEventListener(EVENTO_PERFIL, buscar);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

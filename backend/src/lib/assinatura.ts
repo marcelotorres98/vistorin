@@ -33,9 +33,18 @@ export interface AssinaturaResumo {
   fimPeriodo?: number;
 }
 
+/**
+ * Preços que dão cada plano. Uma lista: o Perito tem o preço dos fundadores
+ * (o original, R$ 99/mês), o mensal e o anual da oferta de 12/2026.
+ */
 export interface PrecosPorPlano {
-  PROFISSIONAL?: string;
-  PERITO?: string;
+  PROFISSIONAL?: string | (string | undefined)[];
+  PERITO?: string | (string | undefined)[];
+}
+
+function contem(precos: string | (string | undefined)[] | undefined, id: string): boolean {
+  if (!precos) return false;
+  return (Array.isArray(precos) ? precos : [precos]).some((p) => p && p === id);
 }
 
 /**
@@ -53,8 +62,8 @@ export function planoDaAssinatura(
 ): Plano | null {
   if (SEM_ACESSO.has(a.status)) return "GRATUITO";
   if (!COM_ACESSO.has(a.status)) return null;
-  if (a.priceId && a.priceId === precos.PERITO) return "PERITO";
-  if (a.priceId && a.priceId === precos.PROFISSIONAL) return "PROFISSIONAL";
+  if (a.priceId && contem(precos.PERITO, a.priceId)) return "PERITO";
+  if (a.priceId && contem(precos.PROFISSIONAL, a.priceId)) return "PROFISSIONAL";
   return null;
 }
 

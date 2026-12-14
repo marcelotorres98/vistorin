@@ -2,14 +2,14 @@ import { Check, Minus } from "lucide-react";
 import { COMPARATIVO, type ValorPlano } from "@/lib/planos";
 
 /**
- * Comparativo completo dos planos, com uma linha de explicação por recurso.
+ * Comparativo do teste, do laudo avulso e do Perito, com uma linha de explicação por recurso.
  * Usado na landing (pública) e em /planos (app) — a mesma lista nos dois.
  *
  * No celular vira lista empilhada: a tabela de 4 colunas com a explicação do
  * recurso não cabe em 375px, e rolagem horizontal escondia justamente os
  * valores de cada plano.
  */
-const NOMES = ["Gratuito", "Profissional", "Perito"] as const;
+const NOMES = ["Teste grátis", "Avulso", "Perito"] as const;
 const COR_NOME = ["text-cinza-700", "text-accent", "text-critical"] as const;
 
 function Valor({ v }: { v: ValorPlano }) {
@@ -22,7 +22,7 @@ function Valor({ v }: { v: ValorPlano }) {
 export function TabelaPlanos() {
   return (
     <>
-      {/* Celular: um bloco por recurso, com os três planos lado a lado. */}
+      {/* Celular: um bloco por recurso, com as três opções lado a lado. */}
       <ul className="divide-y divide-fio border border-fio bg-white sm:hidden">
         {COMPARATIVO.map((row) => (
           <li key={row.feature} className={row.destaque ? "border-l-4 border-l-aco bg-aco-100/70 p-4" : "p-4"}>

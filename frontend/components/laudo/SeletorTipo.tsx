@@ -17,10 +17,8 @@ const FICHA: Record<TipoLaudo, { sigla: string; norma: string }> = {
   "laudo-pericial": { sigla: "PE", norma: "NBR 13752 · CPC 473" },
 };
 
-/** Tipos dos planos pagos: o card avisa antes do clique. */
-const SO_PLANOS_PAGOS: Partial<Record<TipoLaudo, string>> = {
-  "laudo-pericial": "Profissional e Perito",
-};
+/** Tipos com aviso no card. Desde a oferta de 12/2026, o pericial também vale no teste e no avulso. */
+const SO_PLANOS_PAGOS: Partial<Record<TipoLaudo, string>> = {};
 
 export function SeletorTipo() {
   return (

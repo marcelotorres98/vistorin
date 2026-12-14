@@ -29,7 +29,10 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatarDataVistoria } from "@/lib/datas";
-import { usePerfil } from "@/lib/usePerfil";
+import { avisarPerfilAtualizado, usePerfil } from "@/lib/usePerfil";
+import type { AcessoLaudo, OfertaConta } from "@/types/oferta";
+import { OpcoesCompra } from "@/components/shared/OpcoesCompra";
+import { REVISAO_AVULSO_MESES } from "@/lib/planos";
 import { mensagemDoErro } from "@/lib/api";
 import { dataCurta, RETENCAO_FOTOS_MESES } from "@/lib/retencao";
 import { concordar, itemMinusculo, perfilDe, rotuloNumerado } from "@/lib/modalidade";
@@ -61,8 +64,9 @@ export default function PreviewPage() {
   const api = useApi();
   const [laudo, setLaudo] = useState<LaudoDB | null>(null);
   // Plano só é afirmado depois de confirmado (nova tentativa em usePerfil).
-  const { perfil } = usePerfil<{ plano: Plano; formacao?: string | null }>();
+  const { perfil } = usePerfil<{ plano: Plano; formacao?: string | null; oferta?: OfertaConta }>();
   const plano = perfil?.plano ?? null;
+  const [liberando, setLiberando] = useState(false);
   const [gerando, setGerando] = useState(false);
   /** Aviso de geração demorada (muitas fotos), visível enquanto gera. */
   const [aviso, setAviso] = useState<string | null>(null);
@@ -71,12 +75,35 @@ export default function PreviewPage() {
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    api
-      .get<LaudoDB>(`/api/laudos/${id}`)
-      .then(setLaudo)
-      .catch(() => toast.error("Não foi possível carregar o laudo."));
+    const carregar = () =>
+      api
+        .get<LaudoDB>(`/api/laudos/${id}`)
+        .then(setLaudo)
+        .catch(() => toast.error("Não foi possível carregar o laudo."));
+    carregar();
+    // Volta do checkout: a compra confirmada libera este laudo.
+    window.addEventListener("vistorin:perfil-atualizado", carregar);
+    return () => window.removeEventListener("vistorin:perfil-atualizado", carregar);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+
+  /** Usa 1 crédito da conta neste laudo (teste → avulso, ou aguardando). */
+  async function liberarComCredito() {
+    if (liberando) return;
+    setLiberando(true);
+    try {
+      const r = await api.post<{ acesso: AcessoLaudo }>(`/api/laudos/${id}/liberar`, {});
+      setLaudo((l) => (l ? { ...l, acesso: r.acesso } : l));
+      setPdfUrl(null);
+      avisarPerfilAtualizado();
+      evento("laudo_desbloqueado", { tipo_laudo: laudo?.tipo ?? "" });
+      toast.success("Laudo liberado. Agora você pode emitir o PDF.");
+    } catch (err) {
+      toast.error(mensagemDoErro(err) ?? "Não foi possível usar o crédito agora.");
+    } finally {
+      setLiberando(false);
+    }
+  }
 
   async function confirmarClassificacao(ids: string[]) {
     if (!laudo) return;
@@ -111,7 +138,10 @@ export default function PreviewPage() {
       const url = URL.createObjectURL(blob);
       setPdfUrl(url);
       baixar(url);
-      if (revisar) {
+      if (laudo.acesso?.previa && !laudo.emitido) {
+        toast.success("Prévia gerada. Para emitir o laudo, desbloqueie-o abaixo.");
+        evento("previa_gerada", { tipo_laudo: laudo.tipo });
+      } else if (revisar) {
         // A revisão muda o número do documento; recarrega para refletir.
         api.get<LaudoDB>(`/api/laudos/${id}`).then(setLaudo).catch(() => {});
         toast.success("Revisão emitida.");
@@ -137,7 +167,7 @@ export default function PreviewPage() {
   function baixar(url: string) {
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${laudo?.numeroLaudo || "laudo"}.pdf`;
+    a.download = `${laudo?.numeroLaudo || "laudo"}${laudo?.acesso?.previa && !laudo.emitido ? "-PREVIA" : ""}.pdf`;
     a.click();
   }
 
@@ -154,7 +184,15 @@ export default function PreviewPage() {
   const quesitosSemResposta = pericial
     ? lerQuesitos(laudo.respostasTemplate).filter((q) => q.quesito.trim() && !q.resposta.trim()).length
     : 0;
-  const comMarcaDagua = plano === "GRATUITO";
+  // Oferta de 12/2026: o que este laudo permite (lib/acesso.ts no backend).
+  const acesso = laudo.acesso ?? null;
+  const previa = Boolean(acesso?.previa) && !laudo.emitido;
+  /** Sem acesso para emitir: aguardando liberação ou prazo de revisão vencido. */
+  const semEmissao = Boolean(acesso) && !acesso!.emitir && !acesso!.previa;
+  const revisaoVencida = semEmissao && acesso?.fonte === "AVULSO";
+  const creditos = perfil?.oferta?.creditos.disponiveis ?? 0;
+  // Marca d'água: só nos laudos do antigo Gratuito (criados antes da oferta).
+  const comMarcaDagua = acesso ? acesso.fonte === "LEGADO" : plano === "GRATUITO";
   // Grau de risco só bloqueia onde a modalidade o exige (lib/modalidade.ts).
   const perfilTipo = perfilDe(ENUM_PARA_TIPO[laudo.tipo]);
   // Inspeção predial (IBAPE 2025): o mesmo valor sai como "Prioridade 1/2/3".
@@ -207,12 +245,13 @@ export default function PreviewPage() {
         ...marcacoesPericial,
         { onde: "Dados do laudo", achados: marcacoesProvisorias(textosDasRespostas(pericial ? dadosSemCapitulos : laudo.respostasTemplate)) },
       ].filter((m) => m.achados.length);
+  // A prévia não é emissão: sai mesmo com pendências (o servidor não valida).
   const bloqueado =
-    faltandoCriticidade.length > 0 ||
+    !previa && (faltandoCriticidade.length > 0 ||
     aConfirmar.length > 0 ||
     semClassificacao.length > 0 ||
     marcacoes.length > 0 ||
-    (!laudo.emitido && quesitosSemResposta > 0);
+    (!laudo.emitido && quesitosSemResposta > 0));
 
   // Inspeção predial (IBAPE 2025): etapas obrigatórias da norma que ficaram em
   // branco. Não bloqueia — o inspetor pode não ter tido acesso —, mas avisa.
@@ -283,9 +322,48 @@ export default function PreviewPage() {
       </Link>
 
       <div>
-        <h1 className="font-display text-[32px] font-semibold tracking-[-0.02em] text-aco-900">Gerar PDF</h1>
-        <p className="text-muted-foreground">Revise o resumo antes de gerar o documento final.</p>
+        <h1 className="font-display text-[32px] font-semibold tracking-[-0.02em] text-aco-900">
+          {previa ? "Prévia do laudo" : "Gerar PDF"}
+        </h1>
+        <p className="text-muted-foreground">
+          {previa
+            ? "Este é o seu laudo de teste: baixe a prévia completa, com a marca PRÉVIA. Para emitir, desbloqueie este mesmo laudo."
+            : "Revise o resumo antes de gerar o documento final."}
+        </p>
       </div>
+
+      {/* Desbloqueio: laudo de teste, laudo do antigo Gratuito ou aguardando
+          liberação. O crédito libera ESTE laudo, sem refazer nada. */}
+      {acesso?.podeLiberar && !revisaoVencida && (
+        <div className="space-y-3 border-l-4 border-l-aco bg-aco-100 px-4 py-4 text-sm text-aco-900">
+          <p className="font-medium">
+            {acesso.fonte === "TESTE"
+              ? "Gostou do resultado? Desbloqueie e emita este laudo."
+              : acesso.fonte === "LEGADO"
+                ? "Emitir sem a marca d'água: use um crédito neste laudo."
+                : "Este laudo aguarda liberação para emitir."}
+          </p>
+          <p>
+            Com um crédito, este laudo ganha todos os recursos do Perito: PDF sem marca d&apos;água,
+            exportação em DOCX e revisões por {REVISAO_AVULSO_MESES} meses depois da emissão. Ou assine
+            o Perito para laudos ilimitados.
+          </p>
+          {creditos > 0 ? (
+            <Button variant="accent" onClick={liberarComCredito} disabled={liberando}>
+              {liberando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+              Usar 1 crédito neste laudo ({creditos} {creditos === 1 ? "disponível" : "disponíveis"})
+            </Button>
+          ) : (
+            <OpcoesCompra oferta={perfil?.oferta} laudoId={laudo.id} />
+          )}
+        </div>
+      )}
+      {acesso?.fonte === "AVULSO" && acesso.revisarAte && !revisaoVencida && (
+        <p className="text-xs text-cinza-600">
+          Laudo avulso: revisões até {new Date(acesso.revisarAte).toLocaleDateString("pt-BR")}. O
+          endereço do imóvel não pode mais ser alterado.
+        </p>
+      )}
 
       <Card>
         <CardHeader>
@@ -343,6 +421,17 @@ export default function PreviewPage() {
                 emitido — é ele que está com o cliente. Para incorporar as alterações, emita uma
                 revisão: ela recebe número próprio e a versão anterior fica preservada.
               </p>
+              {revisaoVencida ? (
+                <p className="mt-3 text-sm font-medium text-amber-900">
+                  O prazo de revisões deste laudo avulso terminou em{" "}
+                  {acesso?.revisarAte ? new Date(acesso.revisarAte).toLocaleDateString("pt-BR") : "—"}. O
+                  PDF emitido continua disponível para download.
+                </p>
+              ) : semEmissao ? (
+                <p className="mt-3 text-sm font-medium text-amber-900">
+                  Para emitir uma revisão, libere o laudo com um crédito ou assine o Perito.
+                </p>
+              ) : (
               <Button
                 variant="accent"
                 size="sm"
@@ -353,6 +442,7 @@ export default function PreviewPage() {
                 {gerando ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileCheck2 className="h-4 w-4" />}
                 Emitir revisão {laudo.emitido.revisao + 1}
               </Button>
+              )}
             </>
           ) : (
             <p className="mt-1 text-sm text-cinza-700">
@@ -646,12 +736,13 @@ export default function PreviewPage() {
 
       {comMarcaDagua && (
         <div className="rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-          ⚠️ Seu plano é <strong>Gratuito</strong>: o PDF terá marca d&apos;água e não inclui o
-          mapa de localização (o croqui da vistoria cautelar sai em todos os planos).{" "}
+          ⚠️ Este laudo foi criado no antigo plano <strong>Gratuito</strong>: o PDF terá marca
+          d&apos;água e não inclui o mapa de localização (o croqui da vistoria cautelar sai sempre).
+          Para emitir sem a marca, use um crédito neste laudo ou{" "}
           <Link href="/planos" className="font-medium underline">
-            Faça upgrade
-          </Link>{" "}
-          para remover.
+            assine o Perito
+          </Link>
+          .
         </div>
       )}
 
@@ -660,8 +751,14 @@ export default function PreviewPage() {
           variant="accent"
           size="lg"
           onClick={() => gerar(false)}
-          disabled={gerando || bloqueado}
-          title={bloqueado ? "Resolva as pendências indicadas acima" : undefined}
+          disabled={gerando || bloqueado || (semEmissao && !laudo.emitido)}
+          title={
+            bloqueado
+              ? "Resolva as pendências indicadas acima"
+              : semEmissao && !laudo.emitido
+                ? "Este laudo aguarda liberação"
+                : undefined
+          }
           className="flex-1"
         >
           {gerando ? (
@@ -672,7 +769,7 @@ export default function PreviewPage() {
           ) : (
             <>
               <FileText className="h-5 w-5" />
-              Gerar PDF
+              {previa ? "Baixar prévia" : laudo.emitido ? "Baixar PDF emitido" : "Gerar PDF"}
             </>
           )}
         </Button>
@@ -692,7 +789,7 @@ export default function PreviewPage() {
       )}
 
       {/* Antes da primeira emissão: o que acontece com o documento e as fotos. */}
-      {!laudo.emitido && (
+      {!laudo.emitido && !previa && (
         <p className="text-xs leading-relaxed text-cinza-600">
           Ao gerar, o PDF fica guardado na sua conta e pode ser baixado de novo quando quiser,
           sempre igual. As fotos originais ficam guardadas por {RETENCAO_FOTOS_MESES} meses após a

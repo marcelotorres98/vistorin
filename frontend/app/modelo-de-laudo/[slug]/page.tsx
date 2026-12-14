@@ -79,7 +79,7 @@ function Cta({
         Anote em campo do seu jeito e envie as fotos. O Vistorin redige cada ficha com linguagem
         técnica,{" "}
         {tipoApp === "laudo-pericial"
-          ? "monta os capítulos na ordem da NBR 13752, os quesitos e os anexos e exporta o PDF. Já tem o laudo no Word? Importe o arquivo. Nos planos Profissional e Perito."
+          ? "monta os capítulos na ordem da NBR 13752, os quesitos e os anexos e exporta o PDF. Já tem o laudo no Word? Importe o arquivo."
           : perfil.planoPrioridades
             ? "monta o quadro-resumo e o plano de prioridades e exporta o PDF. A classificação é sempre sua."
             : "monta o quadro-resumo e as ressalvas e exporta o PDF."}
@@ -90,7 +90,7 @@ function Cta({
           data-tipo={tipoApp}
           className="inline-flex items-center gap-2 rounded-sm bg-accent px-6 py-3 font-medium text-white hover:bg-accent-hover"
         >
-          Criar conta grátis
+          Testar este modelo grátis
           <ArrowRight className="h-4 w-4" />
         </Link>
         <Link

@@ -38,6 +38,8 @@ interface Props {
   /** Bloco, apartamento, lote… — o que o endereço do mapa não traz. */
   complemento: string;
   onComplementoChange: (valor: string) => void;
+  /** Laudo avulso já emitido: o crédito é deste imóvel, o endereço não muda. */
+  enderecoTravado?: boolean;
 }
 
 function caminhoImagemMapa(lat: number, lng: number) {
@@ -53,6 +55,7 @@ export function EtapaDados({
   onMapaChange,
   complemento,
   onComplementoChange,
+  enderecoTravado = false,
 }: Props) {
   const api = useApi();
   const [buscando, setBuscando] = useState(false);
@@ -175,9 +178,17 @@ export function EtapaDados({
             rotulo="Endereço do imóvel"
             htmlFor="dado-endereco"
             obrigatorio
-            ajuda={temMapa ? "Escolha uma sugestão ou clique em Localizar para marcar o imóvel no mapa." : undefined}
+            ajuda={
+              enderecoTravado
+                ? "Este laudo avulso já foi emitido: o crédito vale para este imóvel, e o endereço não pode mais ser alterado. Para outro imóvel, crie um novo laudo."
+                : temMapa
+                  ? "Escolha uma sugestão ou clique em Localizar para marcar o imóvel no mapa."
+                  : undefined
+            }
           >
-            {temMapa ? (
+            {enderecoTravado ? (
+              <Input id="dado-endereco" value={dados.endereco} readOnly aria-readonly className="bg-superficie" />
+            ) : temMapa ? (
               <CampoEndereco
                 value={dados.endereco}
                 onChange={(v) => onChange("endereco", v)}
@@ -234,7 +245,7 @@ export function EtapaDados({
           {!temMapa && planoConfirmado && (
             <p className="vt-ajuda flex items-center gap-1.5">
               <MapPin className="h-3.5 w-3.5 shrink-0" />
-              O mapa de localização no laudo faz parte do plano Profissional.
+              O mapa de localização no laudo faz parte do Perito e do laudo avulso.
             </p>
           )}
         </div>

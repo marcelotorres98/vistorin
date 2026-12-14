@@ -42,6 +42,11 @@ model Usuario {
   stripeCustomerId     String?
   stripeSubscriptionId String?
   planoValidoAte       DateTime?
+  // Assinante no lançamento da oferta de 12/2026: mantém o preço antigo do
+  // Perito para sempre, inclusive se cancelar e voltar (lib/oferta.ts).
+  fundador      Boolean  @default(false)
+  // Quando o laudo de teste gratuito foi criado. Um por conta, uma vez só.
+  testeUsadoEm  DateTime?
   criadoEm      DateTime @default(now())
   laudos        Laudo[]
 }
@@ -77,6 +82,14 @@ model Laudo {
   // anomalias mudarem depois, a conclusão fica desatualizada e o export é
   // bloqueado. Nulo em laudos anteriores a esta regra (não são invalidados).
   conclusaoSourceHash String?
+
+  // De onde vem o acesso aos recursos deste laudo (lib/acesso.ts). Nulo nos
+  // laudos anteriores à oferta de 12/2026: seguem o plano do usuário.
+  // Fica FORA do snapshot da emissão: não altera o hash de laudos emitidos.
+  liberacao         LiberacaoLaudo?
+  primeiraEmissaoEm DateTime?
+  // Leituras de foto feitas neste laudo (teto por laudo no teste e no avulso).
+  analisesImagem    Int @default(0)
 
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
@@ -120,6 +133,12 @@ enum TipoLaudo {
   // Perícia de engenharia com capítulos, ocorrências, quesitos e anexos
   // (ABNT NBR 13752:2024, 7.3.3.4; CPC, art. 473). Planos Profissional e Perito.
   LAUDO_PERICIAL
+}
+
+enum LiberacaoLaudo {
+  ASSINATURA // criado com assinatura ativa (ou conta de cortesia)
+  TESTE      // o laudo de teste gratuito: só prévia, sem emissão
+  AVULSO     // liberado por um crédito avulso
 }
 
 enum Status {
@@ -168,4 +187,30 @@ model EventoLaudo {
   @@index([usuarioId, criadoEm])
   @@index([laudoId])
   @@index([criadoEm])
+}
+
+// Crédito de laudo avulso: 1 crédito = 1 laudo completo. Comprado no Stripe
+// (avulso ou pacote) ou concedido à mão (cortesia). Sem FK, como o registro de
+// eventos: o crédito usado continua existindo depois que o laudo é excluído.
+model CreditoLaudo {
+  id                    String    @id @default(cuid())
+  criadoEm              DateTime  @default(now())
+  usuarioId             String
+  origem                String    // "STRIPE" | "CORTESIA"
+  // Compra no Stripe: a sessão do Checkout identifica o lote (idempotência do
+  // webhook) e o PaymentIntent liga o crédito ao estorno.
+  stripeSessionId       String?
+  stripePaymentIntentId String?
+  sequencia             Int       @default(1)
+  valorCentavos         Int       @default(0)
+  validoAte             DateTime
+  laudoId               String?
+  usadoEm               DateTime?
+  revogadoEm            DateTime?
+  observacao            String?
+
+  @@unique([stripeSessionId, sequencia])
+  @@index([usuarioId])
+  @@index([stripePaymentIntentId])
+  @@index([laudoId])
 }
