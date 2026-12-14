@@ -85,8 +85,11 @@ import { normalizarCriticidade, ROTULO } from "./criticidade.js";
  * v19: tipo Laudo Pericial (lib/pericial.ts) — capítulos do perito, ocorrências
  * classificadas, quesitos respondidos, anexos fotográficos numerados (Figura I.1),
  * relação de anexos e encerramento. Os demais tipos não mudam.
+ * v20: cabeçalho em nome próprio vira timbre profissional — nome em tamanho de
+ * texto, com formação e registro embaixo. O nome sozinho e em destaque parecia
+ * o título do documento. Em nome da empresa, o cabeçalho não muda.
  */
-export const LAYOUT_VERSION = 19;
+export const LAYOUT_VERSION = 20;
 
 /**
  * Versão da escala de grau de risco vigente na emissão.

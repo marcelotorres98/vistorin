@@ -41,6 +41,8 @@ const corValida = (c: string) => /^#[0-9a-fA-F]{6}$/.test(c) && contrasteComBran
 
 export interface DadosIdentidadePdf {
   nome?: string | null;
+  formacao?: string | null;
+  crea?: string | null;
   logoUrl?: string | null;
   empresaNome?: string | null;
   emitirComoEmpresa?: boolean | null;
@@ -74,7 +76,16 @@ export function IdentidadePdf({ plano, perfil }: { plano: Plano; perfil: DadosId
   }, [Boolean(perfil)]);
 
   const valida = corValida(cor);
-  const nome = (perfil?.emitirComoEmpresa && perfil.empresaNome?.trim()) || perfil?.nome?.trim() || "Seu nome ou o da empresa";
+  const empresa = Boolean(perfil?.emitirComoEmpresa && perfil.empresaNome?.trim());
+  const nome = (empresa && perfil?.empresaNome?.trim()) || perfil?.nome?.trim() || "Seu nome ou o da empresa";
+  // Em nome próprio, o cabeçalho é timbre: formação e registro sob o nome
+  // (backend/src/services/pdf.ts, layout v20).
+  const crea = perfil?.crea?.trim();
+  const timbre = empresa
+    ? null
+    : [perfil?.formacao?.trim(), crea ? (/^(crea|cau)\b/i.test(crea) ? crea : `CREA/CAU ${crea}`) : null]
+        .filter(Boolean)
+        .join(" · ") || null;
   const contatos = [telefone, email, site].map((x) => x.trim()).filter(Boolean);
 
   async function salvar() {
@@ -184,6 +195,11 @@ export function IdentidadePdf({ plano, perfil }: { plano: Plano; perfil: DadosId
                 <p className="truncate text-[14px] font-bold" style={{ color: valida ? cor : COR_PADRAO }}>
                   {nome}
                 </p>
+                {timbre && (
+                  <p className="truncate text-[11px]" style={{ color: COR_PADRAO }}>
+                    {timbre}
+                  </p>
+                )}
                 {contatos.length > 0 && <p className="truncate text-[10.5px] text-slate-600">{contatos.join(" · ")}</p>}
                 {endereco.trim() && <p className="truncate text-[10.5px] text-slate-600">{endereco}</p>}
               </div>
@@ -201,7 +217,8 @@ export function IdentidadePdf({ plano, perfil }: { plano: Plano; perfil: DadosId
           </div>
         </div>
         <p className="text-xs text-cinza-600">
-          O nome é o da empresa (quando o laudo sai em nome dela) ou o seu. O rodapé de todas as
+          O nome é o da empresa (quando o laudo sai em nome dela) ou o seu — em nome próprio, com a
+          sua formação e o registro embaixo, como papel timbrado. O rodapé de todas as
           páginas leva o nome e o primeiro contato.
         </p>
       </div>

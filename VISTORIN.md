@@ -217,7 +217,7 @@ LaudoIA/                 (monorepo, npm workspaces)
   - snapshot dos dados, plano e perfil do emitente;
   - hash, número de revisão e `layoutVersion`.
 - O PDF é guardado no Supabase Storage, e o download serve esses bytes.
-- **Toda mudança de conteúdo do PDF exige uma nova `LAYOUT_VERSION`** (`backend/src/lib/emissao.ts`, hoje **19**). Laudos já emitidos nunca mudam.
+- **Toda mudança de conteúdo do PDF exige uma nova `LAYOUT_VERSION`** (`backend/src/lib/emissao.ts`, hoje **20**). Laudos já emitidos nunca mudam.
 - Histórico do layout:
   - v5: sumário;
   - v7: itens mínimos da NBR 13752;
@@ -231,7 +231,8 @@ LaudoIA/                 (monorepo, npm workspaces)
   - v15: identidade do escritório e entrega de obra;
   - v17: parágrafos e fotos mais leves;
   - v18: texto formatado e bloqueio de marcações;
-  - v19: Laudo Pericial.
+  - v19: Laudo Pericial;
+  - v20: cabeçalho em nome próprio como timbre profissional (nome, formação e registro).
 
 ### Inteligência artificial
 | Uso | Modelo padrão |

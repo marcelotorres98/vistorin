@@ -751,6 +751,17 @@ export function montarHTML(laudo: LaudoCompleto, plano: Plano, mapa: string | nu
 function montarHTMLBase(laudo: LaudoCompleto, plano: Plano, mapa: string | null, opcoes: OpcoesRender = {}): string {
   const versao = versaoDoLayout(laudo);
   const identidade = identidadeDoLaudo(laudo, plano);
+  // v20: em nome próprio, o cabeçalho é timbre profissional — formação e
+  // registro sob o nome (sozinho e grande, o nome parecia o título do laudo).
+  const timbre =
+    versao >= 20 && identidade?.nome && !emitente(laudo.usuario, plano).empresa
+      ? [
+          laudo.usuario.formacao?.trim(),
+          laudo.usuario.crea?.trim() ? comSigla(laudo.usuario.crea, SIGLA_CREA, "CREA/CAU", versao) : null,
+        ]
+          .filter(Boolean)
+          .join(" · ") || null
+      : null;
   const perfil = perfilParaRender(laudo.tipo, versao);
   const ip2025 = laudo.tipo === "INSPECAO_PREDIAL" && versao >= 11;
   const identidadeImovel = (laudo.tipo === "VISTORIA_LOCACAO" || laudo.tipo === "ENTREGA_OBRA") && versao >= 12;
@@ -1527,6 +1538,8 @@ transform='rotate(-32 210 150)'>VISTORIN</text></svg>");
   .marca .logo-img { flex: none; }
   .marca-nome { font-family: Helvetica, Arial, sans-serif; font-size: 11pt; font-weight: bold; color: #1B2A4A; line-height: 1.25; }
   .marca-nome.grande { font-size: 15pt; }
+  /* v20: timbre do profissional autônomo — formação e registro sob o nome. */
+  .marca-credencial { font-family: Helvetica, Arial, sans-serif; font-size: 8.5pt; color: #1B2A4A; margin-top: 1px; line-height: 1.3; }
   .marca-contato { font-family: Helvetica, Arial, sans-serif; font-size: 8pt; color: #4a5568; margin-top: 2px; line-height: 1.35; }
   .doc-id { text-align: right; }
   .doc-id .num { font-size: 13pt; font-weight: bold; color: #1B2A4A; }
@@ -1663,8 +1676,10 @@ transform='rotate(-32 210 150)'>VISTORIN</text></svg>");
         ? `<div class="marca">${
             laudo.usuario.logoUrl ? `<img class="logo-img" src="${esc(laudo.usuario.logoUrl)}" alt="Logo" />` : ""
           }<div class="marca-texto">${
-            identidade.nome ? `<div class="marca-nome${laudo.usuario.logoUrl ? "" : " grande"}">${esc(identidade.nome)}</div>` : ""
-          }${identidade.contatos.length ? `<div class="marca-contato">${identidade.contatos.map(esc).join(" &nbsp;·&nbsp; ")}</div>` : ""}${
+            identidade.nome
+              ? `<div class="marca-nome${laudo.usuario.logoUrl || timbre ? "" : " grande"}">${esc(identidade.nome)}</div>`
+              : ""
+          }${timbre ? `<div class="marca-credencial">${esc(timbre)}</div>` : ""}${identidade.contatos.length ? `<div class="marca-contato">${identidade.contatos.map(esc).join(" &nbsp;·&nbsp; ")}</div>` : ""}${
             identidade.endereco ? `<div class="marca-contato">${esc(identidade.endereco)}</div>` : ""
           }</div></div>`
         : laudo.usuario.logoUrl

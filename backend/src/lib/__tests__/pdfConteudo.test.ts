@@ -221,3 +221,21 @@ test("prévia: marca PRÉVIA e aviso de que não tem validade; sem a marca do Gr
   assert.doesNotMatch(normal, /<body class="com-previa"/);
   assert.doesNotMatch(normal, /Prévia sem validade/);
 });
+
+// --- v20: timbre profissional no cabeçalho em nome próprio -------------------
+
+test("v20: em nome próprio, o cabeçalho leva formação e registro sob o nome", () => {
+  const base = laudoBase([anomalia()]) as unknown as Record<string, unknown>;
+  const usuario = { ...(base.usuario as object), formacao: "Engenheiro Civil", crea: "12345 D/DF" };
+  const v20 = { ...base, usuario, conteudoGerado: { emissao: { layoutVersion: 20, revisao: 1, numeroExibido: "X", emitidoEm: "2026-12-14T12:00:00Z", snapshot: {} } } };
+  const html = montarHTML(v20 as unknown as LaudoCompleto, "PERITO", null);
+  assert.match(html, /<div class="marca-credencial">Engenheiro Civil · CREA\/CAU 12345 D\/DF<\/div>/);
+  assert.doesNotMatch(html, /marca-nome grande/);
+
+  const v19 = { ...v20, conteudoGerado: { emissao: { layoutVersion: 19, revisao: 1, numeroExibido: "X", emitidoEm: "2026-12-14T12:00:00Z", snapshot: {} } } };
+  const antigo = montarHTML(v19 as unknown as LaudoCompleto, "PERITO", null);
+  assert.doesNotMatch(antigo, /<div class="marca-credencial">/, "laudo emitido antes da v20 não muda");
+
+  const empresa = { ...v20, usuario: { ...usuario, emitirComoEmpresa: true, empresaNome: "Torres Engenharia Ltda" } };
+  assert.doesNotMatch(montarHTML(empresa as unknown as LaudoCompleto, "PERITO", null), /<div class="marca-credencial">/);
+});
