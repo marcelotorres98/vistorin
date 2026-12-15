@@ -5,7 +5,7 @@ import { Blueprint } from "@/components/ui/blueprint";
 import { IconeLaudo } from "./IconesLaudo";
 
 /** Sigla e norma exibidas no card de cada tipo. */
-const FICHA: Record<TipoLaudo, { sigla: string; norma: string }> = {
+export const FICHA: Record<TipoLaudo, { sigla: string; norma: string }> = {
   "laudo-constatacao": { sigla: "LC", norma: "NBR 13752" },
   "vistoria-cautelar": { sigla: "VC", norma: "NBR 13752 · IBAPE/SP" },
   "inspecao-predial": { sigla: "IP", norma: "NBR 16747 · IBAPE 2025" },

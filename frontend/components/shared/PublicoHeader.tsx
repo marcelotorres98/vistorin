@@ -1,51 +1,20 @@
 import Link from "next/link";
-import { LockupVistorin, MarcaVistorin } from "./Marca";
+import { MarcaVistorin } from "./Marca";
+import { NavPublica } from "./NavPublica";
 import { EMAIL_CONTATO } from "@/lib/suporte";
+import { templates } from "@/lib/templates";
+import { MODELOS } from "@/lib/modelosLaudo";
+import { FICHA } from "@/components/laudo/SeletorTipo";
 
 /**
- * Cabeçalho e rodapé das páginas públicas (blog, exemplo, termos,
- * privacidade). Mesmo campo escuro e mesma nav da landing — quem chega pelo
- * blog vê a mesma marca de quem chega pela home.
+ * Cabeçalho das páginas públicas (landing, modelos, blog): barra de aviso e
+ * menu com painéis. Monta as listas aqui, no servidor, para o conteúdo dos
+ * modelos não ir para o JavaScript do navegador.
  */
 export function PublicoHeader() {
-  return (
-    <header className="border-b border-papel/[0.16] bg-aco-900">
-      <div className="mx-auto flex max-w-[1280px] items-center gap-6 px-6 py-[22px] lg:px-gutter-landing">
-        <Link href="/" aria-label="Vistorin" className="mr-auto flex min-h-11 items-center">
-          <LockupVistorin tom="claro" />
-        </Link>
-        <nav className="hidden items-center gap-[30px] md:flex">
-          <Link href="/#tipos" className="text-[14px] text-aco-200 hover:text-papel">
-            Tipos de laudo
-          </Link>
-          <Link href="/#planos" className="text-[14px] text-aco-200 hover:text-papel">
-            Planos
-          </Link>
-          <Link href="/modelo-de-laudo" className="text-[14px] text-aco-200 hover:text-papel">
-            Modelos de laudo
-          </Link>
-          <Link href="/blog" className="text-[14px] text-aco-200 hover:text-papel">
-            Blog
-          </Link>
-          <Link href="/sign-in" className="text-[14px] text-aco-200 hover:text-papel">
-            Entrar
-          </Link>
-          <Link
-            href="/sign-up"
-            className="bg-papel px-[18px] py-2 text-[14px] font-semibold text-aco-900 hover:bg-aco-100"
-          >
-            Criar conta
-          </Link>
-        </nav>
-        <Link
-          href="/sign-up"
-          className="flex min-h-11 items-center bg-papel px-4 font-display text-[14px] font-semibold text-aco-900 md:hidden"
-        >
-          Criar conta
-        </Link>
-      </div>
-    </header>
-  );
+  const tipos = templates.map((t) => ({ tipo: t.tipo, nome: t.nome, norma: FICHA[t.tipo]?.norma.replace(/^—$/, "Fotos legendadas e numeradas") ?? "" }));
+  const modelos = MODELOS.map((m) => ({ slug: m.slug, nome: m.nomeCurto }));
+  return <NavPublica tipos={tipos} modelos={modelos} />;
 }
 
 /**

@@ -2,9 +2,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { templates } from "@/lib/templates";
 import { IconeLaudo } from "@/components/laudo/IconesLaudo";
-import { LockupVistorin, MarcaVistorin } from "@/components/shared/Marca";
+import { MarcaVistorin } from "@/components/shared/Marca";
 import { Blueprint } from "@/components/ui/blueprint";
-import { ContatoRodape, REDES } from "@/components/shared/PublicoHeader";
+import { ContatoRodape, PublicoHeader, REDES } from "@/components/shared/PublicoHeader";
 import { TabelaPlanos } from "@/components/shared/TabelaPlanos";
 import { CARTOES, DESTAQUE_PLANO, PARA_QUEM, PRECOS, RECURSOS_PLANO } from "@/lib/planos";
 import { SecaoBaseNormativa } from "@/components/shared/BaseNormativa";
@@ -157,14 +157,6 @@ const jsonLd = {
   ],
 };
 
-const NAV = [
-  { href: "#tipos", label: "Tipos de laudo" },
-  { href: "#planos", label: "Planos" },
-  { href: "/modelo-de-laudo", label: "Modelos de laudo" },
-  { href: "/blog", label: "Blog" },
-  { href: "/sign-in", label: "Entrar" },
-];
-
 export default function LandingPage() {
   return (
     <div className="flex min-h-screen flex-col bg-papel">
@@ -173,33 +165,8 @@ export default function LandingPage() {
         dangerouslySetInnerHTML={{ __html: jsonLdSeguro(jsonLd) }}
       />
 
-      {/* ── 1. Header ────────────────────────────────────────────────── */}
-      <header className="border-b border-papel/[0.16] bg-aco-900">
-        <div className="mx-auto flex max-w-[1280px] items-center gap-6 px-6 py-[22px] lg:px-gutter-landing">
-          <Link href="/" aria-label="Vistorin" className="mr-auto flex min-h-11 items-center">
-            <LockupVistorin tom="claro" />
-          </Link>
-          <nav className="hidden items-center gap-[30px] md:flex">
-            {NAV.map((l) => (
-              <Link key={l.href} href={l.href} className="text-[14px] text-aco-200 hover:text-papel">
-                {l.label}
-              </Link>
-            ))}
-            <Link
-              href="/sign-up"
-              className="bg-papel px-[18px] py-2 text-[14px] font-semibold text-aco-900 hover:bg-aco-100"
-            >
-              Criar conta
-            </Link>
-          </nav>
-          <Link
-            href="/sign-up"
-            className="flex min-h-11 items-center bg-papel px-4 font-display text-[14px] font-semibold text-aco-900 md:hidden"
-          >
-            Criar conta
-          </Link>
-        </div>
-      </header>
+      {/* ── 1. Header: barra de aviso e menu com painéis ─────────────── */}
+      <PublicoHeader />
 
       {/* ── 2. Hero ──────────────────────────────────────────────────── */}
       <section className="bg-aco-900">
@@ -317,7 +284,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── 5. Como funciona ─────────────────────────────────────────── */}
-      <section className="bg-aco-900">
+      <section id="como-funciona" className="scroll-mt-4 bg-aco-900">
         <div className="mx-auto max-w-[1280px] px-6 py-16 lg:px-gutter-landing lg:py-[84px]">
           <div className="mb-12 flex flex-wrap items-end justify-between gap-4">
             <h2 className="font-display text-[36px] font-semibold tracking-[-0.02em] text-papel lg:text-[48px]">
@@ -496,7 +463,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── 8. FAQ ───────────────────────────────────────────────────── */}
-      <section className="mx-auto grid max-w-[1280px] gap-12 px-6 py-16 lg:grid-cols-[.7fr_1.3fr] lg:gap-14 lg:px-gutter-landing lg:py-[84px]">
+      <section id="faq" className="mx-auto grid scroll-mt-4 max-w-[1280px] gap-12 px-6 py-16 lg:grid-cols-[.7fr_1.3fr] lg:gap-14 lg:px-gutter-landing lg:py-[84px]">
         <h2 className="font-display text-[36px] font-semibold tracking-[-0.02em] text-tinta lg:text-[48px]">
           Perguntas
           <br className="hidden lg:block" /> frequentes
