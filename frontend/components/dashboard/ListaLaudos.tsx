@@ -148,7 +148,7 @@ export function ListaLaudos() {
   return (
     <div className="space-y-5">
       {/* Régua de contadores: células com fios internos, não caixas soltas. */}
-      <div className="grid grid-cols-2 border border-fio bg-white sm:grid-cols-4">
+      <div className="grid grid-cols-2 overflow-hidden rounded-lg border border-fio bg-white shadow-card sm:grid-cols-4">
         <Celula valor={laudos.length} rotulo="Laudos" />
         <Celula valor={gerados} rotulo="Gerados" cor="text-estado-gerado" />
         <Celula valor={rascunhos} rotulo="Rascunhos" cor="text-estado-rascunho" />
@@ -163,7 +163,7 @@ export function ListaLaudos() {
             </div>
             <Link
               href="/planos"
-              className="font-display text-[11px] uppercase tracking-[0.14em] text-aco hover:text-aco-700"
+              className="text-[12.5px] text-aco hover:text-aco-700 font-medium"
             >
               Comprar ou assinar →
             </Link>
@@ -188,7 +188,7 @@ export function ListaLaudos() {
 
       {aExcluir && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-aco-900/50 p-4">
-          <div className="w-full max-w-sm border border-fio bg-white p-6">
+          <div className="w-full max-w-sm rounded-lg border border-fio bg-white p-6 shadow-elevated">
             <h3 className="font-display text-[23px] font-semibold text-aco-900">Excluir laudo?</h3>
             <p className="mt-2 text-sm text-ink-secondary">
               <span className="font-tech text-navy-900">{aExcluir.numeroLaudo}</span> —{" "}

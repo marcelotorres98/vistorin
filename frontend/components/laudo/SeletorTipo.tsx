@@ -30,12 +30,12 @@ export function SeletorTipo() {
             key={t.tipo}
             as="article"
             faixa
-            className="group flex flex-col bg-white transition-colors hover:border-l-aco-900 hover:bg-superficie"
+            className="group flex flex-col bg-white"
           >
             <div className="flex flex-1 flex-col px-6 pb-6 pt-5">
               <div className="flex items-start justify-between gap-3">
-                <span className="flex h-11 w-11 items-center justify-center bg-aco-900">
-                  <IconeLaudo tipo={t.tipo} className="h-[22px] w-[22px] text-papel" />
+                <span className="flex h-11 w-11 items-center justify-center rounded-md bg-aco-100">
+                  <IconeLaudo tipo={t.tipo} className="h-[22px] w-[22px] text-aco-800" />
                 </span>
                 <span className="font-display text-[13px] font-semibold tracking-[0.12em] text-cinza-600">
                   {f.sigla}
@@ -46,20 +46,20 @@ export function SeletorTipo() {
               </h3>
               <p className="mt-2 flex-1 text-[14px] leading-[1.55] text-cinza-700">{t.descricao}</p>
               {SO_PLANOS_PAGOS[t.tipo] && (
-                <p className="mt-3 font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-aco">
+                <p className="mt-3 text-[12.5px] font-semibold text-aco">
                   Planos {SO_PLANOS_PAGOS[t.tipo]}
                 </p>
               )}
             </div>
 
             <div className="flex items-center justify-between border-t border-fio px-6 py-3.5">
-              <span className="font-display text-[11px] uppercase tracking-[0.14em] text-cinza-600">
+              <span className="text-[12.5px] text-cinza-600 font-medium">
                 {f.norma}
               </span>
               {/* O card inteiro é o alvo; o link cobre a área toda. */}
               <Link
                 href={`/novo-laudo/${t.tipo}`}
-                className="font-display text-[11px] uppercase tracking-[0.14em] text-aco after:absolute after:inset-0 after:content-[''] hover:text-aco-900"
+                className="text-[12.5px] text-aco after:absolute after:inset-0 after:content-[''] hover:text-aco-900 font-medium"
               >
                 Elaborar →
               </Link>

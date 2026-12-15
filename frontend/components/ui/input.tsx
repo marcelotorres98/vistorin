@@ -10,9 +10,9 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       // Campo do sistema: fundo papel, hairline, canto reto, 15px.
       // Em foco a borda passa a aço, além do anel de globals.css.
       className={cn(
-        "flex h-11 w-full rounded-none border border-fio bg-papel px-[13px] py-[11px] text-[15px]",
+        "flex h-11 w-full rounded-md border border-[#d5dae1] bg-white px-[13px] py-[11px] text-[15px]",
         "placeholder:text-cinza-500",
-        "focus-visible:border-aco focus-visible:outline-none",
+        "focus-visible:border-aco focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-aco",
         "aria-[invalid=true]:border-estado-erro",
         "disabled:cursor-not-allowed disabled:opacity-45",
         className,

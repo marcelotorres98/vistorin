@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
-import { Barlow, Barlow_Condensed } from "next/font/google";
+import { Barlow_Condensed, Inter } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Analytics } from "@vercel/analytics/react";
 import Script from "next/script";
 import { Toaster } from "sonner";
 import "./globals.css";
 
-// Barlow (corpo) e Barlow Condensed (títulos e rótulos) — as duas do design
-// system Industry. next/font hospeda os arquivos junto com o app: sem chamada
-// ao Google em runtime e sem salto de layout.
-const barlow = Barlow({
+// Inter (texto e títulos) — feita para tela, legível em tamanho pequeno.
+// Barlow Condensed fica só na marca (logo). next/font hospeda os arquivos
+// junto com o app: sem chamada ao Google em runtime e sem salto de layout.
+const inter = Inter({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-barlow",
+  variable: "--font-inter",
   display: "swap",
 });
 
@@ -54,7 +54,7 @@ export default function RootLayout({
 }) {
   return (
     <ClerkProvider signInFallbackRedirectUrl="/dashboard" signUpFallbackRedirectUrl="/dashboard">
-      <html lang="pt-BR" className={`${barlow.variable} ${barlowCondensed.variable}`}>
+      <html lang="pt-BR" className={`${inter.variable} ${barlowCondensed.variable}`}>
         <body className="font-sans antialiased">
           {children}
           <Toaster richColors position="top-right" />

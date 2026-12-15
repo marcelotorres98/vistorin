@@ -74,8 +74,8 @@ export function SeloPlano({
     <LinkPlanos
       title="Disponível no Perito e no laudo avulso"
       className={cn(
-        "inline-flex items-center gap-1.5 border border-aco/40 bg-aco-100 px-2 py-0.5",
-        "font-display text-[10px] uppercase leading-none tracking-[0.12em] text-aco-800",
+        "inline-flex items-center gap-1.5 border border-aco/40 bg-aco-100 px-2 py-0.5 rounded-md",
+        "text-[12.5px] leading-none text-aco-800 font-medium",
         "transition-colors hover:border-aco hover:bg-aco hover:text-papel",
         className,
       )}
@@ -109,7 +109,7 @@ export function PlanoGate({ planoNecessario, planoAtual, children, className }: 
       <div className="absolute inset-0 flex items-center justify-center bg-papel/60">
         <LinkPlanos
           title="Disponível no Perito e no laudo avulso"
-          className="inline-flex items-center gap-1.5 border border-aco bg-white px-3 py-1.5 font-display text-[11px] uppercase tracking-[0.12em] text-aco hover:bg-aco hover:text-papel"
+          className="inline-flex items-center gap-1.5 border border-aco bg-white px-3 py-1.5 text-[12.5px] text-aco hover:bg-aco hover:text-papel rounded-md font-medium"
         >
           <Lock className="h-3 w-3" />
           {ROTULO[planoNecessario]}

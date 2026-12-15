@@ -72,7 +72,7 @@ export function LockupVistorin({
       <span className="flex flex-col leading-none">
         <span
           className={cn(
-            "font-display text-[21px] font-semibold leading-none tracking-[0.08em]",
+            "font-marca text-[21px] font-semibold leading-none tracking-[0.08em]",
             claro ? "text-papel" : "text-aco-900",
           )}
         >
@@ -81,7 +81,7 @@ export function LockupVistorin({
         {comSubtitulo && (
           <span
             className={cn(
-              "mt-[3px] font-display text-[9.5px] leading-none tracking-[0.2em]",
+              "mt-[3px] font-marca text-[9.5px] leading-none tracking-[0.2em]",
               claro ? "text-aco-300" : "text-aco-700",
             )}
           >

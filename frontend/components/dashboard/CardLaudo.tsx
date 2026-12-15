@@ -69,19 +69,16 @@ export function CardLaudo({
   }
 
   return (
-    // Card clicável do sistema: faixa de aço à esquerda, hairline, canto reto.
-    // Hover troca o fundo e escurece a faixa — sem elevação, sem sombra.
-    <Blueprint
-      faixa
-      className="group flex flex-col bg-white transition-colors hover:border-l-aco-900 hover:bg-superficie"
-    >
+    // Card clicável do sistema: cantos arredondados, sombra leve; no hover a
+    // borda ganha o aço.
+    <Blueprint faixa className="group flex flex-col bg-white">
       <div className="flex items-start justify-between gap-3 px-6 py-5">
         <div className="flex items-start gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center bg-aco-900">
-            <IconeLaudo tipo={ENUM_PARA_TIPO[laudo.tipo]} className="h-5 w-5 text-papel" />
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-aco-100">
+            <IconeLaudo tipo={ENUM_PARA_TIPO[laudo.tipo]} className="h-5 w-5 text-aco-800" />
           </span>
           <div className="min-w-0">
-            <h3 className="font-display text-[21px] font-semibold leading-[1.15] text-aco-900">
+            <h3 className="text-[17px] font-semibold leading-snug text-aco-900">
               {template?.nome ?? laudo.tipo}
             </h3>
             {laudo.numeroLaudo && (
@@ -91,17 +88,17 @@ export function CardLaudo({
         </div>
         <span
           className={cn(
-            "flex shrink-0 items-center gap-1.5 font-display text-[11px] uppercase tracking-[0.14em]",
+            "flex shrink-0 items-center gap-1.5 rounded-full bg-superficie px-2.5 py-1 text-[12px] font-medium",
             status.texto,
           )}
         >
-          <span aria-hidden className={cn("h-1.5 w-1.5", status.dot)} />
+          <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", status.dot)} />
           {status.label}
         </span>
       </div>
       {/* Como o laudo foi liberado (oferta de 12/2026). Na assinatura, nada. */}
       {laudo.acesso && SELO_ACESSO[laudo.acesso.fonte] && (
-        <p className="-mt-2 px-6 pb-2 font-display text-[10.5px] uppercase tracking-[0.14em] text-aco-700">
+        <p className="-mt-2 px-6 pb-2 text-[12px] font-medium text-aco-700">
           {SELO_ACESSO[laudo.acesso.fonte]}
         </p>
       )}

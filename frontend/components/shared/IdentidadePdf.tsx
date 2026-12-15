@@ -113,7 +113,7 @@ export function IdentidadePdf({ plano, perfil }: { plano: Plano; perfil: DadosId
   return (
     <div className="space-y-6">
       {!liberado && (
-        <div className="flex flex-wrap items-center gap-2 border border-fio bg-superficie px-4 py-3 text-sm text-cinza-700">
+        <div className="flex flex-wrap items-center gap-2 border border-fio bg-superficie px-4 py-3 text-sm text-cinza-700 rounded-md">
           <SeloPlano planoNecessario="PROFISSIONAL" texto="Cor e contatos no PDF · Perito ou avulso" />
           Você pode preencher agora: aparece no PDF dos laudos avulsos e do Perito.
         </div>
@@ -140,7 +140,7 @@ export function IdentidadePdf({ plano, perfil }: { plano: Plano; perfil: DadosId
               {cor.toUpperCase() === p.cor.toUpperCase() && <Check className="h-4 w-4 text-white" strokeWidth={3} />}
             </button>
           ))}
-          <label className="flex h-10 items-center gap-2 border border-fio bg-white px-2.5 text-sm text-cinza-700">
+          <label className="flex h-10 items-center gap-2 border border-fio bg-white px-2.5 text-sm text-cinza-700 rounded-md">
             <input
               type="color"
               value={/^#[0-9a-fA-F]{6}$/.test(cor) ? cor : COR_PADRAO}
@@ -185,7 +185,7 @@ export function IdentidadePdf({ plano, perfil }: { plano: Plano; perfil: DadosId
       {/* Prévia do cabeçalho e de uma ficha */}
       <div className="space-y-2">
         <Label>Prévia</Label>
-        <div className="border border-fio bg-white p-4" style={{ fontFamily: "Helvetica, Arial, sans-serif" }}>
+        <div className="border border-fio bg-white p-4 rounded-lg" style={{ fontFamily: "Helvetica, Arial, sans-serif" }}>
           <div className="flex items-start justify-between gap-4 pb-3" style={{ borderBottom: `3px solid ${valida ? cor : COR_PADRAO}` }}>
             <div className="flex min-w-0 items-center gap-3">
               {perfil?.logoUrl && (

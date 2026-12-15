@@ -145,7 +145,7 @@ export default async function ArtigoPage({
                     </a>
                   ),
                   blockquote: ({ children }) => (
-                    <blockquote className="mt-4 border-l-2 border-aco bg-superficie py-3 pl-4 text-cinza-800">
+                    <blockquote className="mt-4 bg-superficie py-3 pl-4 text-cinza-800 rounded-lg">
                       {children}
                     </blockquote>
                   ),
@@ -155,11 +155,11 @@ export default async function ArtigoPage({
                     </div>
                   ),
                   th: ({ children }) => (
-                    <th className="border border-fio bg-superficie p-2.5 text-left font-display text-[12px] uppercase tracking-[0.12em] text-cinza-600">
+                    <th className="border border-fio bg-superficie p-2.5 text-left text-[12.5px] text-cinza-600 rounded-md font-medium">
                       {children}
                     </th>
                   ),
-                  td: ({ children }) => <td className="border border-fio p-2.5">{children}</td>,
+                  td: ({ children }) => <td className="border border-fio p-2.5 rounded-md">{children}</td>,
                   code: ({ children }) => (
                     <code className="bg-superficie px-1.5 py-0.5 font-tech text-[13px]">
                       {children}
@@ -173,7 +173,7 @@ export default async function ArtigoPage({
             </div>
 
             {/* Disclaimer obrigatório — conteúdo gerado por IA */}
-            <aside className="mt-10 flex gap-3 border-l-2 border-aco bg-superficie p-4 text-[14px] text-cinza-800">
+            <aside className="mt-10 flex gap-3 bg-superficie p-4 text-[14px] text-cinza-800 rounded-lg">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-aco" />
               <p>
                 Este conteúdo foi produzido com apoio de inteligência artificial e tem finalidade
@@ -192,7 +192,7 @@ export default async function ArtigoPage({
           {MODELO_POR_CATEGORIA[post.categoria] && (
             <Link
               href={`/modelo-de-laudo/${MODELO_POR_CATEGORIA[post.categoria]}`}
-              className="mt-8 flex items-center justify-between gap-4 border-l-4 border-l-aco bg-white p-5 transition-colors hover:bg-superficie"
+              className="mt-8 flex items-center justify-between gap-4 bg-white p-5 transition-colors hover:bg-superficie rounded-lg"
             >
               <span>
                 <span className="kicker text-aco-700">Modelo de laudo</span>
@@ -230,7 +230,7 @@ export default async function ArtigoPage({
                   <Link
                     key={o.slug}
                     href={`/blog/${o.slug}`}
-                    className="blueprint border-l-4 border-l-aco bg-white p-4 transition-colors hover:border-l-aco-900 hover:bg-superficie"
+                    className="blueprint bg-white p-4 transition-colors hover:bg-superficie rounded-lg"
                   >
                     <span className="kicker text-aco-700">
                       {rotuloCategoria(o.categoria)}

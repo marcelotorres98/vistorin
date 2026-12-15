@@ -11,7 +11,7 @@
 @layer base {
   :root {
     /* Ponte para os componentes shadcn: mesmos valores da paleta nova. */
-    --background: 240 3% 95%; /* papel #f2f2f3 */
+    --background: 220 20% 97%; /* papel #f5f6f8 */
     --foreground: 210 3% 12%; /* tinta #1d1f20 */
 
     --card: 0 0% 100%;
@@ -34,14 +34,14 @@
     --destructive: 3 51% 43%; /* estado-erro #a33a34 */
     --destructive-foreground: 240 3% 95%;
 
-    --border: 210 3% 12%;
-    --input: 210 3% 12%;
+    --border: 216 15% 91%; /* #e3e6eb */
+    --input: 215 15% 86%; /* #d5dae1 */
     --ring: 209 30% 50%;
 
-    --radius: 0px;
+    --radius: 14px;
 
-    /* Fio hairline: tinta a 16%. */
-    --fio: color-mix(in srgb, #1d1f20 16%, transparent);
+    /* Fio hairline: cinza-azulado claro. */
+    --fio: #e3e6eb;
     --fio-claro: rgba(242, 242, 243, 0.16);
   }
 }
@@ -59,10 +59,14 @@
   h2,
   h3,
   h4 {
-    font-family: var(--font-barlow-condensed), system-ui, sans-serif;
+    font-family: var(--font-inter), system-ui, sans-serif;
     font-weight: 600;
-    line-height: 1.12;
-    letter-spacing: -0.015em;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+  h1 {
+    font-weight: 700;
+    letter-spacing: -0.025em;
   }
   /* Nunca o anel azul padrão do navegador. */
   :focus-visible {
@@ -87,7 +91,11 @@
   .blueprint {
     position: relative;
     border: 1px solid var(--fio);
-    border-radius: 0;
+    border-radius: 14px;
+  }
+  /* Estilo suave: as marcas de canto saíram com os cantos retos. */
+  .blueprint > .corner {
+    display: none !important;
   }
   .blueprint > .corner {
     position: absolute;
@@ -129,12 +137,13 @@
 
   /** Kicker: rótulo miúdo em caixa alta que abre seção ou campo. */
   .kicker {
-    font-family: var(--font-barlow-condensed), system-ui, sans-serif;
-    font-size: 11px;
+    font-family: var(--font-inter), system-ui, sans-serif;
+    font-size: 12px;
+    font-weight: 600;
     line-height: 1;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #7a7a7d;
+    color: #6b7280;
   }
 
   /** Fio grosso que fecha o cabeçalho de uma seção. */
@@ -144,9 +153,9 @@
 
   /** Código do laudo (IP-2026-002), CREA, coordenadas. */
   .font-tech {
-    font-family: var(--font-barlow-condensed), system-ui, sans-serif;
+    font-family: var(--font-inter), system-ui, sans-serif;
     font-weight: 600;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.01em;
     font-variant-numeric: tabular-nums;
   }
 
@@ -162,9 +171,9 @@
     width: 17px;
     height: 17px;
     flex: none;
-    border: 1px solid rgba(29, 31, 32, 0.35);
+    border: 1px solid #b7bec8;
     background: #fff;
-    border-radius: 0;
+    border-radius: 5px;
     display: inline-grid;
     place-content: center;
     cursor: pointer;
@@ -174,10 +183,14 @@
     background: #1d2d3d;
     border-color: #1d2d3d;
   }
+  .vt-radio {
+    border-radius: 9999px;
+  }
   .vt-radio:checked::before {
     content: "";
     width: 7px;
     height: 7px;
+    border-radius: 9999px;
     background: #f2f2f3;
   }
   .vt-check:checked::before {
@@ -218,8 +231,8 @@
   .vt-form select,
   .vt-form button[role="combobox"] {
     background-color: #fff;
-    border: 1px solid rgba(29, 31, 32, 0.28);
-    border-radius: 0;
+    border: 1px solid #d5dae1;
+    border-radius: 10px;
     font-size: 15px;
     line-height: 1.45;
     color: #1d1f20;
@@ -238,7 +251,7 @@
   .vt-form textarea:hover,
   .vt-form select:hover,
   .vt-form button[role="combobox"]:hover {
-    border-color: rgba(29, 31, 32, 0.5);
+    border-color: #b7bec8;
   }
   .vt-form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
   .vt-form textarea:focus,
@@ -273,16 +286,15 @@
     font-size: 14px;
   }
 
-  /** Rótulo de campo: Condensed em caixa alta, legível (12,5px, tinta). */
+  /** Rótulo de campo: Inter semibold, sem caixa alta (13,5px). */
   .vt-rotulo {
     display: block;
-    font-family: var(--font-barlow-condensed), system-ui, sans-serif;
-    font-size: 12.5px;
+    font-family: var(--font-inter), system-ui, sans-serif;
+    font-size: 13.5px;
     font-weight: 600;
-    line-height: 1.2;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: #424244;
+    line-height: 1.3;
+    letter-spacing: 0;
+    color: #374151;
   }
   .vt-ajuda {
     font-size: 13px;
@@ -299,8 +311,10 @@
     display: flex;
     flex-wrap: wrap;
     gap: 1px;
-    background: rgba(29, 31, 32, 0.28);
-    border: 1px solid rgba(29, 31, 32, 0.28);
+    background: #d5dae1;
+    border: 1px solid #d5dae1;
+    border-radius: 10px;
+    overflow: hidden;
   }
   .vt-seg > button {
     flex: 1 1 0;
@@ -337,14 +351,15 @@
     gap: 11px;
     padding: 11px 13px;
     background: #fff;
-    border: 1px solid rgba(29, 31, 32, 0.28);
+    border: 1px solid #d5dae1;
+    border-radius: 10px;
     text-align: left;
     font-size: 15px;
     line-height: 1.35;
     transition: border-color 0.12s, background-color 0.12s;
   }
   .vt-opcao:hover {
-    border-color: rgba(29, 31, 32, 0.5);
+    border-color: #b7bec8;
   }
   .vt-opcao[data-state="checked"],
   .vt-opcao[aria-checked="true"] {
@@ -359,7 +374,8 @@
     height: 17px;
     flex: none;
     place-content: center;
-    border: 1px solid rgba(29, 31, 32, 0.4);
+    border: 1px solid #b7bec8;
+    border-radius: 5px;
     background: #fff;
     color: #f2f2f3;
   }
@@ -372,6 +388,7 @@
   .vt-opcao[aria-checked="true"] .vt-marca-ponto {
     width: 7px;
     height: 7px;
+    border-radius: 2px;
     background: #f2f2f3;
   }
 
@@ -380,10 +397,10 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    font-family: var(--font-barlow-condensed), system-ui, sans-serif;
+    font-family: var(--font-inter), system-ui, sans-serif;
     font-size: 12px;
     font-weight: 600;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     color: #416180;
   }

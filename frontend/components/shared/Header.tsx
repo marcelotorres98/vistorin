@@ -37,7 +37,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-papel/[0.16] bg-aco-900">
-      <div className="flex items-center gap-4 px-5 py-[18px] md:px-gutter">
+      <div className="flex items-center gap-4 px-5 py-3.5 md:px-gutter">
         <Link href="/dashboard" aria-label="Vistorin — meus laudos">
           <LockupVistorin tom="claro" />
         </Link>
@@ -52,10 +52,10 @@ export function Header() {
                 href={l.href}
                 aria-current={ativo ? "page" : undefined}
                 className={cn(
-                  "whitespace-nowrap px-3 py-2 text-[14px] transition-colors",
+                  "whitespace-nowrap rounded-md px-3 py-2 text-[14px] transition-colors",
                   ativo
-                    ? "border-b-2 border-aco text-papel"
-                    : "border-b-2 border-transparent text-aco-200 hover:text-papel",
+                    ? "bg-papel/10 font-medium text-white"
+                    : "text-aco-200 hover:bg-papel/[0.06] hover:text-papel",
                 )}
               >
                 {l.label}
@@ -67,7 +67,7 @@ export function Header() {
           <div className="ml-3">
             <UserButton
               afterSignOutUrl="/"
-              appearance={{ elements: { avatarBox: "h-8 w-8 rounded-none" } }}
+              appearance={{ elements: { avatarBox: "h-8 w-8" } }}
             />
           </div>
         </nav>
@@ -93,8 +93,8 @@ export function Header() {
                 href={l.href}
                 aria-current={ativo ? "page" : undefined}
                 className={cn(
-                  "flex min-h-[44px] items-center border-l-2 pl-3 text-[15px]",
-                  ativo ? "border-aco text-papel" : "border-transparent text-aco-200",
+                  "flex min-h-[44px] items-center rounded-md px-3 text-[15px]",
+                  ativo ? "bg-papel/10 font-medium text-white" : "text-aco-200",
                 )}
               >
                 {l.label}
@@ -106,7 +106,7 @@ export function Header() {
           <div className="mt-3 border-t border-papel/[0.16] pt-3">
             <UserButton
               afterSignOutUrl="/"
-              appearance={{ elements: { avatarBox: "h-8 w-8 rounded-none" } }}
+              appearance={{ elements: { avatarBox: "h-8 w-8" } }}
             />
           </div>
         </nav>

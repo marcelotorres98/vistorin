@@ -203,7 +203,7 @@ export function EditorCroqui({ valor, onChange, enderecoImovel, coordsImovel, en
 
   if (!croqui) {
     return (
-      <div className="border border-dashed border-tinta/35 bg-papel/50 p-4 sm:p-5">
+      <div className="border border-dashed border-tinta/35 bg-papel/50 p-4 sm:p-5 rounded-lg">
         <p className="vt-rotulo">Croqui de localização</p>
         <p className="vt-ajuda mt-2">
           A norma do IBAPE/SP pede o imóvel vistoriado (V) e a obra (O) no mesmo mapa. Abra o mapa e
@@ -279,7 +279,7 @@ export function EditorCroqui({ valor, onChange, enderecoImovel, coordsImovel, en
       <div
         ref={caixa}
         className={cn(
-          "relative w-full touch-none select-none overflow-hidden border border-tinta/30 bg-papel",
+          "relative w-full touch-none select-none overflow-hidden border border-tinta/30 bg-papel rounded-lg",
           arraste ? "cursor-grabbing" : "cursor-crosshair",
         )}
         style={{ aspectRatio: `${LARGURA} / ${ALTURA}` }}

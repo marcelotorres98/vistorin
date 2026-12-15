@@ -184,8 +184,8 @@ export default async function ModeloPage({
             </div>
 
             {/* Sumário: navegação rápida e sinal de estrutura para o Google */}
-            <nav aria-label="Nesta página" className="mt-7 border-l-2 border-aco bg-superficie p-4 text-[14px]">
-              <p className="font-display text-[12px] uppercase tracking-[0.14em] text-cinza-600">Nesta página</p>
+            <nav aria-label="Nesta página" className="mt-7 bg-superficie p-4 text-[14px] rounded-lg">
+              <p className="text-[12.5px] text-cinza-600 font-medium">Nesta página</p>
               <ol className="mt-2 list-decimal space-y-1 pl-5 text-aco">
                 <li><a href="#quando" className="hover:underline">Quando é usado</a></li>
                 <li><a href="#normas" className="hover:underline">Base normativa</a></li>
@@ -301,7 +301,7 @@ export default async function ModeloPage({
               ))}
             </div>
 
-            <aside className="mt-10 flex gap-3 border-l-2 border-aco bg-superficie p-4 text-[14px] text-cinza-800">
+            <aside className="mt-10 flex gap-3 bg-superficie p-4 text-[14px] text-cinza-800 rounded-lg">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-aco" />
               <p>
                 Conteúdo informativo. Não substitui a consulta às normas técnicas vigentes nem o
@@ -321,7 +321,7 @@ export default async function ModeloPage({
                 <Link
                   key={o.slug}
                   href={`/modelo-de-laudo/${o.slug}`}
-                  className="blueprint border-l-4 border-l-aco bg-white p-4 transition-colors hover:border-l-aco-900 hover:bg-superficie"
+                  className="blueprint bg-white p-4 transition-colors hover:bg-superficie rounded-lg"
                 >
                   <span className="kicker text-aco-700">Modelo de laudo</span>
                   <p className="mt-2 font-display text-[19px] font-semibold leading-[1.15] text-tinta">{o.h1}</p>

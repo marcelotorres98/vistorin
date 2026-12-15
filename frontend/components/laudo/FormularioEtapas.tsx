@@ -456,8 +456,8 @@ export function FormularioEtapas({
     <div className="vt-form space-y-6">
       {/* Cabeçalho do formulário: o tipo de laudo e, na edição, o número. */}
       <div className="flex items-center gap-3.5">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center bg-aco-900">
-          <IconeLaudo tipo={template.tipo} className="h-5 w-5 text-papel" />
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-aco-100">
+          <IconeLaudo tipo={template.tipo} className="h-5 w-5 text-aco-800" />
         </span>
         <div className="min-w-0">
           <p className="kicker">
@@ -475,7 +475,7 @@ export function FormularioEtapas({
       {/* Plano não confirmado: diz isso em vez de mostrar o formulário do
           Gratuito a quem é assinante. A busca se repete sozinha. */}
       {!perfil && (perfilFalhou || perfilDemorando) && (
-        <p role="status" className="border border-warning/40 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+        <p role="status" className="border border-warning/40 bg-amber-50 px-4 py-2.5 text-sm text-amber-900 rounded-md">
           {perfilFalhou
             ? "Não conseguimos confirmar o seu plano agora — tentando de novo. Você pode continuar preenchendo; os recursos do seu plano aparecem assim que a conexão voltar."
             : "Carregando o seu plano… Os recursos dele aparecem em instantes."}
@@ -484,7 +484,7 @@ export function FormularioEtapas({
       {/* Oferta de 12/2026: como este laudo nasce (teste ou crédito), ou o
           aviso de que é preciso comprar — antes de a pessoa preencher tudo. */}
       {semLiberacao && (
-        <div className="space-y-3 border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+        <div className="space-y-3 border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 rounded-lg">
           <p>
             Você já usou o laudo de teste. Para criar um novo laudo, compre um laudo avulso (cartão ou
             Pix) ou assine o Perito.
@@ -493,7 +493,7 @@ export function FormularioEtapas({
         </div>
       )}
       {escolhe && (
-        <fieldset className="space-y-2 border border-fio bg-white p-4 text-sm">
+        <fieldset className="space-y-2 border border-fio bg-white p-4 text-sm rounded-lg">
           <legend className="px-1 font-medium text-tinta">Como usar este laudo</legend>
           <label className="vt-opt-row">
             <input
@@ -518,14 +518,14 @@ export function FormularioEtapas({
         </fieldset>
       )}
       {!escolhe && nasceraComo === "TESTE" && (
-        <p className="border-l-4 border-l-aco bg-aco-100 px-4 py-3 text-sm text-aco-900">
+        <p className="bg-aco-100 px-4 py-3 text-sm text-aco-900 rounded-lg">
           Este é o seu laudo de teste: todos os recursos do Perito, inclusive preencher a ficha pela
           foto (até {FOTOS_TESTE} fotos). No fim, você baixa uma prévia do PDF. Para emitir, desbloqueie
           este mesmo laudo com um crédito avulso ou assine o Perito — sem refazer nada.
         </p>
       )}
       {!escolhe && nasceraComo === "AVULSO" && (
-        <p className="border-l-4 border-l-aco bg-aco-100 px-4 py-3 text-sm text-aco-900">
+        <p className="bg-aco-100 px-4 py-3 text-sm text-aco-900 rounded-lg">
           Este laudo vai usar 1 dos seus {oferta?.creditos.disponiveis} créditos quando você salvar a
           primeira etapa. Se excluir o laudo antes de emitir, o crédito volta para a conta.
         </p>
@@ -688,7 +688,7 @@ function Passos({
 }) {
   return (
     <>
-      <ol className="hidden border border-fio sm:grid sm:grid-cols-3">
+      <ol className="hidden gap-1 rounded-lg border border-fio bg-white p-1.5 shadow-card sm:grid sm:grid-cols-3">
         {passos.map((label, i) => {
           const concluido = i < passoAtual;
           const ativo = i === passoAtual;
@@ -696,27 +696,24 @@ function Passos({
             <li
               key={label}
               aria-current={ativo ? "step" : undefined}
-              className={cn(
-                "border-fio [&:not(:first-child)]:border-l",
-                ativo ? "bg-aco-900" : "bg-papel",
-              )}
+              className={cn("rounded-md", ativo && "bg-aco-100")}
             >
               <button
                 type="button"
                 onClick={() => onIr(i)}
                 disabled={ativo || !clicavel(i)}
                 className={cn(
-                  "flex w-full items-center gap-3 px-4 py-3.5 text-left",
+                  "flex w-full items-center gap-3 rounded-md px-4 py-3 text-left",
                   !ativo && clicavel(i) && "hover:bg-superficie",
                   "disabled:cursor-default",
                 )}
               >
               <span
                 className={cn(
-                  "flex h-[30px] w-[30px] shrink-0 items-center justify-center border font-display text-[14px] font-semibold",
-                  concluido && "border-estado-gerado bg-estado-gerado text-papel",
-                  ativo && "border-aco-300 text-papel",
-                  !concluido && !ativo && "border-fio text-cinza-600",
+                  "flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full text-[13px] font-bold",
+                  concluido && "bg-estado-gerado/[0.12] text-estado-gerado",
+                  ativo && "bg-aco-900 text-papel",
+                  !concluido && !ativo && "bg-superficie text-cinza-700",
                 )}
               >
                 {concluido ? <Check className="h-4 w-4" strokeWidth={2.5} /> : i + 1}
@@ -724,16 +721,16 @@ function Passos({
               <span className="min-w-0">
                 <span
                   className={cn(
-                    "block font-display text-[11px] uppercase leading-none tracking-[0.16em]",
-                    concluido ? "text-estado-gerado" : ativo ? "text-aco-300" : "text-cinza-600",
+                    "block text-[12.5px] leading-none font-medium",
+                    concluido ? "text-estado-gerado" : ativo ? "text-aco-700" : "text-cinza-600",
                   )}
                 >
                   {concluido ? "Concluída" : `Etapa ${i + 1} de ${passos.length}`}
                 </span>
                 <span
                   className={cn(
-                    "mt-1 block truncate font-display text-[19px] font-semibold leading-[1.2]",
-                    ativo ? "text-papel" : "text-tinta",
+                    "mt-1 block truncate text-[16px] font-semibold leading-[1.2]",
+                    ativo ? "text-aco-900" : "text-tinta",
                   )}
                 >
                   {label}
@@ -745,16 +742,16 @@ function Passos({
         })}
       </ol>
 
-      <div className="border border-fio bg-aco-900 px-4 py-3.5 sm:hidden">
-        <p className="font-display text-[11px] uppercase leading-none tracking-[0.16em] text-aco-300">
+      <div className="rounded-lg bg-aco-900 px-4 py-3.5 sm:hidden">
+        <p className="text-[12.5px] leading-none text-aco-300 font-medium">
           Etapa {passoAtual + 1} de {passos.length}
         </p>
         <p className="mt-1.5 font-display text-[19px] font-semibold leading-none text-papel">
           {passos[passoAtual]}
         </p>
-        <div className="mt-3 h-1 bg-papel/20">
+        <div className="mt-3 h-1 overflow-hidden rounded-full bg-papel/20">
           <div
-            className="h-full bg-aco"
+            className="h-full rounded-full bg-aco"
             style={{ width: `${((passoAtual + 1) / passos.length) * 100}%` }}
           />
         </div>

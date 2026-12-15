@@ -32,7 +32,7 @@ export function PublicoHeader() {
           </Link>
           <Link
             href="/sign-up"
-            className="bg-papel px-[18px] py-2 font-display text-[14px] font-semibold tracking-[0.04em] text-aco-900 hover:bg-aco-100"
+            className="bg-papel px-[18px] py-2 text-[14px] font-semibold text-aco-900 hover:bg-aco-100"
           >
             Criar conta
           </Link>

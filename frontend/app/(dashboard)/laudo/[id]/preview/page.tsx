@@ -335,7 +335,7 @@ export default function PreviewPage() {
       {/* Desbloqueio: laudo de teste, laudo do antigo Gratuito ou aguardando
           liberação. O crédito libera ESTE laudo, sem refazer nada. */}
       {acesso?.podeLiberar && !revisaoVencida && (
-        <div className="space-y-3 border-l-4 border-l-aco bg-aco-100 px-4 py-4 text-sm text-aco-900">
+        <div className="space-y-3 bg-aco-100 px-4 py-4 text-sm text-aco-900 rounded-lg">
           <p className="font-medium">
             {acesso.fonte === "TESTE"
               ? "Gostou do resultado? Desbloqueie e emita este laudo."
@@ -782,7 +782,7 @@ export default function PreviewPage() {
       </div>
 
       {gerando && aviso && (
-        <p role="status" className="flex items-start gap-2 border border-fio bg-white px-4 py-3 text-sm text-cinza-800">
+        <p role="status" className="flex items-start gap-2 border border-fio bg-white px-4 py-3 text-sm text-cinza-800 rounded-md">
           <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-aco-800" />
           {aviso}
         </p>

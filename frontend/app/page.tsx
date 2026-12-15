@@ -187,7 +187,7 @@ export default function LandingPage() {
             ))}
             <Link
               href="/sign-up"
-              className="bg-papel px-[18px] py-2 font-display text-[14px] font-semibold tracking-[0.04em] text-aco-900 hover:bg-aco-100"
+              className="bg-papel px-[18px] py-2 text-[14px] font-semibold text-aco-900 hover:bg-aco-100"
             >
               Criar conta
             </Link>
@@ -205,7 +205,7 @@ export default function LandingPage() {
       <section className="bg-aco-900">
         <div className="mx-auto grid max-w-[1280px] items-center gap-12 px-6 pb-16 pt-14 lg:grid-cols-[1fr_.86fr] lg:gap-16 lg:px-gutter-landing lg:pb-24 lg:pt-[88px]">
           <div>
-            <p className="mb-[26px] flex items-center gap-3 font-display text-[12px] uppercase leading-none tracking-[0.2em] text-aco-300">
+            <p className="mb-[26px] flex items-center gap-3 text-[12.5px] leading-none text-aco-300 font-medium">
               <span aria-hidden className="h-px w-[26px] bg-aco-300" />
               Engenheiros civis · escritórios de engenharia
             </p>
@@ -224,13 +224,13 @@ export default function LandingPage() {
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
                 href="/sign-up"
-                className="bg-papel px-7 py-3.5 font-display text-[15px] font-semibold tracking-[0.04em] text-aco-900 hover:bg-aco-100"
+                className="bg-papel px-7 py-3.5 text-[15px] font-semibold text-aco-900 hover:bg-aco-100"
               >
                 Criar conta grátis
               </Link>
               <Link
                 href="/exemplo"
-                className="border border-papel/40 px-7 py-3.5 font-display text-[15px] font-semibold tracking-[0.04em] text-papel hover:bg-papel/10"
+                className="border border-papel/40 px-7 py-3.5 text-[15px] font-semibold text-papel hover:bg-papel/10 rounded-md"
               >
                 Ver exemplo de laudo
               </Link>
@@ -244,7 +244,7 @@ export default function LandingPage() {
                 ["Saída", "PDF e DOCX"],
               ].map(([r, v]) => (
                 <div key={r}>
-                  <dt className="font-display text-[11px] uppercase leading-none tracking-[0.16em] text-aco-300">
+                  <dt className="text-[12.5px] leading-none text-aco-300 font-medium">
                     {r}
                   </dt>
                   <dd className="mt-2 font-display text-[19px] font-semibold text-papel">{v}</dd>
@@ -304,7 +304,7 @@ export default function LandingPage() {
         <div className="grid gap-[22px] sm:grid-cols-2 lg:grid-cols-3">
           {templates.map((t) => (
             <Blueprint key={t.tipo} cantos="todos" className="flex flex-col gap-3 px-6 py-[26px]">
-              <span className="flex h-10 w-10 items-center justify-center border border-aco font-display text-[13px] font-semibold tracking-[0.06em] text-aco-700">
+              <span className="flex h-10 w-10 items-center justify-center border border-aco font-display text-[13px] font-semibold tracking-[0.06em] text-aco-700 rounded-md">
                 {SIGLA[t.tipo] ?? "—"}
               </span>
               <h3 className="font-display text-[23px] font-semibold leading-[1.15] text-tinta">
@@ -360,7 +360,7 @@ export default function LandingPage() {
                     height={p.img.h}
                     alt={p.img.alt}
                     sizes="(min-width: 1024px) 640px, 100vw"
-                    className="mx-auto h-auto w-full max-w-[640px] border border-papel/20 bg-white shadow-[0_24px_60px_-20px_rgba(0,0,0,.55)]"
+                    className="mx-auto h-auto w-full max-w-[640px] border border-papel/20 bg-white shadow-[0_24px_60px_-20px_rgba(0,0,0,.55)] rounded-lg overflow-hidden"
                   />
                 </div>
               </li>
@@ -392,7 +392,7 @@ export default function LandingPage() {
           </p>
           <Link
             href="/exemplo"
-            className="mt-7 inline-flex border border-aco bg-aco px-7 py-3.5 font-display text-[15px] font-semibold tracking-[0.04em] text-papel hover:bg-aco-600"
+            className="mt-7 inline-flex border border-aco bg-aco px-7 py-3.5 text-[15px] font-semibold text-papel hover:bg-aco-600 rounded-md"
           >
             Ver exemplo de laudo
           </Link>
@@ -416,10 +416,10 @@ export default function LandingPage() {
               p.destaque ? (
                 <div key={p.nome} className="flex flex-col gap-[18px] bg-aco-900 px-[26px] py-7">
                   <div className="flex items-center justify-between gap-3">
-                    <p className="font-display text-[12px] uppercase leading-none tracking-[0.18em] text-aco-300">
+                    <p className="text-[12.5px] leading-none text-aco-300 font-medium">
                       {p.nome}
                     </p>
-                    <span className="border border-papel/50 px-2.5 py-1 font-display text-[11px] uppercase tracking-[0.14em] text-papel">
+                    <span className="border border-papel/50 px-2.5 py-1 text-[12.5px] text-papel rounded-md font-medium">
                       Mais completo
                     </span>
                   </div>
@@ -430,7 +430,7 @@ export default function LandingPage() {
                   <p className="-mt-3 text-[13px] text-aco-300">{p.nota}</p>
                   <p className="-mt-2 text-[14px] leading-snug text-papel/80">{PARA_QUEM[idx]}</p>
                   {DESTAQUE_PLANO[idx] && (
-                    <p className="border-l-4 border-l-aco-300 bg-papel/10 px-3.5 py-3 text-[14px] font-medium leading-snug text-papel">
+                    <p className="bg-papel/10 px-3.5 py-3 text-[14px] font-medium leading-snug text-papel rounded-lg">
                       {DESTAQUE_PLANO[idx]}
                     </p>
                   )}
@@ -444,7 +444,7 @@ export default function LandingPage() {
                   </ul>
                   <Link
                     href={p.href}
-                    className="mt-2 block bg-papel px-5 py-3 text-center font-display text-[15px] font-semibold tracking-[0.04em] text-aco-900 hover:bg-aco-100"
+                    className="mt-2 block bg-papel px-5 py-3 text-center text-[15px] font-semibold text-aco-900 hover:bg-aco-100"
                   >
                     {p.cta}
                   </Link>
@@ -455,7 +455,7 @@ export default function LandingPage() {
                   cantos="todos"
                   className="flex flex-col gap-[18px] bg-papel px-[26px] py-7"
                 >
-                  <p className="font-display text-[12px] uppercase leading-none tracking-[0.18em] text-aco-700">
+                  <p className="text-[12.5px] leading-none text-aco-700 font-medium">
                     {p.nome}
                   </p>
                   <p className="font-display text-[48px] font-semibold leading-[1.1] text-tinta">
@@ -465,7 +465,7 @@ export default function LandingPage() {
                   <p className="-mt-3 text-[13px] text-cinza-600">{p.nota}</p>
                   <p className="-mt-2 text-[14px] leading-snug text-cinza-700">{PARA_QUEM[idx]}</p>
                   {DESTAQUE_PLANO[idx] && (
-                    <p className="border-l-4 border-l-aco bg-aco-100 px-3.5 py-3 text-[14px] font-medium leading-snug text-aco-900">
+                    <p className="bg-aco-100 px-3.5 py-3 text-[14px] font-medium leading-snug text-aco-900 rounded-lg">
                       {DESTAQUE_PLANO[idx]}
                     </p>
                   )}
@@ -479,7 +479,7 @@ export default function LandingPage() {
                   </ul>
                   <Link
                     href={p.href}
-                    className="mt-2 block border border-fio px-5 py-3 text-center font-display text-[15px] font-semibold tracking-[0.04em] text-tinta hover:bg-tinta/[0.07]"
+                    className="mt-2 block border border-fio px-5 py-3 text-center text-[15px] font-semibold text-tinta hover:bg-tinta/[0.07] rounded-md"
                   >
                     {p.cta}
                   </Link>
@@ -542,13 +542,13 @@ export default function LandingPage() {
           <div className="flex flex-wrap gap-3">
             <Link
               href="/sign-up"
-              className="border border-aco bg-aco px-7 py-3.5 font-display text-[15px] font-semibold tracking-[0.04em] text-papel hover:bg-aco-600"
+              className="border border-aco bg-aco px-7 py-3.5 text-[15px] font-semibold text-papel hover:bg-aco-600 rounded-md"
             >
               Criar conta grátis
             </Link>
             <Link
               href="/exemplo"
-              className="border border-fio px-7 py-3.5 font-display text-[15px] font-semibold tracking-[0.04em] text-tinta hover:bg-tinta/[0.07]"
+              className="border border-fio px-7 py-3.5 text-[15px] font-semibold text-tinta hover:bg-tinta/[0.07] rounded-md"
             >
               Ver exemplo
             </Link>
@@ -635,7 +635,7 @@ function PecaDocumento() {
           </p>
           <p className="mt-1 text-[12px] text-cinza-700">Inspeção Predial · NBR 16747 · IBAPE 2025</p>
         </div>
-        <span className="shrink-0 border border-aco px-2.5 py-1 font-display text-[11px] uppercase tracking-[0.12em] text-aco">
+        <span className="shrink-0 border border-aco px-2.5 py-1 text-[12.5px] text-aco rounded-md font-medium">
           Nível 2
         </span>
       </div>
@@ -648,7 +648,7 @@ function PecaDocumento() {
           ["Responsável", "Eng. Carlos Ribeiro · CREA 12345/D-DF"],
         ].map(([k, v]) => (
           <div key={k} className="contents">
-            <dt className="font-display text-[11px] uppercase tracking-[0.14em] text-cinza-600">
+            <dt className="text-[12.5px] text-cinza-600 font-medium">
               {k}
             </dt>
             <dd className="text-tinta">{v}</dd>
@@ -657,7 +657,7 @@ function PecaDocumento() {
       </dl>
 
       <div className="border-b border-fio px-[26px] py-5">
-        <p className="font-display text-[11px] uppercase tracking-[0.16em] text-aco-700">
+        <p className="text-[12.5px] text-aco-700 font-medium">
           10. Constatações — Anomalia 02
         </p>
         <p className="mt-3 text-[12.5px] leading-[1.6] text-tinta">
@@ -672,7 +672,7 @@ function PecaDocumento() {
         <p className="mt-2.5 text-[12.5px] leading-[1.6] text-tinta">
           <strong className="font-bold">Origem:</strong> anomalia endógena
         </p>
-        <span className="mt-3.5 inline-flex items-center gap-1.5 bg-estado-rascunho/[0.08] px-2.5 py-1 font-display text-[11px] uppercase tracking-[0.12em] text-estado-rascunho">
+        <span className="mt-3.5 inline-flex items-center gap-1.5 bg-estado-rascunho/[0.08] px-2.5 py-1 text-[12.5px] text-estado-rascunho font-medium">
           <span aria-hidden className="h-1.5 w-1.5 bg-current" />
           Prioridade 2
         </span>

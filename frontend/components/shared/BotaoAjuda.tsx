@@ -83,7 +83,7 @@ export function BotaoContato({
     <div
       role="menu"
       className={cn(
-        "border border-fio bg-white py-2 shadow-lg",
+        "border border-fio bg-white py-2 shadow-lg rounded-md",
         variante === "barra" ? "absolute right-0 top-full z-50 mt-2 w-72" : "mt-2",
       )}
     >
@@ -114,7 +114,7 @@ export function BotaoContato({
         <button
           type="button"
           onClick={copiar}
-          className="mt-1 flex w-full items-center justify-between gap-2 border border-fio px-2.5 py-2 font-tech text-[13px] text-tinta hover:bg-superficie"
+          className="mt-1 flex w-full items-center justify-between gap-2 border border-fio px-2.5 py-2 font-tech text-[13px] text-tinta hover:bg-superficie rounded-md"
         >
           <span className="truncate">{canais.email}</span>
           {copiado ? (
@@ -136,7 +136,7 @@ export function BotaoContato({
         aria-haspopup="menu"
         className={
           variante === "barra"
-            ? "flex items-center gap-1.5 border border-papel/30 px-3 py-1.5 text-[14px] text-papel transition-colors hover:bg-papel/10"
+            ? "flex items-center gap-1.5 border border-papel/30 px-3 py-1.5 text-[14px] text-papel transition-colors hover:bg-papel/10 rounded-md"
             : "flex min-h-[44px] w-full items-center gap-2 border-l-2 border-transparent pl-3 text-[15px] text-papel"
         }
       >

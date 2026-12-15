@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
  * seguem esse padrão via `PontoEstado`.
  */
 const badgeVariants = cva(
-  "inline-flex items-center gap-1.5 rounded-none border px-2.5 py-[3px] text-[11px] tracking-[0.02em]",
+  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-[3px] text-[12px] font-medium",
   {
     variants: {
       variant: {
@@ -30,7 +30,7 @@ const badgeVariants = cva(
 
 /** Quadrado 6×6 que precede o rótulo de status. Nunca um círculo. */
 export function PontoEstado({ className }: { className?: string }) {
-  return <span aria-hidden className={cn("inline-block h-1.5 w-1.5 bg-current", className)} />;
+  return <span aria-hidden className={cn("inline-block h-1.5 w-1.5 rounded-full bg-current", className)} />;
 }
 
 export interface BadgeProps

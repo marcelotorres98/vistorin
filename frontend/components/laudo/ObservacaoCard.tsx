@@ -217,13 +217,13 @@ export function ObservacaoCard({
 
         <div className="flex shrink-0 items-center gap-1.5">
           {fotos.length > 0 && (
-            <span className="hidden items-center gap-1 border border-fio px-2 py-1 text-[12px] tabular-nums text-cinza-700 sm:flex">
+            <span className="hidden items-center gap-1 border border-fio px-2 py-1 text-[12px] tabular-nums text-cinza-700 sm:flex rounded-md">
               <Camera className="h-3.5 w-3.5" strokeWidth={1.75} />
               {fotos.length}
             </span>
           )}
           {info && (
-            <span className="flex items-center gap-1.5 border border-fio px-2 py-1 font-display text-[12px] font-semibold uppercase tracking-[0.08em] text-tinta">
+            <span className="flex items-center gap-1.5 border border-fio px-2 py-1 text-[12.5px] font-semibold text-tinta rounded-md">
               <span
                 aria-hidden
                 className="h-2 w-2"
@@ -260,7 +260,7 @@ export function ObservacaoCard({
           <div className="space-y-5">
             {/* Ficha vazia: o caminho mais rápido é começar pela foto. */}
             {!anexo && (fichaVazia || (analisando && !temResultado)) && (
-              <div className="border border-aco/60 border-l-4 border-l-aco bg-aco-100/70 p-4 sm:p-5">
+              <div className="border border-aco/60 bg-aco-100/70 p-4 sm:p-5 rounded-lg">
                 <p className="flex items-center gap-2 font-display text-[17px] font-semibold text-aco-900">
                   <ScanEye className="h-5 w-5 shrink-0" />
                   Comece pela foto
@@ -289,7 +289,7 @@ export function ObservacaoCard({
                         {enviandoFoto ? <Loader2 className="animate-spin" /> : <ImagePlus />}
                         Adicionar foto
                       </Button>
-                      <LinkPlanos className="font-display text-[12px] font-semibold uppercase tracking-[0.1em] text-aco hover:text-aco-700">
+                      <LinkPlanos className="text-[12.5px] font-semibold text-aco hover:text-aco-700">
                         Preencher pela foto: Perito ou avulso →
                       </LinkPlanos>
                     </>
@@ -335,7 +335,7 @@ export function ObservacaoCard({
                 ambiente e sistema ela não sabe se o "muro" é de divisa ou de
                 arrimo e acaba escrevendo a alternativa dentro do laudo. */}
             {!anexo && (
-            <div className="grid gap-x-4 gap-y-4 border border-fio bg-papel/60 p-4 sm:grid-cols-3">
+            <div className="grid gap-x-4 gap-y-4 border border-fio bg-papel/60 p-4 sm:grid-cols-3 rounded-lg">
               <Campo rotulo="Ambiente / local" htmlFor={`ambiente-${observacao.id}`}>
                 <Input
                   id={`ambiente-${observacao.id}`}
@@ -416,8 +416,8 @@ export function ObservacaoCard({
 
             {/* Fotos: a principal e as adicionais, cada uma com sua legenda. */}
             {fotos.map((foto, k) => (
-              <div key={`${foto.url}-${k}`} className="grid gap-4 border border-fio p-3 sm:grid-cols-[148px_minmax(0,1fr)]">
-                <div className="relative aspect-[4/3] w-full overflow-hidden border border-fio bg-papel sm:aspect-square">
+              <div key={`${foto.url}-${k}`} className="grid gap-4 border border-fio p-3 sm:grid-cols-[148px_minmax(0,1fr)] rounded-lg">
+                <div className="relative aspect-[4/3] w-full overflow-hidden border border-fio bg-papel sm:aspect-square rounded-lg">
                   <Image
                     src={foto.url}
                     loader={cloudinaryLoader}
@@ -426,7 +426,7 @@ export function ObservacaoCard({
                     sizes="(max-width: 640px) 100vw, 148px"
                     className="object-cover"
                   />
-                  <span className="absolute left-0 top-0 bg-aco-900 px-1.5 py-0.5 font-display text-[11px] font-semibold tabular-nums text-papel">
+                  <span className="absolute left-0 top-0 rounded-br-md bg-aco-900 px-2 py-0.5 text-[12px] font-semibold tabular-nums text-papel">
                     {k + 1}/{fotos.length}
                   </span>
                   <button
@@ -504,7 +504,7 @@ export function ObservacaoCard({
               type="button"
               onClick={() => fileRef.current?.click()}
               disabled={enviandoFoto}
-              className="flex w-full items-center justify-center gap-2 border border-dashed border-tinta/35 bg-papel/50 px-4 py-4 text-[14px] font-medium text-aco-800 transition-colors hover:border-aco hover:bg-aco-100"
+              className="flex w-full items-center justify-center gap-2 border border-dashed border-tinta/35 bg-papel/50 px-4 py-4 text-[14px] font-medium text-aco-800 transition-colors hover:border-aco hover:bg-aco-100 rounded-lg"
             >
               {enviandoFoto ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
               {enviandoFoto ? "Enviando…" : fotos.length ? "Adicionar mais fotos" : "Adicionar fotos"}
@@ -516,7 +516,7 @@ export function ObservacaoCard({
             <div className="space-y-3">
               <p className="vt-bloco-titulo">Documento em PDF</p>
               {observacao.documento ? (
-                <div className="flex flex-wrap items-center gap-3 border border-fio bg-papel/60 px-3 py-2.5">
+                <div className="flex flex-wrap items-center gap-3 border border-fio bg-papel/60 px-3 py-2.5 rounded-md">
                   <FileText className="h-5 w-5 shrink-0 text-aco-800" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[14px] font-medium text-tinta">{observacao.documento.nome}</p>
@@ -607,11 +607,11 @@ export function ObservacaoCard({
                 ) : (
                   <LinkPlanos
                     title="Disponível no Perito e no laudo avulso"
-                    className="inline-flex h-10 items-center gap-2 border border-estado-plano/50 bg-estado-plano/[0.08] px-3 font-display text-[14px] font-semibold tracking-[0.04em] text-aco-900 hover:bg-estado-plano/20"
+                    className="inline-flex h-10 items-center gap-2 border border-estado-plano/50 bg-estado-plano/[0.08] px-3 text-[14px] font-semibold text-aco-900 hover:bg-estado-plano/20 rounded-md"
                   >
                     <ScanEye className="h-4 w-4" strokeWidth={1.5} />
                     Preencher pela foto
-                    <span className="font-display text-[10px] uppercase tracking-[0.12em] text-cinza-700">
+                    <span className="text-[12.5px] text-cinza-700 font-medium">
                       Perito
                     </span>
                   </LinkPlanos>
@@ -643,18 +643,18 @@ export function ObservacaoCard({
                     {redacoesUsadas} de {cotaRedacao} redações automáticas usadas neste laudo.
                   </>
                 )}
-                <LinkPlanos className="font-display text-[11px] uppercase tracking-[0.12em] text-aco hover:text-aco-700">
+                <LinkPlanos className="text-[12.5px] text-aco hover:text-aco-700 font-medium">
                   Redação sem limite no Perito ou no laudo avulso →
                 </LinkPlanos>
               </p>
             )}
 
             {temResultado && (
-              <div className="space-y-5 border border-fio border-l-[3px] border-l-estado-gerado bg-papel/60 p-4">
+              <div className="space-y-5 border border-fio bg-papel/60 p-4 rounded-lg">
                 {/* Degradação nunca é silenciosa: o modelo principal falhou e
                     o texto veio de um modelo menor. */}
                 {observacao.qualidadeDegradada && (
-                  <p className="flex items-start gap-1.5 border border-warning/40 bg-amber-50 px-3 py-2 text-[13px] text-amber-900">
+                  <p className="flex items-start gap-1.5 border border-warning/40 bg-amber-50 px-3 py-2 text-[13px] text-amber-900 rounded-md">
                     <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                     Gerado por um modelo alternativo porque o principal falhou. Revise este trecho com
                     atenção extra.
@@ -724,7 +724,7 @@ export function ObservacaoCard({
             {/* Pendências: perguntas que a IA levantou em vez de escrever
                 alternativa no texto. Não é erro nem alarme — e nunca entra no PDF. */}
             {pendencias.length > 0 && (
-              <div className="space-y-3 border border-fio border-l-[3px] border-l-aco bg-aco-100/60 p-4">
+              <div className="space-y-3 border border-fio bg-aco-100/60 p-4 rounded-lg">
                 <div>
                   <p className="flex items-center gap-1.5 text-[14px] font-medium text-tinta">
                     <HelpCircle className="h-4 w-4 text-aco" />
@@ -767,7 +767,7 @@ export function ObservacaoCard({
                 ) : (
                   <p className="flex flex-wrap items-center gap-2 text-[14px] text-cinza-700">
                     Responda a estas perguntas no próprio texto acima, ou
-                    <LinkPlanos className="font-display text-[11px] uppercase tracking-[0.12em] text-aco hover:text-aco-700">
+                    <LinkPlanos className="text-[12.5px] text-aco hover:text-aco-700 font-medium">
                       reescreva automaticamente no Perito ou no laudo avulso →
                     </LinkPlanos>
                   </p>

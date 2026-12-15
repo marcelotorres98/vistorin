@@ -78,7 +78,7 @@ export function EditorCapitulos({
       {capitulos.map((c, i) => {
         const modelo = c.chave !== "livre" ? MODELO[c.chave] : null;
         return (
-          <div key={c.id} className="border border-fio bg-white">
+          <div key={c.id} className="border border-fio bg-white rounded-lg overflow-hidden">
             <div className="flex items-center gap-2 border-b border-fio bg-papel/60 px-3 py-2">
               <span className="flex h-7 min-w-7 items-center justify-center bg-aco-900 px-1 font-display text-[13px] font-semibold tabular-nums text-papel">
                 {i + 1}
@@ -91,7 +91,7 @@ export function EditorCapitulos({
                 onChange={(e) => atualizar(c.id, { titulo: e.target.value })}
               />
               {modelo?.opcional && (
-                <span className="hidden font-display text-[11px] uppercase tracking-[0.12em] text-cinza-600 sm:inline">opcional</span>
+                <span className="hidden text-[12.5px] text-cinza-600 sm:inline font-medium">opcional</span>
               )}
               <Button variant="ghost" size="icon" aria-label="Subir capítulo" disabled={i === 0} onClick={() => mover(i, -1)}>
                 <ArrowUp />
@@ -218,7 +218,7 @@ function PainelImportacao({ temTexto, onAplicar }: { temTexto: boolean; onAplica
   }
 
   return (
-    <div className="space-y-4 border border-aco/50 bg-aco-100/40 p-4">
+    <div className="space-y-4 border border-aco/50 bg-aco-100/40 p-4 rounded-lg">
       <div className="flex flex-wrap items-center gap-2">
         <input
           ref={entradaArquivo}
@@ -285,7 +285,7 @@ function PainelImportacao({ temTexto, onAplicar }: { temTexto: boolean; onAplica
               </p>
               <ol className="space-y-2">
                 {imp.capitulos.map((c, i) => (
-                  <li key={i} className="grid gap-2 border border-fio bg-white px-3 py-2 sm:grid-cols-[minmax(0,1fr)_260px] sm:items-center">
+                  <li key={i} className="grid gap-2 border border-fio bg-white px-3 py-2 sm:grid-cols-[minmax(0,1fr)_260px] sm:items-center rounded-lg">
                     <div className="min-w-0">
                       <p className="truncate text-[14px] font-medium text-tinta">
                         {c.numeroOriginal}. {c.tituloOriginal}
@@ -352,7 +352,7 @@ export function EditorQuesitos({ quesitos, onChange }: { quesitos: Quesito[]; on
         <p className="text-[14px] text-cinza-700">Sem quesitos. Na perícia judicial, transcreva cada quesito deferido e responda.</p>
       )}
       {quesitos.map((q, i) => (
-        <div key={q.id} className="space-y-3 border border-fio bg-white p-3">
+        <div key={q.id} className="space-y-3 border border-fio bg-white p-3 rounded-md">
           <div className="flex items-center gap-2">
             <span className="font-display text-[13px] font-semibold text-aco-900">Quesito {i + 1}</span>
             <Input

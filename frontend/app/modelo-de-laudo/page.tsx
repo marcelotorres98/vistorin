@@ -34,7 +34,7 @@ export default function ModelosPage() {
               <Link
                 key={m.slug}
                 href={`/modelo-de-laudo/${m.slug}`}
-                className="blueprint group flex items-start justify-between gap-4 border-l-4 border-l-aco bg-white p-5 transition-colors hover:border-l-aco-900 hover:bg-superficie"
+                className="blueprint group flex items-start justify-between gap-4 bg-white p-5 transition-colors hover:bg-superficie rounded-lg"
               >
                 <div>
                   <p className="font-display text-[22px] font-semibold leading-tight text-tinta">{m.h1}</p>

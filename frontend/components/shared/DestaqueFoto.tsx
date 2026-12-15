@@ -47,7 +47,7 @@ export function DestaqueFoto() {
         <div>
           <p className="mb-4 flex flex-wrap items-center gap-2.5">
             <span className="kicker text-aco-700">O que mais economiza tempo</span>
-            <span className="inline-flex items-center gap-1.5 border border-estado-plano/50 bg-estado-plano/[0.1] px-2.5 py-1 font-display text-[10px] uppercase tracking-[0.14em] text-aco-900">
+            <span className="inline-flex items-center gap-1.5 border border-estado-plano/50 bg-estado-plano/[0.1] px-2.5 py-1 text-[12.5px] text-aco-900 rounded-md font-medium">
               <span aria-hidden className="h-1.5 w-1.5 bg-estado-plano" />
               Plano Perito
             </span>
@@ -81,7 +81,7 @@ export function DestaqueFoto() {
           <div className="mt-9 flex flex-wrap items-center gap-x-5 gap-y-3">
             <Link
               href="#planos"
-              className="inline-flex items-center gap-2 bg-aco-900 px-6 py-3.5 font-display text-[15px] font-semibold tracking-[0.04em] text-papel hover:bg-aco-800"
+              className="inline-flex items-center gap-2 bg-aco-900 px-6 py-3.5 text-[15px] font-semibold text-papel hover:bg-aco-800"
             >
               Conhecer o plano Perito
               <ArrowRight className="h-4 w-4" />
@@ -94,7 +94,7 @@ export function DestaqueFoto() {
 
         {/* Foto → ficha. */}
         <div className="grid gap-3 sm:grid-cols-[.8fr_1.2fr] sm:items-center">
-          <figure className="border border-fio bg-papel p-2">
+          <figure className="border border-fio bg-papel p-2 rounded-md">
             <div className="relative aspect-[4/3] w-full overflow-hidden sm:aspect-[3/4]">
               <Image
                 src="/como-funciona/foto-marquise.webp"
@@ -111,10 +111,10 @@ export function DestaqueFoto() {
             <ArrowDown className="h-5 w-5 text-aco" />
           </div>
 
-          <div className="border border-fio border-l-4 border-l-aco bg-white shadow-documento">
+          <div className="border border-fio bg-white shadow-documento rounded-lg overflow-hidden">
             <div className="flex items-center justify-between gap-3 bg-aco-900 px-4 py-2.5">
               <span className="font-display text-[14px] font-semibold text-papel">Anomalia 01</span>
-              <span className="flex items-center gap-1.5 font-display text-[10.5px] uppercase tracking-[0.14em] text-aco-300">
+              <span className="flex items-center gap-1.5 text-[12.5px] text-aco-300 font-medium">
                 <ScanEye className="h-3.5 w-3.5" />
                 Preenchida pela foto
               </span>
@@ -128,7 +128,7 @@ export function DestaqueFoto() {
               ))}
               <div className="flex items-center justify-between gap-3 bg-papel px-4 py-2.5">
                 <dt className="kicker text-cinza-600">Prioridade</dt>
-                <dd className="border border-dashed border-tinta/30 px-2 py-0.5 text-[12px] text-cinza-700">
+                <dd className="border border-dashed border-tinta/30 px-2 py-0.5 text-[12px] text-cinza-700 rounded-md">
                   definida por você
                 </dd>
               </div>

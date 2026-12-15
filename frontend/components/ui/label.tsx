@@ -13,7 +13,7 @@ const Label = React.forwardRef<
     // Rótulo de campo: Condensed 11 em caixa alta, com letter-spacing.
     // É o que dá ao formulário a leitura de prancha técnica.
     className={cn(
-      "block font-display text-[11px] uppercase leading-none tracking-[0.16em] text-cinza-600",
+      "block text-[13.5px] font-semibold leading-tight text-cinza-800",
       "peer-disabled:cursor-not-allowed peer-disabled:opacity-70",
       className,
     )}

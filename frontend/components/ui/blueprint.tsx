@@ -2,12 +2,12 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * Moldura de prancha técnica: borda hairline, canto reto e marcas "+" nos
- * cantos.
+ * Cartão do sistema: borda clara, cantos de 14px e sombra leve.
  *
- * Regra do handoff para as telas do app: usar apenas as marcas `tr` e `br`.
- * A faixa de aço ocupa a aresta esquerda do card e marcas ali competiriam com
- * ela. Na landing, onde não há faixa, valem os quatro cantos (`cantos="todos"`).
+ * Estilo suave (12/2026): as marcas de canto ficam ocultas pelo CSS
+ * (.blueprint > .corner) e `faixa` virou destaque discreto — borda de aço
+ * no hover, sem a faixa grossa à esquerda. As props seguem aceitas para não
+ * mexer em quem as usa.
  */
 export interface BlueprintProps extends React.HTMLAttributes<HTMLDivElement> {
   /** `app` = tr+br (padrão) · `todos` = quatro cantos · `nenhum` = só a borda. */
@@ -39,7 +39,8 @@ export function Blueprint({
       className={cn(
         "blueprint",
         tom === "escuro" && "blueprint-claro",
-        faixa && "border-l-4 border-l-aco",
+        tom !== "escuro" && "shadow-card",
+        faixa && "transition-colors hover:border-aco/60",
         className,
       )}
       {...props}

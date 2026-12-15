@@ -21,7 +21,7 @@ export function VideoYoutube({
   const [tocando, setTocando] = useState(false);
 
   return (
-    <div className="relative aspect-video w-full overflow-hidden border border-papel/20 bg-aco-900 shadow-[0_24px_60px_-20px_rgba(0,0,0,.55)]">
+    <div className="relative aspect-video w-full overflow-hidden border border-papel/20 bg-aco-900 shadow-[0_24px_60px_-20px_rgba(0,0,0,.55)] rounded-lg">
       {tocando ? (
         <iframe
           src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1`}

@@ -97,14 +97,13 @@ export default function PlanosPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-10">
       <div>
-        <h1 className="font-display text-[32px] font-semibold tracking-[-0.02em] text-tinta">
-          Teste, laudo avulso ou Perito
-        </h1>
-        <p className="text-cinza-700">
+        <span className="text-[13px] font-semibold text-aco-700">Planos</span>
+        <h1 className="mt-1 text-[34px] leading-tight text-tinta">Teste, laudo avulso ou Perito</h1>
+        <p className="mt-2 text-[17px] text-cinza-700">
           Comece com um laudo de teste. Depois, pague por laudo ou assine o Perito.
         </p>
         {creditos > 0 && (
-          <p className="mt-3 border-l-4 border-l-aco bg-aco-100 px-3 py-2 text-sm text-aco-900">
+          <p className="mt-3 bg-aco-100 px-3 py-2 text-sm text-aco-900 rounded-lg">
             Você tem {creditos} {creditos === 1 ? "crédito de laudo disponível" : "créditos de laudo disponíveis"}
             {oferta?.creditos.proximoVencimento &&
               ` (${creditos === 1 ? "vale" : "o primeiro vence"} até ${new Date(oferta.creditos.proximoVencimento).toLocaleDateString("pt-BR")})`}
@@ -119,24 +118,24 @@ export default function PlanosPage() {
           <div
             key={p.id}
             className={cn(
-              "relative flex flex-col rounded-md border bg-white p-6",
-              p.id === "PERITO" ? "border-accent ring-1 ring-accent" : "border-fio",
+              "relative flex flex-col rounded-lg border bg-white p-7",
+              p.id === "PERITO" ? "border-[1.5px] border-aco shadow-elevated" : "border-fio shadow-card",
             )}
           >
             {p.id === "PERITO" && (
-              <span className="absolute -top-3 left-6 rounded-sm bg-accent px-2 py-0.5 font-tech text-[10px] uppercase tracking-wider text-white">
+              <span className="absolute -top-3 left-6 rounded-full bg-aco-900 px-3 py-0.5 text-[12px] font-semibold text-papel">
                 {fundador ? "Preço de fundador" : "Mais completo"}
               </span>
             )}
-            <h3 className="font-display font-semibold text-tinta">{p.nome}</h3>
-            <p className="mt-3 font-tech text-3xl font-medium text-tinta">
+            <h3 className="text-[17px] font-semibold text-tinta">{p.nome}</h3>
+            <p className="mt-1 text-[14px] leading-snug text-cinza-600">{PARA_QUEM[idx]}</p>
+            <p className="mt-5 text-[40px] font-bold leading-none tracking-[-0.03em] text-tinta tabular-nums">
               {preco(p.id, p.preco)}
-              <span className="text-base text-cinza-600">{p.periodo}</span>
+              <span className="text-[15px] font-medium tracking-normal text-cinza-600"> {p.periodo}</span>
             </p>
-            <p className="mt-1 text-[12.5px] text-cinza-600">{p.nota}</p>
-            <p className="mt-2 text-[13px] leading-snug text-cinza-700">{PARA_QUEM[idx]}</p>
+            <p className="mt-2 text-[13px] text-cinza-600">{p.nota}</p>
             {DESTAQUE_PLANO[idx] && (
-              <p className="mt-4 border-l-4 border-l-aco bg-aco-100 px-3 py-2.5 text-[13.5px] font-medium leading-snug text-aco-900">
+              <p className="mt-4 bg-aco-100 px-3 py-2.5 text-[13.5px] font-medium leading-snug text-aco-900 rounded-lg">
                 {DESTAQUE_PLANO[idx]}
               </p>
             )}
@@ -148,14 +147,14 @@ export default function PlanosPage() {
                 </li>
               ))}
             </ul>
-            <div className="mt-6 flex min-h-10 items-center justify-center">{acao(p.id)}</div>
+            <div className="mt-6 flex min-h-11 items-center justify-center">{acao(p.id)}</div>
           </div>
         ))}
       </div>
 
       {/* Comparativo */}
       <div>
-        <h2 className="font-display text-[21px] font-semibold text-tinta">Comparativo completo</h2>
+        <h2 className="text-[22px] font-bold text-tinta">Comparativo completo</h2>
         <div className="mt-4">
           <TabelaPlanos />
         </div>
@@ -163,11 +162,11 @@ export default function PlanosPage() {
 
       {/* FAQ */}
       <div>
-        <h2 className="font-display text-[21px] font-semibold text-tinta">Dúvidas frequentes</h2>
-        <div className="mt-4 space-y-4">
+        <h2 className="text-[22px] font-bold text-tinta">Dúvidas frequentes</h2>
+        <div className="mt-4 space-y-3">
           {FAQ_OFERTA.map((f) => (
-            <div key={f.p} className="border border-fio bg-white p-4">
-              <p className="font-medium text-tinta">{f.p}</p>
+            <div key={f.p} className="rounded-lg border border-fio bg-white px-[22px] py-[18px] shadow-card">
+              <p className="font-semibold text-tinta">{f.p}</p>
               <p className="mt-1 text-sm text-cinza-700">{f.r}</p>
             </div>
           ))}

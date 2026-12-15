@@ -140,7 +140,7 @@ export function Secao({
       <i className="corner br" aria-hidden="true" />
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-fio px-5 py-3.5 sm:px-6">
         {numero && (
-          <span className="flex h-7 min-w-7 items-center justify-center border border-aco-900 px-1 font-display text-[13px] font-semibold tabular-nums text-aco-900">
+          <span className="flex h-7 min-w-7 items-center justify-center rounded-full bg-aco-900 px-1.5 text-[13px] font-semibold tabular-nums text-papel">
             {numero}
           </span>
         )}
@@ -149,7 +149,7 @@ export function Secao({
           {progresso && progresso.total > 0 && (
             <span
               className={cn(
-                "flex items-center gap-1.5 font-display text-[11.5px] font-semibold uppercase tracking-[0.12em]",
+                "flex items-center gap-1.5 text-[12.5px] font-semibold",
                 completo ? "text-estado-gerado" : "text-cinza-600",
               )}
             >

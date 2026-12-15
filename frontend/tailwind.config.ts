@@ -2,13 +2,15 @@ import type { Config } from "tailwindcss";
 import animate from "tailwindcss-animate";
 
 /**
- * Design system "Industry" — direção 1B / campo de aço.
+ * Design system "Industry" — campo de aço, estilo suave (12/2026).
  *
- * Portado de industry.css (handoff). Regras que valem em todo o produto:
- *  - raio 0 em tudo: a linguagem é de prancha técnica;
+ * Regras que valem em todo o produto:
+ *  - cantos arredondados: 14px em cartões (rounded-lg), 10px em botões e
+ *    campos (rounded-md), pílula em selos (rounded-full);
+ *  - Inter no texto e nos títulos; Barlow Condensed só na marca (font-marca);
  *  - aço (accent) é a cor da MARCA. Verde, âmbar, roxo e vermelho entram
  *    APENAS como cor de estado — nunca em botão, link ou decoração;
- *  - sem sombra nas telas do app (a landing usa uma só, na peça do hero).
+ *  - sombra só leve: `shadow-card` nos cartões, `shadow-elevated` no destaque.
  */
 const config: Config = {
   darkMode: ["class"],
@@ -25,7 +27,7 @@ const config: Config = {
     },
     extend: {
       colors: {
-        papel: "#f2f2f3", // --color-bg
+        papel: "#f5f6f8", // --color-bg
         superficie: "#e9e9ea", // --color-surface
         tinta: "#1d1f20", // --color-text
 
@@ -133,46 +135,41 @@ const config: Config = {
         },
       },
 
-      /** Fio hairline do sistema: tinta a 16%. */
+      /** Fio hairline do sistema: cinza-azulado claro. */
       borderColor: {
-        fio: "color-mix(in srgb, #1d1f20 16%, transparent)",
+        fio: "#e3e6eb",
         "fio-claro": "rgba(242,242,243,.16)",
         "fio-forte": "#1d1f20",
       },
 
       fontFamily: {
-        sans: ["var(--font-barlow)", "system-ui", "sans-serif"],
-        display: ["var(--font-barlow-condensed)", "var(--font-barlow)", "sans-serif"],
+        sans: ["var(--font-inter)", "system-ui", "sans-serif"],
+        display: ["var(--font-inter)", "system-ui", "sans-serif"],
+        marca: ["var(--font-barlow-condensed)", "var(--font-inter)", "sans-serif"],
       },
 
       fontSize: {
         // Escala do handoff, nos papéis que se repetem.
-        kicker: ["0.6875rem", { lineHeight: "1", letterSpacing: "0.16em" }],
-        rotulo: ["0.6875rem", { lineHeight: "1", letterSpacing: "0.16em" }],
-        codigo: ["0.8125rem", { lineHeight: "1", letterSpacing: "0.12em" }],
+        kicker: ["0.75rem", { lineHeight: "1", letterSpacing: "0.06em" }],
+        rotulo: ["0.75rem", { lineHeight: "1", letterSpacing: "0.06em" }],
+        codigo: ["0.8125rem", { lineHeight: "1", letterSpacing: "0.02em" }],
       },
 
-      /**
-       * "Raio: 0 em tudo." Zerar os apelidos aqui aplica a regra ao markup que
-       * já existe (rounded-md, rounded-full, …) sem editar 35 arquivos.
-       */
       borderRadius: {
         none: "0",
-        sm: "0",
-        DEFAULT: "0",
-        md: "0",
-        lg: "0",
-        xl: "0",
-        "2xl": "0",
-        "3xl": "0",
-        full: "0",
+        sm: "8px",
+        DEFAULT: "10px",
+        md: "10px",
+        lg: "14px",
+        xl: "16px",
+        "2xl": "20px",
+        "3xl": "24px",
+        full: "9999px",
       },
 
       boxShadow: {
-        // Sem sombra nas telas do app; `card` fica neutro para não editar 9
-        // arquivos só para remover a classe.
-        card: "none",
-        elevated: "none",
+        card: "0 1px 2px rgba(16,24,40,.04)",
+        elevated: "0 12px 32px -12px rgba(29,45,61,.22)",
         documento: "0 12px 32px rgba(43,43,45,.22)",
       },
 

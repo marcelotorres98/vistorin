@@ -110,7 +110,7 @@ export function EncerramentoLaudo({ laudoId }: Props) {
 
   if (!laudoId) {
     return (
-      <div className="border border-dashed border-tinta/30 bg-white/60 p-5 text-[14px] text-cinza-700">
+      <div className="border border-dashed border-tinta/30 bg-white/60 p-5 text-[14px] text-cinza-700 rounded-lg">
         Salve o rascunho para editar as seções de encerramento do laudo.
       </div>
     );
@@ -118,7 +118,7 @@ export function EncerramentoLaudo({ laudoId }: Props) {
 
   if (carregando) {
     return (
-      <div className="flex items-center gap-2 border border-fio bg-white p-5 text-[14px] text-cinza-700">
+      <div className="flex items-center gap-2 border border-fio bg-white p-5 text-[14px] text-cinza-700 rounded-lg">
         <Loader2 className="h-4 w-4 animate-spin" />
         Carregando seções de encerramento…
       </div>
@@ -155,7 +155,7 @@ export function EncerramentoLaudo({ laudoId }: Props) {
                 <li
                   key={c.id}
                   className={cn(
-                    "flex items-start justify-between gap-3 border p-3.5 text-[14.5px] transition",
+                    "flex items-start justify-between gap-3 border p-3.5 text-[14.5px] transition rounded-md",
                     fora ? "border-dashed border-fio bg-papel/40 opacity-60" : "border-fio bg-white",
                   )}
                 >
@@ -163,12 +163,12 @@ export function EncerramentoLaudo({ laudoId }: Props) {
                     <p className={fora ? "line-through" : undefined}>{c.texto}</p>
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
                       {c.natureza === "nao_apurado" && (
-                        <span className="border border-dashed border-fio px-2 py-0.5 text-[12px] italic text-cinza-700">
+                        <span className="border border-dashed border-fio px-2 py-0.5 text-[12px] italic text-cinza-700 rounded-md">
                           Não apurado
                         </span>
                       )}
                       {c.norma && (
-                        <span className="border border-fio bg-papel px-2 py-0.5 font-display text-[12px] font-semibold tracking-[0.04em] text-aco-800">
+                        <span className="border border-fio bg-papel px-2 py-0.5 text-[12px] font-semibold text-aco-800 rounded-md">
                           {c.norma}
                         </span>
                       )}
@@ -201,7 +201,7 @@ export function EncerramentoLaudo({ laudoId }: Props) {
         }
       >
         {!limitacoes.trim() && dados && (
-          <div className="mb-4 border border-fio bg-papel/60 p-4">
+          <div className="mb-4 border border-fio bg-papel/60 p-4 rounded-lg">
             <p className="vt-rotulo mb-2.5">Texto padrão que irá para o laudo</p>
             <ul className="list-disc space-y-1.5 pl-5 text-[14px] leading-snug text-cinza-800">
               {dados.limitacoesPadrao.map((i, n) => (

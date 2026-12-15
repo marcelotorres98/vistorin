@@ -128,7 +128,7 @@ export function ChatSuporte() {
         <section
           role="dialog"
           aria-label="Dúvidas sobre o Vistorin"
-          className="flex h-[min(560px,calc(100dvh-180px))] w-[calc(100vw-32px)] max-w-[380px] flex-col border border-fio-forte bg-papel shadow-xl"
+          className="flex h-[min(560px,calc(100dvh-180px))] w-[calc(100vw-32px)] max-w-[380px] flex-col border border-fio-forte bg-papel shadow-xl rounded-lg overflow-hidden"
         >
           <header className="flex items-center gap-2 bg-aco-900 px-4 py-3 text-papel">
             <MessageCircleQuestion className="h-4 w-4 text-aco-300" />
@@ -155,8 +155,8 @@ export function ChatSuporte() {
                   m.papel === "usuario"
                     ? "ml-auto bg-aco-900 text-papel"
                     : m.erro
-                      ? "border border-estado-erro/40 bg-white text-tinta"
-                      : "border border-fio bg-white text-tinta",
+                      ? "border border-estado-erro/40 bg-white text-tinta rounded-lg overflow-hidden"
+                      : "border border-fio bg-white text-tinta rounded-lg overflow-hidden",
                 )}
               >
                 {m.texto}
@@ -170,7 +170,7 @@ export function ChatSuporte() {
                     key={s}
                     type="button"
                     onClick={() => enviar(s)}
-                    className="border border-aco/50 px-3 py-1.5 text-left text-[13px] text-aco-800 hover:bg-aco-100"
+                    className="border border-aco/50 px-3 py-1.5 text-left text-[13px] text-aco-800 hover:bg-aco-100 rounded-md"
                   >
                     {s}
                   </button>
@@ -208,7 +208,7 @@ export function ChatSuporte() {
                 maxLength={MAX_CARACTERES}
                 placeholder="Escreva a sua dúvida…"
                 aria-label="Sua dúvida"
-                className="max-h-28 min-h-[44px] flex-1 resize-none border border-fio bg-papel px-3 py-2 text-[14px] text-tinta outline-none focus:border-aco"
+                className="max-h-28 min-h-[44px] flex-1 resize-none border border-fio bg-papel px-3 py-2 text-[14px] text-tinta outline-none focus:border-aco rounded-md"
               />
               <button
                 type="submit"
@@ -232,7 +232,7 @@ export function ChatSuporte() {
         onClick={() => setAberto((a) => !a)}
         aria-expanded={aberto}
         aria-label={aberto ? "Fechar o chat de dúvidas" : "Abrir o chat de dúvidas"}
-        className="flex h-12 items-center gap-2 border border-aco-900 bg-aco-900 px-3.5 text-[14px] text-papel shadow-lg transition-colors hover:bg-aco-800"
+        className="flex h-12 items-center gap-2 border border-aco-900 bg-aco-900 px-3.5 text-[14px] text-papel shadow-lg transition-colors hover:bg-aco-800 rounded-md"
       >
         {aberto ? <X className="h-5 w-5" /> : <MessageCircleQuestion className="h-5 w-5" />}
         <span className="hidden sm:inline">{aberto ? "Fechar" : "Dúvidas?"}</span>

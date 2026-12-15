@@ -335,7 +335,7 @@ export default function ConfiguracoesPage() {
           {perfil.plano === "GRATUITO" && (
             <div className="space-y-3">
               <dl className="grid gap-2 text-sm sm:grid-cols-2">
-                <div className="border border-fio bg-superficie px-3 py-2">
+                <div className="border border-fio bg-superficie px-3 py-2 rounded-md">
                   <dt className="text-cinza-600">Créditos de laudo</dt>
                   <dd className="font-tech text-tinta">
                     {creditos}
@@ -347,7 +347,7 @@ export default function ConfiguracoesPage() {
                     )}
                   </dd>
                 </div>
-                <div className="border border-fio bg-superficie px-3 py-2">
+                <div className="border border-fio bg-superficie px-3 py-2 rounded-md">
                   <dt className="text-cinza-600">Teste grátis</dt>
                   <dd className="text-tinta">{oferta?.testeDisponivel ? "Disponível" : "Já usado"}</dd>
                 </div>

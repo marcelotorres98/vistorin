@@ -72,7 +72,7 @@ export function SecaoBaseNormativa() {
             assina.
           </p>
 
-          <div className="mt-8 border-l-4 border-l-aco bg-white p-5">
+          <div className="mt-8 bg-white p-5 rounded-lg">
             <p className="kicker mb-3 text-aco-700">Regras que a IA não quebra</p>
             <ul className="space-y-2.5 text-[15px] leading-snug text-cinza-800">
               {REGRAS_IA.map((r) => (
@@ -85,7 +85,7 @@ export function SecaoBaseNormativa() {
           </div>
         </div>
 
-        <ol className="grid content-start gap-px border border-fio bg-fio sm:grid-cols-2">
+        <ol className="grid content-start gap-px border border-fio bg-fio sm:grid-cols-2 rounded-lg overflow-hidden">
           {NORMAS.map((n) => (
             <li key={n.norma} className="flex flex-col gap-2 bg-papel px-5 py-5">
               <p className="font-display text-[17px] font-semibold leading-tight text-aco-900">{n.norma}</p>
@@ -118,7 +118,7 @@ export function BlocoBaseNormativa({ className }: { className?: string }) {
         {NORMAS.map((n) => (
           <li
             key={n.norma}
-            className="border border-fio bg-papel px-2.5 py-1 font-display text-[12.5px] font-semibold tracking-[0.02em] text-aco-800"
+            className="border border-fio bg-papel px-2.5 py-1 font-display text-[12.5px] font-semibold tracking-[0.02em] text-aco-800 rounded-md"
           >
             {n.norma}
           </li>

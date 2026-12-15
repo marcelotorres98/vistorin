@@ -704,7 +704,7 @@ export function EtapaObservacoes({
   return (
     <LayoutEtapa indice={indice} titulo={perfil.rotuloItemPlural}>
       {/* Faixa de resumo da etapa, com as ações de lista sempre no topo. */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border border-fio bg-white px-4 py-3 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border border-fio bg-white px-4 py-3 sm:px-5 rounded-md">
         <p className="text-[15px] text-tinta">
           <span className="font-display text-[22px] font-semibold tabular-nums leading-none">{observacoes.length}</span>{" "}
           {observacoes.length === 1 ? item : itens}
@@ -777,7 +777,7 @@ export function EtapaObservacoes({
         assistência pergunta.
       */}
       {totalPerguntas > 0 && (
-        <div ref={painelPerguntas} className="scroll-mt-6 border border-fio border-l-[3px] border-l-aco bg-aco-100/60 p-4 sm:p-5">
+        <div ref={painelPerguntas} className="scroll-mt-6 border border-fio bg-aco-100/60 p-4 sm:p-5 rounded-lg">
           <p className="font-display text-[17px] font-semibold text-tinta">
             {totalPerguntas === 1
               ? "1 pergunta para deixar o laudo mais preciso"
@@ -824,7 +824,7 @@ export function EtapaObservacoes({
         if (!cheios.length) return null;
         const quais = cheios.map((x) => `${rotuloNumerado(perfil, x.i)} (${x.n} fotos)`).join(", ");
         return (
-          <div className="border border-fio bg-white p-4 text-[14px] text-cinza-800">
+          <div className="border border-fio bg-white p-4 text-[14px] text-cinza-800 rounded-lg">
             <p className="flex items-center gap-1.5 font-medium text-tinta">
               <Camera className="h-4 w-4 shrink-0 text-aco-800" />
               Muitas fotos {concordar(perfil, "numa só", "num só")} {item}: {quais}
@@ -875,7 +875,7 @@ export function EtapaObservacoes({
         type="button"
         onClick={adicionar}
         disabled={Boolean(lote)}
-        className="flex w-full items-center justify-center gap-2 border border-dashed border-tinta/35 bg-white/60 px-4 py-5 font-display text-[15px] font-semibold tracking-[0.04em] text-aco-800 transition-colors hover:border-aco hover:bg-aco-100"
+        className="flex w-full items-center justify-center gap-2 border border-dashed border-tinta/35 bg-white/60 px-4 py-5 text-[15px] font-semibold text-aco-800 transition-colors hover:border-aco hover:bg-aco-100 rounded-lg"
       >
         <Plus className="h-4 w-4" />
         Adicionar {item}
@@ -933,7 +933,7 @@ export function EtapaObservacoes({
         }
       >
         {conclusaoDesatualizada && (
-          <div className="mb-4 border border-amber-300 bg-amber-50 p-3.5">
+          <div className="mb-4 border border-amber-300 bg-amber-50 p-3.5 rounded-md">
             <p className="flex items-center gap-1.5 text-[14px] font-medium text-amber-900">
               <AlertTriangle className="h-4 w-4 shrink-0" />
               A conclusão não reflete mais {concordar(perfil, "as", "os")} {itens}

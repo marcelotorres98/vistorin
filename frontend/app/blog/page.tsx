@@ -51,7 +51,7 @@ export default async function BlogPage({
             <Link
               href="/blog"
               className={cn(
-                "flex min-h-11 items-center border px-4 font-display text-[13px] uppercase tracking-[0.12em] transition-colors",
+                "flex min-h-11 items-center border px-4 font-display text-[13px] uppercase tracking-[0.12em] transition-colors rounded-md",
                 !filtro
                   ? "border-aco-900 bg-aco-900 text-papel"
                   : "border-fio bg-white text-cinza-700 hover:border-aco hover:text-aco-900",
@@ -64,7 +64,7 @@ export default async function BlogPage({
                 key={c}
                 href={`/blog?categoria=${encodeURIComponent(c)}`}
                 className={cn(
-                  "flex min-h-11 items-center border px-4 font-display text-[13px] uppercase tracking-[0.12em] transition-colors",
+                  "flex min-h-11 items-center border px-4 font-display text-[13px] uppercase tracking-[0.12em] transition-colors rounded-md",
                   filtro === c
                     ? "border-aco-900 bg-aco-900 text-papel"
                     : "border-fio bg-white text-cinza-700 hover:border-aco hover:text-aco-900",
@@ -77,7 +77,7 @@ export default async function BlogPage({
         )}
 
         {visiveis.length === 0 ? (
-          <div className="mt-10 border border-dashed border-fio bg-white p-12 text-center">
+          <div className="mt-10 border border-dashed border-fio bg-white p-12 text-center rounded-lg">
             <p className="font-display text-[21px] font-semibold text-tinta">
               Nenhum artigo publicado ainda.
             </p>
@@ -88,7 +88,7 @@ export default async function BlogPage({
             {visiveis.map((post) => (
               <article
                 key={post.slug}
-                className="blueprint flex flex-col border-l-4 border-l-aco bg-white p-6 transition-colors hover:border-l-aco-900 hover:bg-superficie"
+                className="blueprint flex flex-col bg-white p-6 transition-colors hover:bg-superficie rounded-lg"
               >
                 <span className="kicker text-aco-700">
                   {rotuloCategoria(post.categoria)}
@@ -108,7 +108,7 @@ export default async function BlogPage({
                   </span>
                   <Link
                     href={`/blog/${post.slug}`}
-                    className="inline-flex items-center gap-1 font-display text-[12px] uppercase tracking-[0.12em] text-aco hover:text-aco-700"
+                    className="inline-flex items-center gap-1 text-[12.5px] text-aco hover:text-aco-700 font-medium"
                   >
                     Ler
                     <ArrowRight className="h-3.5 w-3.5" />

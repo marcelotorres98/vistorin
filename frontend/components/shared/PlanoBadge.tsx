@@ -42,15 +42,15 @@ export function PlanoBadge({ perfil, className }: { perfil: PerfilConta; classNa
   const s = seloDaConta(perfil);
   const tom = TOM[s.tom];
   const classe = cn(
-    "inline-flex items-center gap-2 border border-papel/25 px-2.5 py-1",
-    "font-display text-[11px] uppercase leading-none tracking-[0.16em]",
+    "inline-flex items-center gap-2 rounded-full border border-papel/25 bg-papel/[0.06] px-3 py-1",
+    "text-[12.5px] font-medium leading-none",
     tom.texto,
     s.link && "transition-colors hover:border-papel/60",
     className,
   );
   const conteudo = (
     <>
-      <span aria-hidden className={cn("h-1.5 w-1.5", tom.ponto)} />
+      <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", tom.ponto)} />
       {s.label}
       {s.detalhe && <span className="text-aco-300">· {s.detalhe}</span>}
     </>

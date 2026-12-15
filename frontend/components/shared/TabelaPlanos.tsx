@@ -23,9 +23,9 @@ export function TabelaPlanos() {
   return (
     <>
       {/* Celular: um bloco por recurso, com as três opções lado a lado. */}
-      <ul className="divide-y divide-fio border border-fio bg-white sm:hidden">
+      <ul className="divide-y divide-fio border border-fio bg-white sm:hidden rounded-lg overflow-hidden">
         {COMPARATIVO.map((row) => (
-          <li key={row.feature} className={row.destaque ? "border-l-4 border-l-aco bg-aco-100/70 p-4" : "p-4"}>
+          <li key={row.feature} className={row.destaque ? "bg-aco-100/70 p-4 rounded-lg" : "p-4"}>
             {row.destaque && <p className="kicker mb-1.5 text-aco-700">O que mais economiza tempo</p>}
             <p className="text-[15px] font-medium text-ink">{row.feature}</p>
             {row.d && (
@@ -48,7 +48,7 @@ export function TabelaPlanos() {
       </ul>
 
       {/* Tablet e desktop: tabela. */}
-      <div className="hidden overflow-x-auto border border-fio bg-white sm:block">
+      <div className="hidden overflow-x-auto border border-fio bg-white sm:block rounded-lg">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-fio bg-superficie text-left">
@@ -66,7 +66,7 @@ export function TabelaPlanos() {
                 key={row.feature}
                 className={`border-b border-fio last:border-0 ${row.destaque ? "bg-aco-100/70" : ""}`}
               >
-                <td className={`p-3 align-top ${row.destaque ? "border-l-4 border-l-aco" : ""}`}>
+                <td className="p-3 align-top">
                   {row.destaque && <span className="kicker mb-1 block text-aco-700">O que mais economiza tempo</span>}
                   <span className={row.destaque ? "font-semibold text-ink" : "text-ink"}>{row.feature}</span>
                   {row.d && (
