@@ -2,19 +2,16 @@ import Link from "next/link";
 import { MarcaVistorin } from "./Marca";
 import { NavPublica } from "./NavPublica";
 import { EMAIL_CONTATO } from "@/lib/suporte";
-import { templates } from "@/lib/templates";
 import { MODELOS } from "@/lib/modelosLaudo";
-import { FICHA } from "@/components/laudo/SeletorTipo";
 
 /**
  * Cabeçalho das páginas públicas (landing, modelos, blog): barra de aviso e
- * menu com painéis. Monta as listas aqui, no servidor, para o conteúdo dos
- * modelos não ir para o JavaScript do navegador.
+ * menu com painéis. Monta a lista de modelos aqui, no servidor, para o
+ * conteúdo dos modelos não ir para o JavaScript do navegador.
  */
 export function PublicoHeader() {
-  const tipos = templates.map((t) => ({ tipo: t.tipo, nome: t.nome, norma: FICHA[t.tipo]?.norma.replace(/^—$/, "Fotos legendadas e numeradas") ?? "" }));
   const modelos = MODELOS.map((m) => ({ slug: m.slug, nome: m.nomeCurto }));
-  return <NavPublica tipos={tipos} modelos={modelos} />;
+  return <NavPublica modelos={modelos} />;
 }
 
 /**

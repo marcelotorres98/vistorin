@@ -259,7 +259,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── 4. Tipos de laudo ────────────────────────────────────────── */}
-      <section id="tipos" className="mx-auto max-w-[1280px] px-6 pb-16 lg:px-gutter-landing lg:pb-[84px]">
+      <section id="tipos" className="mx-auto max-w-[1280px] scroll-mt-6 px-6 pb-16 lg:px-gutter-landing lg:pb-[84px]">
         <div className="fio-secao mb-8 flex flex-wrap items-end justify-between gap-4 pb-[18px]">
           <h2 className="font-display text-[36px] font-semibold tracking-[-0.02em] text-tinta lg:text-[48px]">
             Oito tipos de laudo

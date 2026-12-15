@@ -4,25 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, ChevronDown, Menu, X } from "lucide-react";
-import type { TipoLaudo } from "@/types/laudo";
 import { cn } from "@/lib/utils";
-import { IconeLaudo } from "@/components/laudo/IconesLaudo";
 import { LockupVistorin } from "./Marca";
 
-export interface ItemTipo {
-  tipo: TipoLaudo;
-  nome: string;
-  norma: string;
-}
 export interface ItemModelo {
   slug: string;
   nome: string;
 }
 
-type MenuId = "tipos" | "modelos" | "recursos";
-
-/** Quem ainda não tem conta cria e cai direto no formulário do tipo escolhido. */
-const linkTipo = (tipo: TipoLaudo) => `/sign-up?redirect_url=${encodeURIComponent(`/novo-laudo/${tipo}`)}`;
+type MenuId = "modelos" | "recursos";
 
 const RECURSOS = [
   { href: "/exemplo", nome: "Exemplo de laudo", d: "Um laudo completo, como sai do Vistorin." },
@@ -33,11 +23,11 @@ const RECURSOS = [
 
 /**
  * Barra de aviso e cabeçalho das páginas públicas (landing, modelos, blog).
- * Três menus abrem um painel — no mouse, ao passar; no toque e no teclado,
+ * "Tipos de laudo" desce até a seção da landing; dois menus abrem um painel — no mouse, ao passar; no toque e no teclado,
  * ao clicar. Esc e clique fora fecham. No celular, tudo vai para um menu
  * único, com os grupos em sanfona.
  */
-export function NavPublica({ tipos, modelos }: { tipos: ItemTipo[]; modelos: ItemModelo[] }) {
+export function NavPublica({ modelos }: { modelos: ItemModelo[] }) {
   const [aberto, setAberto] = useState<MenuId | null>(null);
   const [menuCel, setMenuCel] = useState(false);
   const raiz = useRef<HTMLDivElement>(null);
@@ -149,33 +139,12 @@ export function NavPublica({ tipos, modelos }: { tipos: ItemTipo[]; modelos: Ite
           </Link>
 
           <nav aria-label="Principal" className="mr-auto hidden items-center gap-1 lg:flex">
-            {grupo(
-              "tipos",
-              "Tipos de laudo",
-              "w-[560px]",
-              <>
-                {cabecalhoPainel("Tipos de laudo", "Escolha o tipo e comece pelo laudo de teste grátis.")}
-                <ul className="grid grid-cols-2 gap-1 px-3 pb-3">
-                  {tipos.map((t) => (
-                    <li key={t.tipo}>
-                      <Link
-                        href={linkTipo(t.tipo)}
-                        className="flex items-start gap-3 rounded-md px-2.5 py-2.5 hover:bg-superficie"
-                      >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-aco-100">
-                          <IconeLaudo tipo={t.tipo} className="h-[18px] w-[18px] text-aco-800" />
-                        </span>
-                        <span className="min-w-0">
-                          <span className="block text-[14px] font-medium leading-snug text-tinta">{t.nome}</span>
-                          <span className="block text-[12.5px] text-cinza-600">{t.norma}</span>
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-                {rodapePainel("/sign-up", "Criar conta grátis")}
-              </>,
-            )}
+            <Link
+              href="/#tipos"
+              className="flex min-h-10 items-center rounded-md px-3 text-[14px] text-aco-200 transition-colors hover:bg-papel/[0.06] hover:text-papel"
+            >
+              Tipos de laudo
+            </Link>
             {grupo(
               "modelos",
               "Modelos de laudo",
@@ -262,21 +231,9 @@ export function NavPublica({ tipos, modelos }: { tipos: ItemTipo[]; modelos: Ite
 
         {menuCel && (
           <nav aria-label="Principal" className="border-t border-papel/[0.16] px-6 pb-5 pt-2 lg:hidden">
-            <details className="group border-b border-papel/[0.12]">
-              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-[15px] text-papel">
-                Tipos de laudo
-                <ChevronDown aria-hidden className="h-4 w-4 transition-transform group-open:rotate-180" />
-              </summary>
-              <ul className="pb-3">
-                {tipos.map((t) => (
-                  <li key={t.tipo}>
-                    <Link href={linkTipo(t.tipo)} className="flex min-h-11 items-center text-[14.5px] text-aco-200">
-                      {t.nome}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </details>
+            <Link href="/#tipos" className="flex min-h-12 items-center border-b border-papel/[0.12] text-[15px] text-papel">
+              Tipos de laudo
+            </Link>
             <details className="group border-b border-papel/[0.12]">
               <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-[15px] text-papel">
                 Modelos de laudo
